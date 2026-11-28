@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phases 3-5 built 2026-11-28; finishing checks (QR code decision, full game through the UI, real iPhone). Then Phase 6 online playtest.
+**Current focus:** Phases 3-5 built 2026-11-28; finishing checks (full game through the UI, real iPhone). Then Phase 6 online playtest.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -66,14 +66,14 @@ Done when: every base rule in RULES.md has a test and 1,000 simulated games fini
 
 Result: 178 tests green. `npm run simulate`: 1,000 games each for 3 and 4 players, 0 stuck (avg ~98 turns, max 298). Engine is in `shared/engine.js`; board geometry in `shared/board.js` and `shared/hex.js`; bots in `tests/sim/`.
 
-## Phase 3: Networking and admin  [~] done except the QR code
+## Phase 3: Networking and admin  [x] done 2026-11-28
 - [x] Message protocol and validation; `clientActionId` + `expectedVersion`
 - [x] Per-player views (hands, log, and events filtered) and a leak test
 - [x] Join, reconnect with token, reclaim seat with admin approval, one socket per token
 - [x] Server heartbeat (30 s ping, terminate dead sockets); client heartbeat and auto-reconnect
 - [x] Atomic save after every action; last 20 snapshots; load on startup
 - [x] Admin page `/admin` (PIN): pre-game settings (VP default 8, family toggles, board, seat order) and start; in-game resolve prompt, skip turn, kick player, undo, load save
-- [~] Startup prints join URLs; admin page shows the URL (QR code waits on a decision: the vendored QR script has URLs in comments and an SVG namespace string that the offline guard rejects)
+- [x] Startup prints join URLs; admin page shows the URL in large text (no QR code, by decision)
 - [x] Integration test: scripted clients play a full game, including a drop and reconnect mid-turn
 
 Done when: the scripted full game passes, and killing and restarting the server mid-game resumes it.
@@ -113,7 +113,7 @@ Done when: module tests pass and the simulator passes with all family rules on.
 - [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host
 - [ ] Crash-resume test; reconnect test with screens locking
 - [ ] 2+ hour soak test on a power bank
-- [ ] Join by QR/URL each session; Safari bookmarks, not Add to Home Screen
+- [ ] Join by URL each session; Safari bookmarks, not Add to Home Screen
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
@@ -136,7 +136,7 @@ Protect: Phase 0 result, base game, trading, admin fixes, and the dress rehearsa
 - [ ] Code frozen; `npm ci` done and `npm test` passing on the host
 - [ ] Host phone and power bank charged; power bank in plain sight (Southwest rule)
 - [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
-- [ ] Server started; `/admin` open on the Pixel; join URL and QR checked
-- [ ] All iPhones: charged, Auto-Lock Never, Low Power Mode off, airplane mode on with Wi-Fi on, Auto-Join off for "SouthwestWiFi", joined "CatanGame", game opened in Safari from the QR code
+- [ ] Server started; `/admin` open on the Pixel; join URL checked
+- [ ] All iPhones: charged, Auto-Lock Never, Low Power Mode off, airplane mode on with Wi-Fi on, Auto-Join off for "SouthwestWiFi", joined "CatanGame", game opened in Safari from the join URL (bookmarked)
 - [ ] No in-app fallback in v1; bring a physical game if you want a backup
 - [ ] Headphones; follow crew instructions if asked to turn anything off

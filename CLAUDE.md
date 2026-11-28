@@ -8,12 +8,12 @@ Offline, Catan-style family game for 3-4 phones (5-6 later). Private family proj
 - Node.js LTS (on the host phone: Termux `nodejs-lts`), ES modules, plain JavaScript. `ws` for WebSockets.
 - Client: vanilla JS, SVG board. No frameworks and no build step.
 - Tests: `node:test`.
-- Runtime dependency: `ws` only. One exception: a small vendored QR script in `client/vendor/`. Any other dependency needs a DECISIONS entry first.
+- Runtime dependency: `ws` only. No client dependencies. Any other dependency needs a DECISIONS entry first.
 
 ## Layout
 - `shared/`  pure rules engine (no network, no DOM, no timers); also served to the browser
 - `server/`  HTTP static server + WebSocket + admin page + save/load
-- `client/`  browser UI (phone-first, iPhone Safari); `client/vendor/` for the QR script
+- `client/`  browser UI (phone-first, iPhone Safari) and the admin page
 - `tests/`   unit, integration, simulation
 - `docs/`    spec, rules, decisions, roadmap
 - `saves/`   game saves (gitignored)

@@ -23,7 +23,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 | 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [x] done early, 11-28 |
 | 5 | Wed 12-2 | **Phase 2d:** bank/port and player trades; Longest Road (breaks and ties); victory check; rule-module hook interface with an empty family module; random-bot simulator. **Phase 2 done.** | Every base rule tested; 1,000 simulated games, 0 stuck | [x] done early, 11-28 |
 | 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [!] |
-| 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs and QR; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [ ] |
+| 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [ ] |
 | 8 | Sat 12-5 | **Phase 4a:** SVG board that fits the screen, zoom buttons, legal-spot highlights; hand, build menu, dice, end turn. | Board and turn controls in a browser | [ ] |
 | 9 | Sun 12-6 | **Phase 4b:** player panels, discard/robber/victim prompts, filtered log, "Reconnecting..." banner; test on a real iPhone. **Phase 4 done.** **Kill date:** if not playable on phones, cut the random board. | Full game on 3 browsers incl. one iPhone | [ ] |
 | 10 | Mon 12-7 | **Phase 5a:** trade composer with several open offers; incoming-offer prompts (accept, decline, counter). | Player trades in the UI | [ ] |
@@ -32,7 +32,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 | 13 | Thu 12-10 | Playtest fixes (or a second playtest). Start **Phase 7:** pot rule module. | Fixes merged; pot tests | [ ] |
 | 14 | Fri 12-11 | **Phase 7:** city walls; random board with number rules and a fallback. Start **Phase 8:** move to the Pixel 2 (or Pi); `npm ci` and `npm test` on the host. | Walls and random board tested; server running on host | [ ] |
 | 15 | Sat 12-12 | **Family rules done or cut** (kill date). Simulator passes with all family rules on. Phase 8: crash-resume test; reconnect test with screens locking. | Phase 7 closed; host tests pass | [ ] |
-| 16 | Sun 12-13 | **Code freeze.** Phase 8: 2+ hour soak test on a power bank; join by QR/URL; iPhone settings checked. | Frozen build; soak notes | [ ] |
+| 16 | Sun 12-13 | **Code freeze.** Phase 8: 2+ hour soak test on a power bank; join by URL; iPhone settings checked. | Frozen build; soak notes | [ ] |
 | 17 | Mon 12-14 | **Dress rehearsal:** full game, everyone in airplane mode. Needs everyone in one place; plan when and where. Run the pre-flight checklist. | Rehearsal notes; bug fixes only | [ ] |
 | 18 | Tue 12-15 | **Flight.** | | [ ] |
 
@@ -63,8 +63,8 @@ The full list is the pre-flight checklist in `ROADMAP.md`. Short version:
 - [ ] Code frozen; `npm ci` done and `npm test` passing on the host
 - [ ] Host phone and power bank charged; power bank in plain sight (Southwest rule)
 - [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
-- [ ] Server started; `/admin` open on the Pixel; join URL and QR checked
-- [ ] All iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi", game opened in Safari from the QR code (not Add to Home Screen)
+- [ ] Server started; `/admin` open on the Pixel; join URL checked
+- [ ] All iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi", game opened in Safari from the join URL (bookmark, not Add to Home Screen)
 - [ ] No in-app fallback in v1; bring a physical game if you want a backup
 - [ ] Headphones; follow crew instructions if asked to turn anything off
 

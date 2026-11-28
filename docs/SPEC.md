@@ -26,7 +26,7 @@ Private family project: not published, not distributed, own name and art.
 - **iPhone over plain HTTP:**
   - No Wake Lock and no service workers (both need HTTPS). Don't build NoSleep-style tricks. Screens stay awake through settings: Auto-Lock "Never" and Low Power Mode off. Low Power Mode limits Auto-Lock to 30 seconds.
   - Safari suspends the page when the screen locks or the user switches apps, so sockets die. The client must detect this and reconnect (see "Client").
-  - Use a Safari bookmark or the QR code, not "Add to Home Screen". A Home Screen web app has its own storage, separate from Safari, so it won't see the reconnect token.
+  - Type the join URL into Safari (then bookmark it), not "Add to Home Screen". A Home Screen web app has its own storage, separate from Safari, so it won't see the reconnect token.
 - **Android 11 hotspot address changes.** The Pixel 2's hotspot subnet can change when the hotspot is turned off and on. There is no fixed join URL: the server shows the current one each session.
 - Everything installed ahead of time. No internet dependencies at runtime.
 
@@ -44,8 +44,7 @@ Flight phase: server in Termux on the Pixel 2, hotspot on, no SIM
 ### Server
 - One Node service serves static files and WebSocket on the same port.
 - Listen on `0.0.0.0`. Read the port from `process.env.PORT` (default 3000). Add a `/health` route.
-- At startup, print every join URL found in `os.networkInterfaces()`. The admin page shows the URL in large text and as a QR code.
-- QR code: drawn by one small, vendored, MIT-licensed QR script in `client/vendor/` (the only client dependency).
+- At startup, print every join URL found in `os.networkInterfaces()`. The admin page shows the URL in large text. No QR code (DECISIONS 2026-11-28); the client has no dependencies.
 - **Heartbeat:** send a WebSocket ping every 30 s; terminate sockets that miss a pong. A disconnect is not a forfeit: the player is marked disconnected and keeps their seat.
 - One live socket per player token. A new connection replaces the old one.
 - **Saves:** after every action, write `saves/state.json` atomically (write a temp file, then rename). Keep the last 20 snapshots for undo. Each save holds `schemaVersion`, the rules config, and the PRNG state. Load the latest save on startup.
@@ -54,7 +53,7 @@ Flight phase: server in Termux on the Pixel 2, hotspot on, no SIM
 ### Admin page (`/admin`)
 - Protected by a PIN from `process.env.ADMIN_PIN` (printed at startup). On the flight it is opened in Chrome on the Pixel 2 while Termux keeps running.
 - Shows card counts only, never hands (in the web phase I am both admin and a player).
-- Before the game: VP target (default 8), family-rule toggles, board, seat order, start game. Shows the join URL and QR code.
+- Before the game: VP target (default 8), family-rule toggles, board, seat order, start game. Shows the join URL.
 - During the game:
   - Resolve a pending prompt for a player: discard, robber, steal, pot roll. The server makes a random legal choice.
   - Skip turn: resolve any pending prompts randomly, then end the current turn.
@@ -148,7 +147,7 @@ GameState {
 | Risk | Mitigation |
 |---|---|
 | Android hotspot won't run without a SIM | Test early (Phase 0); Pi Zero 2 W already ordered |
-| Hotspot address changes | Join URL and QR shown each session; no fixed URL |
+| Hotspot address changes | Join URL shown on the admin page each session; no fixed URL |
 | Android kills Termux in background | Wake lock, battery Unrestricted, screen on |
 | Host overheats or dies | Plugged in, visible on tray table, airflow |
 | iPhones drop a "no internet" network | Airplane mode, test each phone |

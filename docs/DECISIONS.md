@@ -23,7 +23,7 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 ### Architecture
 - 2026-11-28: **Seeded PRNG in game state.** The engine stays pure: dice, steals, and random boards draw from `state.rng`; `shared/` never calls `Math.random` or `Date`. Reason: purity, and simulator failures can be replayed from a seed.
-- 2026-11-28: **No fixed join URL.** The server prints its URLs at startup and the admin page shows the URL and a QR code each session. Reason: the Pixel 2 (Android 11) hotspot subnet can change when the hotspot restarts.
+- 2026-11-28: **No fixed join URL.** The server prints its URLs at startup and the admin page shows the URL each session. *(QR code dropped 2026-11-28; see below.)* Reason: the Pixel 2 (Android 11) hotspot subnet can change when the hotspot restarts.
 - 2026-11-28: **Client-side heartbeat and reconnect.** Client pings every 10 s, reconnects on a missed pong, `visibilitychange`, and `pageshow`; the server sends a full per-player snapshot on every connect. Reason: iOS suspends Safari on lock or app switch, and the page can't see server pings.
 - 2026-11-28: **Every intent carries `clientActionId` and `expectedVersion`.** Reason: double taps and retries after reconnect must not apply twice.
 - 2026-11-28: **Screens stay awake through iPhone settings only:** Auto-Lock Never and Low Power Mode off. No Wake Lock or NoSleep tricks. Reason: Wake Lock needs HTTPS, the video trick is unreliable, and Low Power Mode caps Auto-Lock at 30 seconds.
@@ -33,7 +33,7 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **Per-player views filter the log and events,** not only hands. Reason: log lines like "stole Wheat from Bob" leak hidden cards.
 - 2026-11-28: **Rule-module hook interface** defined in SPEC.md (`config`, `handLimit`, `afterSteal`, `afterRoll`, `legalBuilds`, `actions`). Reason: without a fixed shape, each session would invent its own pattern.
 - 2026-11-28: **No build step.** Plain ES modules; server serves `shared/` to the browser; relative `.js` imports. esbuild and Preact dropped. Reason: fewer moving parts, and esbuild is a native binary that adds risk on Termux.
-- 2026-11-28: **Dependencies:** runtime `ws` only; tests on `node:test`. One exception: a small vendored MIT QR script in `client/vendor/`. Reason: everything must be installed before the flight.
+- 2026-11-28: **Dependencies:** runtime `ws` only; tests on `node:test`. *(The vendored QR script exception was dropped 2026-11-28; see below.)* Reason: everything must be installed before the flight.
 - 2026-11-28: **Node LTS everywhere:** Termux `nodejs-lts`, `engines` in package.json, lockfile committed, `npm ci` and `npm test` run on the host. Reason: Termux's plain `nodejs` package tracks the newest release.
 - 2026-11-28: **Web-phase hosting:** laptop behind a tunnel first (free host as backup). Reason: free hosts may sleep or wipe the disk.
 
@@ -86,3 +86,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **Board is SVG markup set with innerHTML;** taps use data attributes. Zoom buttons sit above the board so they never cover ports. Reason: simple re-render on every state, and no element covers the board edge.
 - 2026-11-28: **Builds and robber moves are two taps:** pick a glowing spot, then confirm. Reason: avoids mis-taps on a small phone board.
 - 2026-11-28: **"Play again"** is open to any player once the game ends; it returns everyone to the lobby with the same seats, and the admin starts the next game.
+- 2026-11-28: **No QR code.** The admin page shows the join URL in large text; players type it into Safari once and bookmark it. `client/vendor/` is gone, and the client has no dependencies. Reason: the small MIT QR library has web addresses in its comments and in an unused SVG helper, which the offline guard rejects; editing the vendored copy to slip past the guard isn't acceptable, and typing a short address once per session is fine for 3-4 people.
