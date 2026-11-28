@@ -148,6 +148,7 @@ test('geometry cache is shared only by layout; terrain always comes from the boa
   let s = createGame({ players: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }, { id: 'p3', name: 'C' }], board: swapped });
   s.phase = 'setup'; s.turnOrder = ['p1', 'p2', 'p3'];
   s.setup = { order: ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'], index: 3, step: 'settlement', lastSettlement: null };
+  s.board.buildings[cornerIds(2, -2).N] = { owner: 'p3', type: 'settlement' }; // p3's first settlement
   s = applyAction(s, { type: 'placeSetup', playerId: 'p3', vertex: cornerIds(-1, 0).N }).state; // (-1,0) brick(-1,-1) wood(0,-1)
   assert.deepEqual(s.players[2].resources, { wood: 2, brick: 1, sheep: 0, wheat: 0, ore: 0 });
 });

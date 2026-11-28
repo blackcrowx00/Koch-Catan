@@ -1,6 +1,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../server/index.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { wsClient } from './helpers.js';
 
 let srv, base, wsUrl;
@@ -8,7 +11,7 @@ const clients = [];
 const client = () => { const c = wsClient(wsUrl); clients.push(c); return c; };
 
 before(async () => {
-  srv = startServer({ port: 0, host: '127.0.0.1', quiet: true });
+  srv = startServer({ port: 0, host: '127.0.0.1', quiet: true, saveDir: fs.mkdtempSync(path.join(os.tmpdir(), 'catan-srv-')) });
   const port = await srv.ready;
   base = `http://127.0.0.1:${port}`;
   wsUrl = `ws://127.0.0.1:${port}/ws`;
@@ -54,22 +57,22 @@ test('two players see each other join the lobby', async () => {
   b.send('join', { name: 'Bob' });
   const joinedB = await b.next('joined');
 
-  const seenByA = await a.until((s) => s.players.length === 2);
-  assert.deepEqual(seenByA.players.map((p) => p.name), ['Ann', 'Bob']);
-  assert.equal(seenByA.you, joinedA.playerId);
+  const seenByA = await a.until((s) => s.lobby.players.length === 2);
+  assert.deepEqual(seenByA.lobby.players.map((p) => p.name), ['Ann', 'Bob']);
+  assert.equal(seenByA.you.id, joinedA.playerId);
 
-  const seenByB = await b.until((s) => s.players.length === 2);
-  assert.equal(seenByB.you, joinedB.playerId);
+  const seenByB = await b.until((s) => s.lobby.players.length === 2 && s.you);
+  assert.equal(seenByB.you.id, joinedB.playerId);
   assert.ok(!JSON.stringify(seenByB).includes(joinedA.token), 'no tokens in views');
 
   // Ann drops: Bob sees her as away. Ann reconnects with her token and gets her seat back.
   a.close();
-  await b.until((s) => s.players.find((p) => p.name === 'Ann')?.connected === false);
+  await b.until((s) => s.lobby.players.find((p) => p.name === 'Ann')?.connected === false);
   const a2 = client();
   await a2.opened;
   a2.send('join', { token: joinedA.token });
   assert.equal((await a2.next('joined')).playerId, joinedA.playerId);
-  await b.until((s) => s.players.find((p) => p.name === 'Ann')?.connected === true);
+  await b.until((s) => s.lobby.players.find((p) => p.name === 'Ann')?.connected === true);
 
   for (const c of [a2, b]) { c.send('leave'); await c.next('left'); }
 });
@@ -96,9 +99,17 @@ test('bad messages get error codes, not crashes', async () => {
   c.ws.send('not json');
   assert.equal((await c.next('error')).code, 'BAD_JSON');
   c.send('fly');
-  assert.equal((await c.next('error')).code, 'UNKNOWN_TYPE');
+  assert.equal((await c.next('error')).code, 'NOT_JOINED');
   c.send('join', { name: '' });
   assert.equal((await c.next('error')).code, 'NAME_REQUIRED');
+  c.send('startGame');
+  assert.equal((await c.next('error')).code, 'NOT_ADMIN');
+  c.send('join', { name: 'Flyer' });
+  await c.next('joined');
+  c.send('fly');
+  assert.equal((await c.next('error')).code, 'UNKNOWN_TYPE');
+  c.send('leave');
+  await c.next('left');
   c.send('ping', { t: 7 });
   assert.equal((await c.next('pong')).t, 7);
 });

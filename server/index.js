@@ -1,24 +1,41 @@
 // One Node service: static files + WebSocket on the same port.
-//   npm start            PORT defaults to 3000, listens on 0.0.0.0
+//   npm start      PORT (default 3000), ADMIN_PIN (random if unset), SAVE_DIR (default saves/)
 import http from 'node:http';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { baseConfig } from '../shared/config.js';
+import { BOARDS } from '../shared/boards/index.js';
+import { MODULES } from '../shared/modules/index.js';
 import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
-import { createLobby, joinLobby, leaveLobby, setConnected, lobbyView } from './lobby.js';
+import { createSession } from './session.js';
+import { createStore } from './store.js';
+import { gameView, filterEvent } from './views.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const ADMIN_OPS = new Set([
+  'setRules', 'setSeats', 'startGame', 'resolvePrompt', 'skipTurn', 'kickPlayer', 'undo',
+  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame',
+]);
 
 export function startServer({
   port = Number(process.env.PORT) || 3000,
   host = '0.0.0.0',
+  adminPin = process.env.ADMIN_PIN || String(crypto.randomInt(1000, 10000)),
+  saveDir = process.env.SAVE_DIR || path.join(root, 'saves'),
+  pingMs = 30_000,
   quiet = false,
+  seed,
 } = {}) {
   const startedAt = Date.now();
-  const lobby = createLobby(baseConfig);
-  const sockets = new Map(); // ws -> playerId | null
+  const store = saveDir ? createStore(saveDir) : null;
+  const session = createSession({ store, ...(seed !== undefined ? { randomSeed: () => seed } : {}) });
+  const clients = new Map(); // ws -> { playerId, admin, reclaimId }
+  const log = (...a) => { if (!quiet) console.log(...a); };
+
   const serveStatic = makeStaticHandler({
     clientDir: path.join(root, 'client'),
     sharedDir: path.join(root, 'shared'),
@@ -31,97 +48,257 @@ export function startServer({
       res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
       return;
     }
+    if (pathname === '/admin') return serveStatic(req, res, '/admin.html') || notFound(res);
     if (serveStatic(req, res, pathname)) return;
-    res.writeHead(404, { 'content-type': 'text/plain' });
-    res.end('Not found');
+    notFound(res);
   });
+  const notFound = (res) => { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); return true; };
 
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+
+  function connectedIds() {
+    const out = new Set();
+    for (const c of clients.values()) if (c.playerId) out.add(c.playerId);
+    return out;
+  }
+
+  function seatsView() {
+    const online = connectedIds();
+    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, seat: i, connected: online.has(p.id) }));
+  }
+
+  /** Everything one socket may see. */
+  function viewFor(c) {
+    const st = session.state;
+    const online = connectedIds();
+    const base = {
+      version: session.version(),
+      mode: st.game ? 'game' : 'lobby',
+      you: c.playerId ? { id: c.playerId, name: st.seats.find((p) => p.id === c.playerId)?.name } : null,
+      reclaimPending: Boolean(c.reclaimId),
+      lobby: {
+        players: seatsView(),
+        settings: st.settings,
+        minPlayers: baseConfig.minPlayers,
+        maxPlayers: baseConfig.maxPlayers,
+      },
+      game: st.game ? gameView(st.game, c.admin ? null : c.playerId, online) : null,
+    };
+    if (c.admin) {
+      base.admin = {
+        reclaims: st.reclaims.map((r) => ({ ...r, name: st.seats.find((p) => p.id === r.playerId)?.name })),
+        snapshots: session.snapshots().reverse(),
+        options: { boards: Object.keys(BOARDS), modules: Object.keys(MODULES) },
+        urls: joinUrls(),
+      };
+    }
+    return base;
+  }
 
   function send(ws, msg) {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   }
-  function broadcastState() {
-    for (const [ws, playerId] of sockets) send(ws, { type: 'state', state: lobbyView(lobby, playerId) });
+
+  function broadcast(events = []) {
+    for (const [ws, c] of clients) {
+      send(ws, { type: 'state', state: viewFor(c) });
+      if (events.length) {
+        const viewer = c.admin ? null : c.playerId;
+        send(ws, { type: 'event', events: events.map((e) => filterEvent(e, viewer)) });
+      }
+    }
   }
-  function sendError(ws, code, message, clientActionId) {
-    send(ws, { type: 'error', code, message, clientActionId });
+
+  function closeRevoked(playerId) {
+    for (const [ws, c] of clients) {
+      if (c.playerId === playerId && !c.admin) {
+        c.playerId = null;
+        send(ws, { type: 'kicked' });
+      }
+    }
+  }
+
+  function bindPlayer(ws, playerId) {
+    // One live socket per player: a new connection replaces the old one.
+    for (const [other, c] of clients) {
+      if (other !== ws && c.playerId === playerId) {
+        c.playerId = null;
+        other.close(4000, 'replaced');
+      }
+    }
+    clients.get(ws).playerId = playerId;
+  }
+
+  function handle(ws, msg) {
+    const c = clients.get(ws);
+    const reply = (res) => {
+      if (res.error) send(ws, { type: 'error', ...res.error, clientActionId: msg.clientActionId });
+      else send(ws, { type: 'ack', clientActionId: msg.clientActionId });
+      return res;
+    };
+
+    switch (msg.type) {
+      case 'ping':
+        return send(ws, { type: 'pong', t: msg.t });
+
+      case 'join': {
+        const res = session.join({ name: msg.name, token: msg.token });
+        if (res.error) return reply(res);
+        bindPlayer(ws, res.playerId);
+        c.reclaimId = null;
+        send(ws, { type: 'joined', playerId: res.playerId, token: res.token, clientActionId: msg.clientActionId });
+        log(`join: ${res.playerId}`);
+        return broadcast();
+      }
+
+      case 'leave': {
+        if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'You have not joined.' } });
+        const res = session.leave(c.playerId);
+        if (res.error) return reply(res);
+        c.playerId = null;
+        send(ws, { type: 'left', clientActionId: msg.clientActionId });
+        return broadcast();
+      }
+
+      case 'reclaimSeat': {
+        const res = session.requestReclaim(msg.playerId);
+        if (res.error) return reply(res);
+        c.reclaimId = res.request.id;
+        reply(res);
+        return broadcast();
+      }
+
+      case 'adminAuth': {
+        const ok = typeof msg.pin === 'string' && msg.pin.length === adminPin.length
+          && crypto.timingSafeEqual(Buffer.from(msg.pin), Buffer.from(adminPin));
+        if (!ok) {
+          c.badPins = (c.badPins || 0) + 1;
+          if (c.badPins > 10) ws.close(4001, 'too many tries');
+          return reply({ error: { code: 'BAD_PIN', message: 'Wrong PIN.' } });
+        }
+        c.admin = true;
+        c.playerId = null;
+        send(ws, { type: 'adminOk' });
+        return send(ws, { type: 'state', state: viewFor(c) });
+      }
+
+      default:
+        break;
+    }
+
+    if (ADMIN_OPS.has(msg.type)) {
+      if (!c.admin) return reply({ error: { code: 'NOT_ADMIN', message: 'Admin only.' } });
+      let res;
+      switch (msg.type) {
+        case 'setRules': res = session.setRules(msg); break;
+        case 'setSeats': res = session.setSeats(msg.order); break;
+        case 'startGame': res = session.startGame(); break;
+        case 'resolvePrompt': res = session.resolvePrompt(msg.playerId); break;
+        case 'skipTurn': res = session.skipTurn(); break;
+        case 'kickPlayer': res = session.kickPlayer(msg.playerId); break;
+        case 'undo': res = session.undo(); break;
+        case 'loadSave': res = session.loadSnapshot(msg.version); break;
+        case 'resetGame': res = session.resetGame(); break;
+        case 'denyReclaim': res = session.denyReclaim(msg.requestId); break;
+        case 'approveReclaim': {
+          res = session.approveReclaim(msg.requestId);
+          if (!res.error) {
+            for (const [other, oc] of clients) {
+              if (oc.reclaimId === msg.requestId) {
+                oc.reclaimId = null;
+                bindPlayer(other, res.playerId); // closes any old socket for that seat
+                send(other, { type: 'joined', playerId: res.playerId, token: res.token });
+              }
+            }
+          }
+          break;
+        }
+        default: break;
+      }
+      reply(res);
+      if (res.revoked) closeRevoked(res.revoked);
+      if (!res.error) log(`admin: ${msg.type}`);
+      return broadcast(res.events || []);
+    }
+
+    // Game intents.
+    if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'Join the game first.' } });
+    const res = session.intent(c.playerId, msg);
+    reply(res);
+    if (res.error) {
+      // A stale client gets a fresh view so it can try again.
+      if (res.error.code === 'STALE_VERSION') send(ws, { type: 'state', state: viewFor(c) });
+      return undefined;
+    }
+    return broadcast(res.events || []);
   }
 
   wss.on('connection', (ws) => {
-    sockets.set(ws, null);
-    send(ws, { type: 'state', state: lobbyView(lobby, null) });
+    ws.isAlive = true;
+    ws.on('pong', () => { ws.isAlive = true; });
+    clients.set(ws, { playerId: null, admin: false, reclaimId: null });
+    // Full snapshot on every connect (the client replaces its state wholesale).
+    send(ws, { type: 'state', state: viewFor(clients.get(ws)) });
 
     ws.on('message', (raw) => {
+      ws.isAlive = true;
       let msg;
-      try { msg = JSON.parse(raw); } catch { return sendError(ws, 'BAD_JSON', 'Message was not JSON.'); }
-      if (!msg || typeof msg !== 'object') return sendError(ws, 'BAD_MESSAGE', 'Bad message.');
-
-      switch (msg.type) {
-        case 'ping':
-          return send(ws, { type: 'pong', t: msg.t });
-
-        case 'join': {
-          const result = joinLobby(lobby, { name: msg.name, token: msg.token });
-          if (result.error) return sendError(ws, result.error.code, result.error.message, msg.clientActionId);
-          const { player } = result;
-          // One live socket per player: a new connection replaces the old one.
-          for (const [other, id] of sockets) {
-            if (other !== ws && id === player.id) {
-              sockets.set(other, null);
-              other.close(4000, 'replaced');
-            }
-          }
-          sockets.set(ws, player.id);
-          send(ws, { type: 'joined', playerId: player.id, token: player.token, clientActionId: msg.clientActionId });
-          if (!quiet) console.log(`join: ${player.name} (${player.id})`);
-          return broadcastState();
-        }
-
-        case 'leave': {
-          const id = sockets.get(ws);
-          if (!id) return sendError(ws, 'NOT_JOINED', 'You have not joined.', msg.clientActionId);
-          leaveLobby(lobby, id);
-          sockets.set(ws, null);
-          send(ws, { type: 'left', clientActionId: msg.clientActionId });
-          return broadcastState();
-        }
-
-        default:
-          return sendError(ws, 'UNKNOWN_TYPE', `Unknown message type: ${msg.type}`, msg.clientActionId);
+      try { msg = JSON.parse(raw); } catch { return send(ws, { type: 'error', code: 'BAD_JSON', message: 'Message was not JSON.' }); }
+      if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.type !== 'string') {
+        return send(ws, { type: 'error', code: 'BAD_MESSAGE', message: 'Bad message.' });
+      }
+      try {
+        handle(ws, msg);
+      } catch (e) {
+        console.error('handler error', e);
+        send(ws, { type: 'error', code: 'SERVER_ERROR', message: 'Something went wrong on the server.', clientActionId: msg.clientActionId });
       }
     });
 
     ws.on('close', () => {
-      const id = sockets.get(ws);
-      sockets.delete(ws);
-      if (id) {
-        setConnected(lobby, id, false);
-        broadcastState();
-      }
+      const c = clients.get(ws);
+      clients.delete(ws);
+      if (c && c.reclaimId) session.denyReclaim(c.reclaimId);
+      if (c && (c.playerId || c.reclaimId)) broadcast();
     });
   });
 
+  // Server heartbeat: ping every pingMs; terminate sockets that missed the last pong.
+  // A disconnect is not a forfeit: the seat stays and the player shows as disconnected.
+  const pingTimer = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.isAlive) { ws.terminate(); continue; }
+      ws.isAlive = false;
+      ws.ping();
+    }
+  }, pingMs);
+
+  let boundPort = null;
+  function joinUrls() {
+    const p = boundPort;
+    return [...lanAddresses().map((a) => `http://${a.address}:${p}/`), `http://localhost:${p}/`];
+  }
+
   const ready = new Promise((resolve) => {
     server.listen(port, host, () => {
-      const p = server.address().port;
-      if (!quiet) {
-        console.log(`Server listening on ${host}:${p} (Node ${process.version})`);
-        console.log('Join URLs:');
-        console.log(`  http://localhost:${p}/`);
-        for (const a of lanAddresses()) console.log(`  http://${a.address}:${p}/   (${a.iface})`);
-      }
-      resolve(p);
+      boundPort = server.address().port;
+      log(`Server listening on ${host}:${boundPort} (Node ${process.version})`);
+      log('Join URLs:');
+      for (const u of joinUrls()) log(`  ${u}`);
+      log(`Admin page: http://localhost:${boundPort}/admin   PIN: ${adminPin}`);
+      if (store) log(`Saves: ${store.dir}${session.state.game ? ' (resumed a game in progress)' : ''}`);
+      resolve(boundPort);
     });
   });
 
   async function close() {
+    clearInterval(pingTimer);
     for (const ws of wss.clients) ws.terminate();
     await new Promise((r) => wss.close(r));
     await new Promise((r) => server.close(r));
   }
 
-  return { server, ready, close, lobby };
+  return { server, ready, close, session, adminPin };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

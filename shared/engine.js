@@ -201,7 +201,7 @@ function opponentsOnHex(state, hexId, playerId) {
   const out = [];
   for (const vid of geo.hexVertices[hexId]) {
     const b = state.board.buildings[vid];
-    if (b && b.owner !== playerId && !out.includes(b.owner)) out.push(b.owner);
+    if (b && b.owner !== playerId && !out.includes(b.owner) && !getPlayer(state, b.owner)?.kicked) out.push(b.owner);
   }
   return out;
 }
@@ -235,13 +235,13 @@ export function pendingActors(state) {
 // ---------------------------------------------------------------------------
 // Helpers that change the working state
 
-function emit(ctx, event) {
+export function emit(ctx, event) {
   ctx.events.push(event);
 }
 
-function updateLongestRoad(state, ctx) {
+export function updateLongestRoad(state, ctx) {
   const lengths = {};
-  for (const p of state.players) lengths[p.id] = longestRoadLength(state.board, p.id);
+  for (const p of state.players) if (!p.kicked) lengths[p.id] = longestRoadLength(state.board, p.id);
   const before = state.awards.longestRoad;
   const after = nextLongestRoadHolder(lengths, before, state.rules.longestRoadMin);
   if (after !== before) {
@@ -250,7 +250,7 @@ function updateLongestRoad(state, ctx) {
   }
 }
 
-function newTurn(state, playerId) {
+export function newTurn(state, playerId) {
   const n = state.turn ? state.turn.number + 1 : 1;
   state.turn = {
     number: n,
@@ -263,11 +263,38 @@ function newTurn(state, playerId) {
   };
 }
 
+/** Once everyone has rolled: re-roll ties for highest (assumed flag) or fix the order and start setup. */
+export function finishOrderRoll(state, ctx) {
+  const o = state.orderRoll;
+  if (o.pending.length || !Object.keys(o.rolls).length) return;
+  const max = Math.max(...Object.values(o.rolls));
+  const seatOf = (id) => getPlayer(state, id).seat;
+  const tied = Object.keys(o.rolls).filter((id) => o.rolls[id] === max).sort((x, y) => seatOf(x) - seatOf(y));
+  if (tied.length > 1 && state.rules.orderRollTiesReroll) {
+    o.pending = tied;
+    o.rolls = {};
+    emit(ctx, { type: 'orderTie', players: tied, total: max });
+    return;
+  }
+  const bySeat = state.players.filter((p) => !p.kicked).sort((x, y) => x.seat - y.seat);
+  const first = bySeat.findIndex((p) => p.id === tied[0]);
+  state.turnOrder = bySeat.map((_, i) => bySeat[(first + i) % bySeat.length].id);
+  emit(ctx, { type: 'turnOrder', order: state.turnOrder.slice() });
+  startSetup(state, ctx);
+}
+
 function startSetup(state, ctx) {
   const order = state.turnOrder;
   state.phase = 'setup';
   state.setup = { order: [...order, ...order.slice().reverse()], index: 0, step: 'settlement', lastSettlement: null };
   emit(ctx, { type: 'setupStarted', turnOrder: order.slice() });
+}
+
+export function startMainPhase(state, ctx) {
+  state.phase = 'main';
+  state.setup = null;
+  newTurn(state, state.turnOrder[0]);
+  emit(ctx, { type: 'turnStarted', playerId: state.turn.activePlayerId, number: state.turn.number });
 }
 
 function rollTwo(state) {
@@ -303,23 +330,7 @@ const handlers = {
     o.rolls[a.playerId] = dice[0] + dice[1];
     o.pending = o.pending.filter((id) => id !== a.playerId);
     emit(ctx, { type: 'orderRolled', playerId: a.playerId, dice });
-    if (o.pending.length) return;
-
-    const max = Math.max(...Object.values(o.rolls));
-    const seatOf = (id) => getPlayer(state, id).seat;
-    const tied = Object.keys(o.rolls).filter((id) => o.rolls[id] === max).sort((x, y) => seatOf(x) - seatOf(y));
-    if (tied.length > 1 && state.rules.orderRollTiesReroll) {
-      o.pending = tied;
-      o.rolls = {};
-      emit(ctx, { type: 'orderTie', players: tied, total: max });
-      return;
-    }
-    const first = seatOf(tied[0]);
-    const n = state.players.length;
-    const bySeat = state.players.slice().sort((x, y) => x.seat - y.seat);
-    state.turnOrder = bySeat.map((_, i) => bySeat[(first + i) % n].id);
-    emit(ctx, { type: 'turnOrder', order: state.turnOrder.slice() });
-    startSetup(state, ctx);
+    finishOrderRoll(state, ctx);
   },
 
   placeSetup(state, a, ctx) {
@@ -335,8 +346,9 @@ const handlers = {
       if (spot) return spot;
       state.board.buildings[a.vertex] = { owner: a.playerId, type: 'settlement' };
       emit(ctx, { type: 'built', playerId: a.playerId, piece: 'settlement', at: a.vertex, setup: true });
-      // Second round: take one card per producing hex next to the settlement.
-      if (s.index >= state.players.length) {
+      // Second settlement: take one card per producing hex next to it.
+      const already = Object.entries(state.board.buildings).some(([v, b]) => v !== a.vertex && b.owner === a.playerId);
+      if (already) {
         const gain = emptyHand();
         for (const hid of geo.vertices[a.vertex].hexes) {
           const res = resourceOf(state.board.hexes.find((h) => h.id === hid).terrain);
@@ -363,12 +375,7 @@ const handlers = {
     s.index += 1;
     s.step = 'settlement';
     s.lastSettlement = null;
-    if (s.index === s.order.length) {
-      state.phase = 'main';
-      state.setup = null;
-      newTurn(state, state.turnOrder[0]);
-      emit(ctx, { type: 'turnStarted', playerId: state.turn.activePlayerId, number: state.turn.number });
-    }
+    if (s.index === s.order.length) startMainPhase(state, ctx);
   },
 
   rollDice(state, a, ctx) {
@@ -583,7 +590,9 @@ export function applyAction(state, action) {
   if (state.phase === 'ended') return { error: err('GAME_OVER', 'The game is over.') };
   const handler = Object.hasOwn(handlers, action.type) ? handlers[action.type] : moduleAction(state, action.type);
   if (!handler) return { error: err('UNKNOWN_ACTION', `Unknown action: ${action.type}`) };
-  if (!getPlayer(state, action.playerId)) return { error: err('NO_PLAYER', 'Unknown player.') };
+  const actor = getPlayer(state, action.playerId);
+  if (!actor) return { error: err('NO_PLAYER', 'Unknown player.') };
+  if (actor.kicked) return { error: err('KICKED', 'You were removed from this game.') };
 
   const next = JSON.parse(JSON.stringify(state));
   const ctx = { events: [] };
@@ -598,8 +607,13 @@ export function applyAction(state, action) {
     ctx.events.push({ type: 'gameOver', winner: action.playerId, vp: victoryPoints(next, action.playerId) });
   }
 
+  return commit(next, ctx.events);
+}
+
+/** Bump the version and append events to the log (used by applyAction and admin.js). */
+export function commit(next, events) {
   next.version += 1;
-  next.log.push(...ctx.events.map((e) => ({ ...e, v: next.version })));
+  next.log.push(...events.map((e) => ({ ...e, v: next.version })));
   if (next.log.length > next.rules.logLimit) next.log.splice(0, next.log.length - next.rules.logLimit);
-  return { state: next, events: ctx.events };
+  return { state: next, events };
 }
