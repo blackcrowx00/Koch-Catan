@@ -65,3 +65,5 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **A 7 with no one to steal from still ends the turn** (pot rule on).
 - 2026-11-28: **Admin can also skip a turn or kick a player.** Skip resolves pending prompts randomly, then ends the turn. Kick removes the player from turn order and revokes their token; their pieces stay and their cards are removed.
 - 2026-11-28: **Island boards: setup settlements may go on any island.**
+- 2026-11-28: **Docs folder renamed `Docs/` to `docs/`.** Reason: CLAUDE.md and the docs refer to `docs/`, and Linux (Termux included) treats the names as different.
+- 2026-11-28: **TIMELINE.md rewritten from ROADMAP.md's key dates** (flight Tue 12-15, Day 18). ROADMAP.md wins if they disagree. Reason: the old timeline had no flight date and outdated scope (boats, pass-and-play, Home Screen shortcuts).
