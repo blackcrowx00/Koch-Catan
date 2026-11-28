@@ -1,165 +1,458 @@
-// Lobby client. Plain ES module, no build step.
-// Served at /app.js; shared/ is served at /shared/, so this relative import works in the browser.
-import { baseConfig } from './shared/config.js';
+// Player client: lobby, reclaim, and the game screen. Plain ES module, no build step.
+// The server is authoritative; this page only sends intents and draws the view it gets.
+import { createConnection } from './net.js';
+import { createBoardView, ICON, PLAYER_COLORS } from './board.js';
+import { describe, cardsText, DIE } from './format.js';
+import { renderOffers, openTradeSheet } from './trade.js';
 
 const $ = (id) => document.getElementById(id);
-const TOKEN_KEY = 'catan.token';
+const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
+const COST = {
+  road: { brick: 1, wood: 1 },
+  settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
+  city: { ore: 3, wheat: 2 },
+};
 
-// localStorage can throw in private mode; the lobby still works without it.
-function loadToken() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } }
-function saveToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } }
+let view = null;     // latest state from the server (replaced wholesale)
+let kicked = false;
+let netStatus = 'connecting';
+let pendingJoin = false;
 
-let ws = null;
-let state = null;            // latest lobby view from the server
-let token = loadToken();
-let rejoining = false;       // true while a token-only join is in flight
-let retryTimer = null;
-let backoff = 500;
-let actionCounter = 0;
-let replaced = false;
+// Local UI state, never sent anywhere.
+const ui = {
+  piece: null,        // build mode: 'road' | 'settlement' | 'city'
+  selected: null,     // selected vertex / edge / hex id
+  victim: null,
+  promptKey: '',      // resets selection when the prompt changes
+  discard: {},
+  logCount: 0,
+};
 
-function actionId() {
-  actionCounter += 1;
-  return `${Date.now().toString(36)}-${actionCounter}`;
+// ---------------------------------------------------------------------------
+// Helpers
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'onclick') node.addEventListener('click', v);
+    else if (k === 'disabled') node.disabled = Boolean(v);
+    else if (k === 'style') node.setAttribute('style', v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) node.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return node;
 }
 
-function wsUrl() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${location.host}/ws`;
+let toastTimer = null;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 
-// Every intent carries clientActionId and expectedVersion (validated by the server from Phase 3).
-function sendIntent(type, fields = {}) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
-  ws.send(JSON.stringify({ type, ...fields, clientActionId: actionId(), expectedVersion: state ? state.version : 0 }));
-  return true;
+const game = () => view && view.game;
+const youId = () => view && view.you && view.you.id;
+const me = () => game() && game().players.find((p) => p.id === youId());
+const nameOf = (id) => (game() ? game().players : view.lobby.players).find((p) => p.id === id)?.name || '?';
+const colorOf = (id) => PLAYER_COLORS[game()?.players.find((p) => p.id === id)?.color] || '#888';
+
+function send(type, fields) {
+  if (!net.send(type, fields)) toast('Not connected. Trying again...');
 }
 
-function connect() {
-  clearTimeout(retryTimer);
-  retryTimer = null;
-  if (replaced) return;
-  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
+// ---------------------------------------------------------------------------
+// Connection
 
-  const sock = new WebSocket(wsUrl());
-  ws = sock;
-
-  sock.addEventListener('open', () => {
-    if (ws !== sock) return;
-    backoff = 500;
-    $('banner').hidden = true;
-    if (token) {
-      rejoining = true;
-      sendIntent('join', { token });
+const net = createConnection({
+  onState(state) {
+    view = state;
+    if (state.you) kicked = false;
+    render();
+  },
+  onJoined() { pendingJoin = false; $('joinError').textContent = ''; },
+  onKicked() { kicked = true; render(); },
+  onStatus(s) { netStatus = s; renderBanner(); },
+  onError(msg) {
+    pendingJoin = false;
+    if (msg.code === 'STALE_VERSION') { toast('The game just changed. Check and try again.'); return; }
+    if (msg.code === 'DUPLICATE') return;
+    if (['NAME_REQUIRED', 'NAME_TAKEN', 'LOBBY_FULL', 'GAME_STARTED'].includes(msg.code)) $('joinError').textContent = msg.message;
+    else if (msg.code === 'BAD_TOKEN') render();
+    else toast(msg.message);
+  },
+  onEvent(events) {
+    for (const e of events) {
+      if (e.type === 'stole' && e.victim === youId() && e.private) toast(`${nameOf(e.thief)} stole ${ICON[e.private.card]} from you`);
+      if (e.type === 'traded' && (e.with === youId() || e.from === youId())) toast('Trade done');
+      if (e.type === 'turnStarted' && e.playerId === youId()) toast('Your turn!');
     }
-  });
+  },
+});
 
-  sock.addEventListener('message', (ev) => {
-    if (ws !== sock) return;
-    let msg;
-    try { msg = JSON.parse(ev.data); } catch { return; }
-    if (msg.type === 'state') {
-      state = msg.state;
-      render();
-    } else if (msg.type === 'joined') {
-      rejoining = false;
-      token = msg.token;
-      saveToken(token);
-      $('joinError').textContent = '';
-    } else if (msg.type === 'left') {
-      token = null;
-      saveToken(null);
-    } else if (msg.type === 'error') {
-      if (rejoining) {
-        // Saved token no longer matches a seat (e.g. the server restarted): join fresh.
-        rejoining = false;
-        token = null;
-        saveToken(null);
-        render();
-      } else {
-        $('joinError').textContent = msg.message;
-      }
-    }
-  });
-
-  sock.addEventListener('close', (ev) => {
-    if (ws !== sock) return;
-    ws = null;
-    if (ev.code === 4000) {
-      replaced = true;
-      $('banner').textContent = 'This game is open in another tab.';
-      $('banner').hidden = false;
-      return;
-    }
-    $('banner').textContent = 'Reconnecting...';
-    $('banner').hidden = false;
-    retryTimer = setTimeout(connect, backoff);
-    backoff = Math.min(backoff * 2, 2000);
-  });
+function renderBanner() {
+  const b = $('banner');
+  b.replaceChildren();
+  if (netStatus === 'replaced') {
+    b.append('This game is open in another tab. ', el('button', { type: 'button', class: 'small', onclick: () => net.reclaimTab() }, 'Use this tab'));
+    b.hidden = false;
+  } else if (netStatus === 'offline' || (netStatus === 'connecting' && view)) {
+    b.textContent = 'Reconnecting...';
+    b.hidden = false;
+  } else {
+    b.hidden = true;
+  }
 }
 
-function render() {
-  if (!state) return;
-  const me = state.players.find((p) => p.id === state.you);
+// ---------------------------------------------------------------------------
+// Lobby
 
-  $('joinCard').hidden = Boolean(me) || rejoining;
-  $('youCard').hidden = !me;
-  if (me) $('youName').textContent = me.name;
+function renderLobby() {
+  $('lobbyScreen').hidden = false;
+  $('gameScreen').hidden = true;
+  $('winScreen').hidden = true;
+  const lobby = view.lobby;
+  const meSeat = view.you && lobby.players.find((p) => p.id === view.you.id);
+  const inGame = view.mode === 'game';
 
-  const full = state.players.length >= state.maxPlayers;
-  $('joinBtn').disabled = full && !me;
-  $('count').textContent = `${state.players.length} of ${state.maxPlayers}`;
+  $('joinCard').hidden = Boolean(meSeat) || inGame || (net.hasToken && !kicked);
+  $('youCard').hidden = !meSeat || inGame;
+  $('reclaimCard').hidden = !inGame || Boolean(view.you);
+  if (meSeat) $('youName').textContent = meSeat.name;
+
+  const full = lobby.players.length >= lobby.maxPlayers;
+  $('joinBtn').disabled = (full && !meSeat) || pendingJoin;
+  $('count').textContent = `${lobby.players.length} of ${lobby.maxPlayers}`;
 
   const list = $('players');
-  list.textContent = '';
-  if (!state.players.length) {
-    const li = document.createElement('li');
-    li.className = 'muted';
-    li.textContent = 'No one yet.';
-    list.append(li);
-  }
-  for (const p of state.players) {
-    const li = document.createElement('li');
-    if (!p.connected) li.className = 'away';
-    const dot = document.createElement('span');
-    dot.className = 'dot';
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = p.name;
-    li.append(dot, name);
-    const tagText = p.id === state.you ? 'you' : p.connected ? '' : 'away';
-    if (tagText) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = tagText;
-      li.append(tag);
-    }
-    list.append(li);
+  list.replaceChildren();
+  if (!lobby.players.length) list.append(el('li', { class: 'muted' }, 'No one yet.'));
+  for (const p of lobby.players) {
+    list.append(el('li', { class: p.connected ? '' : 'away' },
+      el('span', { class: 'dot' }), el('span', { class: 'name' }, p.name),
+      p.id === youId() ? el('span', { class: 'tag' }, 'you') : !p.connected ? el('span', { class: 'tag' }, 'away') : null));
   }
 
-  const need = state.minPlayers - state.players.length;
-  $('status').textContent = full && !me
-    ? 'The game is full.'
-    : need > 0
-      ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${state.minPlayers}-${state.maxPlayers} can play).`
-      : 'Waiting for the host to start the game.';
+  const need = lobby.minPlayers - lobby.players.length;
+  $('status').textContent = kicked
+    ? 'You were removed from the game by the host.'
+    : inGame ? 'A game is in progress.'
+      : full && !meSeat ? 'The game is full.'
+        : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
+          : 'Waiting for the host to start the game.';
+
+  if (inGame && !view.you) {
+    const box = $('reclaimList');
+    box.replaceChildren();
+    if (view.reclaimPending) {
+      $('reclaimText').textContent = 'Asked the host. Waiting for them to approve on their phone...';
+    } else {
+      $('reclaimText').textContent = 'If you were playing, tap your name. The host approves it on their phone.';
+      for (const p of game().players.filter((x) => !x.kicked)) {
+        box.append(el('button', { type: 'button', class: 'secondary wide', onclick: () => send('reclaimSeat', { playerId: p.id }) }, `I'm ${p.name}`));
+      }
+    }
+  }
 }
 
 function join() {
   const name = $('nameInput').value.trim();
   if (!name) { $('joinError').textContent = 'Pick a name first.'; return; }
-  if (!sendIntent('join', { name })) $('joinError').textContent = 'Not connected yet. Try again in a moment.';
+  pendingJoin = true;
+  send('join', { name });
+  renderLobby();
 }
 
-$('nameInput').maxLength = baseConfig.maxNameLength;
 $('joinBtn').addEventListener('click', join);
 $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
-$('leaveBtn').addEventListener('click', () => sendIntent('leave'));
+$('leaveBtn').addEventListener('click', () => send('leave'));
 
-// iOS suspends the page on lock or app switch; reconnect as soon as it's visible again.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { backoff = 500; connect(); }
-});
-window.addEventListener('pageshow', () => { backoff = 500; connect(); });
+// ---------------------------------------------------------------------------
+// Game screen
 
-connect();
+const boardView = createBoardView($('board'), onBoardTap);
+$('zoomIn').addEventListener('click', () => boardView.zoomBy(1.5));
+$('zoomOut').addEventListener('click', () => boardView.zoomBy(1 / 1.5));
+$('zoomFit').addEventListener('click', () => boardView.fit());
+window.addEventListener('resize', () => boardView.resize());
+
+function promptKey(g) {
+  const p = g.prompt;
+  return `${g.phase}|${p.kind}|${g.turn ? g.turn.number : ''}|${g.setup ? `${g.setup.index}${g.setup.step}` : ''}`;
+}
+
+function highlights(g) {
+  const p = g.prompt;
+  const hl = { selected: ui.selected };
+  if (p.kind === 'setupSettlement') hl.vertices = p.vertices;
+  else if (p.kind === 'setupRoad') hl.edges = p.edges;
+  else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);
+  else if (p.kind === 'main' && ui.piece) {
+    const spots = p.builds.filter((b) => b.piece === ui.piece).map((b) => b.at);
+    if (ui.piece === 'road') hl.edges = spots; else hl.vertices = spots;
+  }
+  return hl;
+}
+
+function onBoardTap(hit) {
+  const id = hit.v || hit.e || hit.h;
+  if (!id) return;
+  ui.selected = ui.selected === id ? null : id;
+  ui.victim = null;
+  renderGame();
+}
+
+function renderGame() {
+  const g = game();
+  $('lobbyScreen').hidden = true;
+  $('gameScreen').hidden = false;
+
+  const key = promptKey(g);
+  if (key !== ui.promptKey) {
+    ui.promptKey = key;
+    ui.selected = null;
+    ui.victim = null;
+    if (g.prompt.kind !== 'main') ui.piece = null;
+    if (g.prompt.kind !== 'discard') ui.discard = {};
+  }
+
+  renderStrip(g);
+  $('statusLine').textContent = statusText(g);
+  boardView.render(g, highlights(g));
+  renderDice(g);
+  renderControls(g);
+  renderHand(g);
+  renderOffers(g, tradeCtx());
+  renderLog(g);
+  renderWin(g);
+  if (g.prompt.kind === 'discard') openDiscardSheet(g); else closeSheetIf('discard');
+}
+
+function renderStrip(g) {
+  const strip = $('playerStrip');
+  strip.replaceChildren();
+  const order = g.turnOrder || g.players.map((p) => p.id);
+  const active = g.turn ? g.turn.activePlayerId : g.setup ? g.setup.order[g.setup.index] : null;
+  for (const id of order.concat(g.players.filter((p) => p.kicked).map((p) => p.id))) {
+    const p = g.players.find((x) => x.id === id);
+    if (!p) continue;
+    const cls = ['chip', id === active ? 'active' : '', p.connected ? '' : 'away', p.kicked ? 'kicked' : ''].join(' ');
+    strip.append(el('div', { class: cls },
+      el('span', { class: 'swatch', style: `background:${colorOf(id)}` }),
+      el('span', { class: 'chip-name' }, id === youId() ? `${p.name} (you)` : p.name),
+      el('span', { class: 'chip-stats' },
+        el('b', {}, `${p.vp}`), ' VP · ', `${p.handCount} 🂠`,
+        g.awards.longestRoad === id ? ' · 🛣️' : '',
+        !p.connected && !p.kicked ? ' · offline' : '')));
+  }
+}
+
+function statusText(g) {
+  const p = g.prompt;
+  const active = g.turn ? g.turn.activePlayerId : null;
+  switch (p.kind) {
+    case 'orderRoll': return 'Roll to see who goes first.';
+    case 'setupSettlement': return 'Place a settlement: tap a glowing corner.';
+    case 'setupRoad': return 'Place a road next to it: tap a glowing edge.';
+    case 'roll': return 'Your turn: roll the dice.';
+    case 'discard': return `Too many cards: discard ${p.count}.`;
+    case 'robber': return 'Move the robber: tap a glowing hex.';
+    case 'main': return ui.piece ? `Tap a glowing spot for your ${ui.piece}.` : 'Trade, build, or end your turn.';
+    case 'kicked': return 'You were removed from this game.';
+    case 'ended': return `${nameOf(g.winner)} won the game.`;
+    default: break;
+  }
+  if (g.phase === 'orderRoll') return `Waiting for ${g.orderRoll.pending.map(nameOf).join(', ')} to roll.`;
+  if (g.phase === 'setup') return `${nameOf(g.setup.order[g.setup.index])} is placing a ${g.setup.step}.`;
+  if (g.turn.step === 'discard') {
+    return `Waiting for ${Object.keys(g.turn.pendingDiscards).map(nameOf).join(', ')} to discard.`;
+  }
+  if (g.turn.step === 'roll') return `Waiting for ${nameOf(active)} to roll.`;
+  if (g.turn.step === 'robber') return `${nameOf(active)} is moving the robber.`;
+  return `${nameOf(active)}'s turn.`;
+}
+
+function renderDice(g) {
+  const d = g.turn && g.turn.dice;
+  $('dice').textContent = d ? `${DIE[d[0]]}${DIE[d[1]]}` : '';
+  $('dice').hidden = !d;
+}
+
+function tradeCtx() {
+  return { youId: youId(), nameOf, me: me(), send, openSheet, closeSheet };
+}
+
+function canAfford(piece) {
+  const hand = me()?.resources || {};
+  return Object.entries(COST[piece]).every(([r, n]) => (hand[r] || 0) >= n);
+}
+
+function renderControls(g) {
+  const box = $('controls');
+  box.replaceChildren();
+  const p = g.prompt;
+
+  if (p.kind === 'orderRoll') {
+    box.append(el('button', { type: 'button', class: 'big', onclick: () => send('rollForOrder') }, '🎲 Roll for turn order'));
+    return;
+  }
+  if (g.phase === 'orderRoll') {
+    const rolls = Object.entries(g.orderRoll.rolls).map(([id, n]) => `${nameOf(id)} ${n}`).join(' · ');
+    if (rolls) box.append(el('p', { class: 'muted center' }, rolls));
+    return;
+  }
+  if (p.kind === 'setupSettlement' || p.kind === 'setupRoad') {
+    const isRoad = p.kind === 'setupRoad';
+    box.append(el('button', {
+      type: 'button', class: 'big', disabled: !ui.selected,
+      onclick: () => send('placeSetup', isRoad ? { edge: ui.selected } : { vertex: ui.selected }),
+    }, ui.selected ? `Place ${isRoad ? 'road' : 'settlement'} here` : `Tap a spot for your ${isRoad ? 'road' : 'settlement'}`));
+    return;
+  }
+  if (p.kind === 'roll') {
+    box.append(el('button', { type: 'button', class: 'big', onclick: () => send('rollDice') }, '🎲 Roll dice'));
+    return;
+  }
+  if (p.kind === 'robber') {
+    const choice = ui.selected && p.hexes.find((h) => h.hex === ui.selected);
+    if (!choice) {
+      box.append(el('p', { class: 'muted center' }, 'Tap a glowing hex for the robber.'));
+      return;
+    }
+    if (choice.victims.length) {
+      const row = el('div', { class: 'row wrap' });
+      for (const v of choice.victims) {
+        row.append(el('button', { type: 'button', class: 'big', onclick: () => send('moveRobber', { hex: choice.hex, victimId: v }) },
+          `Steal from ${nameOf(v)}`));
+      }
+      box.append(row);
+    } else {
+      box.append(el('button', { type: 'button', class: 'big', onclick: () => send('moveRobber', { hex: choice.hex, victimId: null }) }, 'Move the robber here'));
+    }
+    return;
+  }
+  if (p.kind === 'main') {
+    if (ui.piece) {
+      const row = el('div', { class: 'row' });
+      row.append(el('button', { type: 'button', class: 'secondary', onclick: () => { ui.piece = null; ui.selected = null; renderGame(); } }, 'Cancel'));
+      row.append(el('button', {
+        type: 'button', class: 'grow', disabled: !ui.selected,
+        onclick: () => { send('build', { piece: ui.piece, at: ui.selected }); ui.piece = null; ui.selected = null; },
+      }, ui.selected ? `Build ${ui.piece} here` : `Tap a spot for your ${ui.piece}`));
+      box.append(row);
+      return;
+    }
+    const buildRow = el('div', { class: 'row build-row' });
+    for (const piece of ['road', 'settlement', 'city']) {
+      const spots = p.builds.filter((b) => b.piece === piece).length;
+      const left = me().piecesLeft[piece];
+      buildRow.append(el('button', {
+        type: 'button', class: 'build', disabled: !spots,
+        title: !canAfford(piece) ? 'Not enough cards' : !left ? 'None left' : !spots ? 'No legal spot' : '',
+        onclick: () => { ui.piece = piece; ui.selected = null; renderGame(); },
+      }, el('span', {}, piece[0].toUpperCase() + piece.slice(1)), el('small', {}, cardsText(COST[piece]))));
+    }
+    box.append(buildRow);
+    box.append(el('div', { class: 'row' },
+      el('button', { type: 'button', class: 'secondary grow', onclick: () => openTradeSheet(g, tradeCtx()) }, '🤝 Trade'),
+      el('button', { type: 'button', class: 'grow', onclick: () => send('endTurn') }, 'End turn')));
+  }
+}
+
+function renderHand(g) {
+  const box = $('hand');
+  box.replaceChildren();
+  const mine = me();
+  if (!mine || !mine.resources) return;
+  for (const r of RES) {
+    box.append(el('div', { class: `card res-${r}${mine.resources[r] ? '' : ' zero'}` },
+      el('span', { class: 'card-icon' }, ICON[r]), el('b', {}, mine.resources[r])));
+  }
+  box.append(el('div', { class: 'card pieces' },
+    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}`)));
+}
+
+function renderLog(g) {
+  const ol = $('log');
+  const lines = g.log.map((e) => describe(e, nameOf, youId())).filter(Boolean);
+  ol.replaceChildren(...lines.slice(-40).reverse().map((t) => el('li', {}, t)));
+  const last = lines.at(-1);
+  $('logBox').querySelector('summary').textContent = last ? `Log: ${last}` : 'Game log';
+}
+
+function renderWin(g) {
+  const box = $('winScreen');
+  if (g.phase !== 'ended' || ui.winDismissed === g.version) { box.hidden = true; return; }
+  box.replaceChildren();
+  const ranked = g.players.filter((p) => !p.kicked).sort((a, b) => b.vp - a.vp);
+  box.append(el('div', { class: 'win-card' },
+    el('div', { class: 'trophy' }, '🏆'),
+    el('h2', {}, g.winner === youId() ? 'You win!' : `${nameOf(g.winner)} wins!`),
+    el('ol', { class: 'scores' }, ranked.map((p) => el('li', {},
+      el('span', { class: 'swatch', style: `background:${colorOf(p.id)}` }), ` ${p.name}`, el('b', {}, `${p.vp} VP`)))),
+    view.you ? el('button', { type: 'button', class: 'big', onclick: () => send('playAgain') }, 'Play again') : null,
+    el('button', { type: 'button', class: 'secondary', onclick: () => { ui.winDismissed = g.version; box.hidden = true; } }, 'Look at the board')));
+  box.hidden = false;
+}
+
+// ---------------------------------------------------------------------------
+// Bottom sheet
+
+let sheetKind = null;
+
+function openSheet(kind, build) {
+  sheetKind = kind;
+  const sheet = $('sheet');
+  sheet.replaceChildren(...build().flat().filter((c) => c != null && c !== false));
+  sheet.hidden = false;
+  $('sheetBack').hidden = false;
+}
+
+function closeSheet() {
+  sheetKind = null;
+  $('sheet').hidden = true;
+  $('sheetBack').hidden = true;
+}
+
+function closeSheetIf(kind) { if (sheetKind === kind) closeSheet(); }
+$('sheetBack').addEventListener('click', () => { if (sheetKind !== 'discard') closeSheet(); });
+
+function openDiscardSheet(g) {
+  const need = g.prompt.count;
+  const hand = me().resources;
+  const chosen = ui.discard;
+  const total = RES.reduce((n, r) => n + (chosen[r] || 0), 0);
+  const step = (r, d) => {
+    chosen[r] = Math.max(0, Math.min(hand[r], (chosen[r] || 0) + d));
+    openDiscardSheet(g);
+  };
+  openSheet('discard', () => [
+    el('h2', {}, `Discard ${need} card${need === 1 ? '' : 's'}`),
+    el('p', { class: 'muted' }, `You have more than your hand limit. Picked ${total} of ${need}.`),
+    el('div', { class: 'pickers' }, RES.filter((r) => hand[r] > 0).map((r) => el('div', { class: 'picker' },
+      el('span', { class: 'picker-label' }, `${ICON[r]} ${hand[r]}`),
+      el('button', { type: 'button', class: 'secondary', 'aria-label': `less ${r}`, onclick: () => step(r, -1) }, '−'),
+      el('b', { class: 'picker-n' }, chosen[r] || 0),
+      el('button', { type: 'button', class: 'secondary', 'aria-label': `more ${r}`, disabled: total >= need, onclick: () => step(r, 1) }, '+')))),
+    el('button', {
+      type: 'button', class: 'big', disabled: total !== need,
+      onclick: () => send('discard', { cards: Object.fromEntries(RES.filter((r) => chosen[r]).map((r) => [r, chosen[r]])) }),
+    }, `Discard ${total}/${need}`),
+  ]);
+}
+
+// ---------------------------------------------------------------------------
+
+function render() {
+  renderBanner();
+  if (!view) return;
+  if (view.mode === 'game' && view.you && game()) renderGame();
+  else { closeSheet(); renderLobby(); }
+}
+
+// Exposed for automated browser checks only.
+window.__catan = { get view() { return view; }, ui };
+
+net.connect();

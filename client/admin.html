@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Host</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="admin.js"></script>
+</head>
+<body>
+<div id="banner" class="banner" hidden>Reconnecting...</div>
+<div id="toast" class="toast" hidden></div>
+<main class="lobby admin">
+  <h1>Game host</h1>
+
+  <section class="card" id="pinCard">
+    <label for="pin">Host PIN</label>
+    <p class="muted">Shown in Termux (or the terminal) when the server starts.</p>
+    <div class="row">
+      <input id="pin" inputmode="numeric" autocomplete="off" enterkeyhint="go">
+      <button id="pinBtn" type="button">Unlock</button>
+    </div>
+    <p class="error" id="pinError" role="alert"></p>
+  </section>
+
+  <div id="adminBody" hidden>
+    <section class="card">
+      <h2>Join</h2>
+      <p class="muted">Phones on this Wi-Fi open this in Safari:</p>
+      <div id="joinUrl" class="join-url"></div>
+      <div id="otherUrls" class="muted"></div>
+    </section>
+
+    <section class="card" id="reclaimCard" hidden>
+      <h2>Seat requests</h2>
+      <div id="reclaims" class="stack"></div>
+    </section>
+
+    <section class="card" id="setupCard" hidden>
+      <h2>Before the game</h2>
+      <h3>Seats (clockwise around the table)</h3>
+      <ul id="seats" class="players"></ul>
+      <h3>Rules</h3>
+      <div class="picker">
+        <span class="picker-label">VP to win</span>
+        <button type="button" class="secondary" id="vpDown" aria-label="Lower VP target">−</button>
+        <b class="picker-n" id="vp"></b>
+        <button type="button" class="secondary" id="vpUp" aria-label="Raise VP target">+</button>
+      </div>
+      <div id="modules" class="stack"></div>
+      <div id="boards" class="stack"></div>
+      <p class="muted" id="startHint"></p>
+      <button type="button" id="startBtn" class="big">Start game</button>
+    </section>
+
+    <section class="card" id="gameCard" hidden>
+      <h2>Game</h2>
+      <p id="gameStatus"></p>
+      <ul id="gamePlayers" class="players"></ul>
+      <div class="row wrap">
+        <button type="button" id="skipBtn" class="secondary grow">Skip turn</button>
+        <button type="button" id="undoBtn" class="secondary grow">Undo last action</button>
+      </div>
+      <h3>Saves</h3>
+      <div id="snapshots" class="stack"></div>
+      <button type="button" id="resetBtn" class="secondary wide">End game and go back to the lobby</button>
+    </section>
+
+    <section class="card" id="logCard" hidden>
+      <h2>Log</h2>
+      <ol id="adminLog" class="admin-log"></ol>
+    </section>
+  </div>
+</main>
+</body>
+</html>

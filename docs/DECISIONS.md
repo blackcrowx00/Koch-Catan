@@ -80,3 +80,9 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **Simulator:** random bots with their own seeded RNG; a game is "stuck" if it hasn't ended after 500 turns, a bot has no move, the engine throws, or an invariant breaks (negative cards, piece limits, distance rule, roads on sea). `npm test` runs a 35-game slice; `npm run simulate` runs 1,000 games each for 3 and 4 players.
 - 2026-11-28: **Simulator bot trades with the bank toward its next build.** The first full run had 2 of 1,000 three-player games pass 500 turns; both still had legal moves and open spots, but the bot kept giving 4 cards for a random card. The 500-turn limit stays. Reason: a smarter bot, not a looser test.
 - 2026-11-28: **Open items 4 and 5 confirmed:** the active player can't counter a counter (they decline or make a new offer), and an offer can be aimed at one player (default: everyone). Moved into RULES.md "Trading".
+
+## 2026-11-28: Phases 3-5
+- 2026-11-28: **Admin page never joins as a player,** even in the same browser as a player tab (web phase: I'm both). Reason: it would otherwise take over the player's seat and bump their tab.
+- 2026-11-28: **Board is SVG markup set with innerHTML;** taps use data attributes. Zoom buttons sit above the board so they never cover ports. Reason: simple re-render on every state, and no element covers the board edge.
+- 2026-11-28: **Builds and robber moves are two taps:** pick a glowing spot, then confirm. Reason: avoids mis-taps on a small phone board.
+- 2026-11-28: **"Play again"** is open to any player once the game ends; it returns everyone to the lobby with the same seats, and the admin starts the next game.

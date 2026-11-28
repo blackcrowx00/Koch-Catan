@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 3 (networking and admin). Phases 1 and 2 done 2026-11-28.
+**Current focus:** Phases 3-5 built 2026-11-28; finishing checks (QR code decision, full game through the UI, real iPhone). Then Phase 6 online playtest.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -66,33 +66,33 @@ Done when: every base rule in RULES.md has a test and 1,000 simulated games fini
 
 Result: 178 tests green. `npm run simulate`: 1,000 games each for 3 and 4 players, 0 stuck (avg ~98 turns, max 298). Engine is in `shared/engine.js`; board geometry in `shared/board.js` and `shared/hex.js`; bots in `tests/sim/`.
 
-## Phase 3: Networking and admin
-- [ ] Message protocol and validation; `clientActionId` + `expectedVersion`
-- [ ] Per-player views (hands, log, and events filtered) and a leak test
-- [ ] Join, reconnect with token, reclaim seat with admin approval, one socket per token
-- [ ] Server heartbeat (30 s ping, terminate dead sockets); client heartbeat and auto-reconnect
-- [ ] Atomic save after every action; last 20 snapshots; load on startup
-- [ ] Admin page `/admin` (PIN): pre-game settings (VP default 8, family toggles, board, seat order) and start; in-game resolve prompt, skip turn, kick player, undo, load save
-- [ ] Startup prints join URLs; admin page shows the URL and QR code
-- [ ] Integration test: scripted clients play a full game, including a drop and reconnect mid-turn
+## Phase 3: Networking and admin  [~] done except the QR code
+- [x] Message protocol and validation; `clientActionId` + `expectedVersion`
+- [x] Per-player views (hands, log, and events filtered) and a leak test
+- [x] Join, reconnect with token, reclaim seat with admin approval, one socket per token
+- [x] Server heartbeat (30 s ping, terminate dead sockets); client heartbeat and auto-reconnect
+- [x] Atomic save after every action; last 20 snapshots; load on startup
+- [x] Admin page `/admin` (PIN): pre-game settings (VP default 8, family toggles, board, seat order) and start; in-game resolve prompt, skip turn, kick player, undo, load save
+- [~] Startup prints join URLs; admin page shows the URL (QR code waits on a decision: the vendored QR script has URLs in comments and an SVG namespace string that the offline guard rejects)
+- [x] Integration test: scripted clients play a full game, including a drop and reconnect mid-turn
 
 Done when: the scripted full game passes, and killing and restarting the server mid-game resumes it.
 
-## Phase 4: Phone UI
-- [ ] SVG board that fits the screen, zoom buttons, legal-spot highlights, `touch-action: none` on the board
-- [ ] Hand, build menu, dice, end turn
-- [ ] Player panels (VP, card counts, Longest Road)
-- [ ] Discard, robber, and victim prompts
-- [ ] Game log (filtered per player)
-- [ ] "Reconnecting..." banner
+## Phase 4: Phone UI  [~] built; real-iPhone test and one full UI game left
+- [x] SVG board that fits the screen, zoom buttons, legal-spot highlights, `touch-action: none` on the board
+- [x] Hand, build menu, dice, end turn
+- [x] Player panels (VP, card counts, Longest Road)
+- [x] Discard, robber, and victim prompts
+- [x] Game log (filtered per player)
+- [x] "Reconnecting..." banner
 - [ ] Tested on a real iPhone
 
 Done when: a full game runs on 3 browsers, including one iPhone.
 
-## Phase 5: Trading UI and polish
-- [ ] Trade composer with several open offers; incoming-offer prompts with accept, decline, counter
-- [ ] Bank/port shortcut using the best ratio
-- [ ] Win screen and play again
+## Phase 5: Trading UI and polish  [~] built; needs an iPhone pass
+- [x] Trade composer with several open offers; incoming-offer prompts with accept, decline, counter
+- [x] Bank/port shortcut using the best ratio
+- [x] Win screen and play again
 
 Done when: every trade flow works on an iPhone.
 
