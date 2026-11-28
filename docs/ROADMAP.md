@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 1.
+**Current focus:** Phase 2 (rules engine). Phase 1 done 2026-11-28.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -36,15 +36,17 @@ Test kit ready in `phase0/` (server, phone page, host status page, 6 tests, step
 
 Done when: the result and notes are in DECISIONS.md.
 
-## Phase 1: Repo and skeleton
-- [ ] Private GitHub repo; `CLAUDE.md` and `docs/` committed
-- [ ] Folders: `shared/`, `server/`, `client/`, `client/vendor/`, `tests/`; `saves/` gitignored
-- [ ] `package.json`: `engines` set to Node LTS, lockfile committed, scripts `test`, `start`, `simulate`; runtime dependency `ws` only; tests on `node:test`
-- [ ] Server serves `client/` and `shared/`, accepts WebSockets, has `/health`, listens on `0.0.0.0`, reads `PORT`
-- [ ] Lobby page works
-- [ ] Offline guard test (no `http://` or `https://` in `client/`)
+## Phase 1: Repo and skeleton  [x] done 2026-11-28
+- [x] Private GitHub repo; `CLAUDE.md` and `docs/` committed
+- [x] Folders: `shared/`, `server/`, `client/`, `client/vendor/`, `tests/`; `saves/` gitignored
+- [x] `package.json`: `engines` set to Node LTS, lockfile committed, scripts `test`, `start`, `simulate`; runtime dependency `ws` only; tests on `node:test`
+- [x] Server serves `client/` and `shared/`, accepts WebSockets, has `/health`, listens on `0.0.0.0`, reads `PORT`
+- [x] Lobby page works
+- [x] Offline guard test (no `http://` or `https://` in `client/`)
 
 Done when: `npm test` is green and two browsers see each other join the lobby.
+
+Result: 19 tests green; two emulated iPhones joined and saw each other, and a page reload kept the seat. Not yet tried on a real iPhone. Lobby has join, rejoin by token, and leave; there is no start button yet (admin page is Phase 3).
 
 ## Phase 2: Rules engine (base game, no UI)
 - [ ] Board data: axial coordinates, vertex/edge IDs, edge types, ports

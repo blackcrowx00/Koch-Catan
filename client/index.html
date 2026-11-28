@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Catan</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="banner" class="banner" hidden>Reconnecting...</div>
+<main>
+  <h1>Family Catan</h1>
+
+  <section class="card" id="joinCard" hidden>
+    <label for="nameInput">Your name</label>
+    <div class="row">
+      <input id="nameInput" autocomplete="off" autocapitalize="words" enterkeyhint="go">
+      <button id="joinBtn" type="button">Join</button>
+    </div>
+    <p class="error" id="joinError" role="alert"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Players</h2>
+      <span class="muted" id="count"></span>
+    </div>
+    <ul id="players" class="players"></ul>
+    <p class="muted" id="status"></p>
+  </section>
+
+  <section class="card" id="youCard" hidden>
+    <p>You're in as <b id="youName"></b>. Keep this page open.</p>
+    <button id="leaveBtn" type="button" class="secondary">Leave lobby</button>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+:root {
+  --bg: #f4efe4; --fg: #1f1b16; --muted: #6d655a; --card: #fffdf8; --line: #e2d9c8;
+  --accent: #b5532b; --accent-fg: #fff; --ok: #2f7d3b; --off: #a39a8c; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17140f; --fg: #f3ede2; --muted: #a59d90; --card: #221e18; --line: #3a342b;
+    --accent: #e07a4b; --accent-fg: #1a120c; --ok: #6cc77a; --off: #6e665a; --bad: #ff8a7d;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.4 -apple-system, system-ui, sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+main { max-width: 480px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 26px; margin: 8px 0 16px; }
+h2 { font-size: 18px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+label { display: block; font-weight: 600; margin-bottom: 8px; }
+.row { display: flex; gap: 8px; }
+input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg);
+}
+button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; font: inherit; font-weight: 600;
+  border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-fg);
+}
+button.secondary { background: var(--line); color: var(--fg); }
+button:disabled { opacity: 0.5; }
+.players { list-style: none; margin: 0; padding: 0; }
+.players li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.players li:last-child { border-bottom: 0; }
+.players .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
+.players li.away .dot { background: var(--off); }
+.players li.away .name { color: var(--muted); }
+.players .tag { margin-left: auto; font-size: 14px; color: var(--muted); }
+.muted { color: var(--muted); font-size: 15px; }
+.error { color: var(--bad); font-size: 15px; margin: 8px 0 0; min-height: 1em; }
+.error:empty { display: none; }
+.banner {
+  position: sticky; top: 0; z-index: 10; padding: 10px 16px; text-align: center;
+  background: var(--bad); color: #fff; font-weight: 600;
+}
+[hidden] { display: none !important; }

@@ -17,7 +17,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 | Day | Date | Work | Output | Status |
 |---|---|---|---|---|
-| 1 | Sat 11-28 | Docs audited and updated. **Phase 1:** repo skeleton, `package.json` (Node LTS, lockfile, `ws` only), static + WebSocket server with `/health`, lobby page, offline guard test. **Order the Pi Zero 2 W** (with microSD and power cable). | `npm test` green; two browsers see each other in the lobby; Pi ordered | [~] |
+| 1 | Sat 11-28 | Docs audited and updated. **Phase 1:** repo skeleton, `package.json` (Node LTS, lockfile, `ws` only), static + WebSocket server with `/health`, lobby page, offline guard test. **Order the Pi Zero 2 W** (with microSD and power cable). | `npm test` green; two browsers see each other in the lobby; Pi ordered | [~] Phase 1 done; Pi not ordered yet |
 | 2 | Sun 11-29 | **Phase 2a:** board data (axial coords, vertex/edge IDs, edge types, ports); fixed base board as data with a board-rules test; seeded PRNG in state. | Board module + tests | [ ] |
 | 3 | Mon 11-30 | **Phase 2b:** turn-order roll; setup in snake order with starting resources; two dice, production, robber blocking. | Setup and production tests | [ ] |
 | 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [ ] |
@@ -75,7 +75,7 @@ Record what was checked and when, so progress is verifiable.
 |---|---|---|---|
 | 2026-11-28 | Docs audited; fixes and follow-up answers applied | Done (see DECISIONS.md) | |
 | | Pi Zero 2 W ordered | | |
-| | Phase 1 reviewed and merged | | |
+| 2026-11-28 | Phase 1 reviewed and merged | Phase 1 done on branch; not merged yet | |
 | | Phase 2 tests passing; simulator clean | | |
 | | Phase 0 hotspot test | | |
 | | Phase 3 scripted game + crash-resume | | |
