@@ -1,0 +1,605 @@
+// Rules engine: applyAction(state, action) -> { state, events } | { error: { code, message } }
+//
+// Pure and deterministic. State is plain JSON. Randomness only from state.rng.
+// Never throws for an illegal action; the input state is never modified.
+
+import { baseConfig } from './config.js';
+import { RESOURCES, emptyHand, handSize, hasCards, addCards, removeCards, parseCards, cardList } from './cards.js';
+import { createBoardState, getGeometry, isLand, resourceOf } from './board.js';
+import { BOARDS } from './boards/index.js';
+import { createRng, randInt, rollDie } from './rng.js';
+import { longestRoadLength, nextLongestRoadHolder } from './longestRoad.js';
+import { applyConfigHooks, foldHook, runStateHook, moduleAction, hasHook } from './modules/index.js';
+
+export const SCHEMA_VERSION = 1;
+const BASE_PIECES = ['road', 'settlement', 'city'];
+
+// ---------------------------------------------------------------------------
+// Setup
+
+function isPlainObject(x) {
+  return x !== null && typeof x === 'object' && !Array.isArray(x);
+}
+
+function mergeConfig(base, over) {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over || {})) {
+    out[k] = isPlainObject(v) && isPlainObject(base[k]) ? mergeConfig(base[k], v) : v;
+  }
+  return out;
+}
+
+export function makeConfig(overrides = {}) {
+  return applyConfigHooks(mergeConfig(baseConfig, overrides));
+}
+
+/**
+ * New game in the turn-order roll phase.
+ * players: [{ id, name }] in seat order (clockwise). board: a BOARDS key or a board definition.
+ */
+export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
+  const config = makeConfig(rules);
+  const def = typeof board === 'string' ? BOARDS[board] : board;
+  if (!def) throw new Error(`Unknown board: ${board}`);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    rng: createRng(seed),
+    phase: 'orderRoll',
+    players: players.map((p, i) => ({
+      id: p.id,
+      name: p.name,
+      color: p.color || config.colors[i % config.colors.length],
+      seat: i,
+      resources: emptyHand(),
+      connected: true,
+    })),
+    board: createBoardState(def),
+    orderRoll: { pending: players.map((p) => p.id), rolls: {} },
+    turnOrder: null,
+    setup: null,
+    turn: null,
+    awards: { longestRoad: null },
+    winner: null,
+    log: [],
+    rules: config,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Queries (also used by the client for highlights and by bots)
+
+export const getPlayer = (state, id) => state.players.find((p) => p.id === id);
+
+export function piecesOnBoard(state, playerId) {
+  const out = { road: 0, settlement: 0, city: 0 };
+  for (const b of Object.values(state.board.buildings)) if (b.owner === playerId) out[b.type] += 1;
+  for (const owner of Object.values(state.board.roads)) if (owner === playerId) out.road += 1;
+  return out;
+}
+
+export function piecesLeft(state, playerId) {
+  const used = piecesOnBoard(state, playerId);
+  const out = {};
+  for (const k of BASE_PIECES) out[k] = state.rules.pieces[k] - used[k];
+  return out;
+}
+
+export function victoryPoints(state, playerId) {
+  const used = piecesOnBoard(state, playerId);
+  const vp = state.rules.vp;
+  return used.settlement * vp.settlement + used.city * vp.city
+    + (state.awards.longestRoad === playerId ? vp.longestRoad : 0);
+}
+
+export function handLimit(state, playerId) {
+  return foldHook(state, 'handLimit', state.rules.handLimit, playerId);
+}
+
+/** Best bank/port ratio for giving this resource. */
+export function tradeRatio(state, playerId, resource) {
+  const geo = getGeometry(state.board);
+  let ratio = state.rules.bankRatio;
+  for (const [vid, b] of Object.entries(state.board.buildings)) {
+    if (b.owner !== playerId) continue;
+    const port = geo.vertices[vid].port;
+    if (port === '3:1') ratio = Math.min(ratio, state.rules.genericPortRatio);
+    else if (port === resource) ratio = Math.min(ratio, state.rules.specificPortRatio);
+  }
+  return ratio;
+}
+
+function err(code, message) {
+  return { code, message };
+}
+
+/** Distance rule + vertex is empty and on land. */
+function settlementSpotError(state, vid) {
+  const geo = getGeometry(state.board);
+  const v = geo.vertices[vid];
+  if (!v) return err('BAD_VERTEX', 'That spot is not on the board.');
+  if (!v.land) return err('NOT_LAND', 'Settlements go on land.');
+  if (state.board.buildings[vid]) return err('OCCUPIED', 'That spot is taken.');
+  if (v.adj.some((a) => state.board.buildings[a])) {
+    return err('DISTANCE_RULE', 'Too close to another settlement or city.');
+  }
+  return null;
+}
+
+function roadEdgeError(state, eid) {
+  const e = getGeometry(state.board).edges[eid];
+  if (!e) return err('BAD_EDGE', 'That edge is not on the board.');
+  if (e.type !== 'land' && e.type !== 'coast') return err('NOT_ROAD_EDGE', 'Roads go on land or coast edges.');
+  if (state.board.roads[eid]) return err('OCCUPIED', 'There is already a road there.');
+  return null;
+}
+
+/** Road connects to own building, or to own road through a vertex without an opponent building. */
+function roadConnects(state, playerId, eid) {
+  const geo = getGeometry(state.board);
+  for (const vid of geo.edges[eid].v) {
+    const b = state.board.buildings[vid];
+    if (b && b.owner === playerId) return true;
+    if (b && b.owner !== playerId) continue;
+    if (geo.vertices[vid].edges.some((x) => x !== eid && state.board.roads[x] === playerId)) return true;
+  }
+  return false;
+}
+
+/** Why playerId can't build piece at spot right now (cost and pieces included), or null. */
+export function buildError(state, playerId, piece, at) {
+  const player = getPlayer(state, playerId);
+  if (!BASE_PIECES.includes(piece)) return err('BAD_PIECE', `Unknown piece: ${piece}`);
+  if (typeof at !== 'string') return err('BAD_SPOT', 'Pick a spot.');
+  if (piecesLeft(state, playerId)[piece] <= 0) return err('NO_PIECES', `You have no ${piece}s left.`);
+  const geo = getGeometry(state.board);
+
+  if (piece === 'road') {
+    const e = roadEdgeError(state, at);
+    if (e) return e;
+    if (!roadConnects(state, playerId, at)) return err('NOT_CONNECTED', 'A road must connect to your road, settlement, or city.');
+  } else if (piece === 'settlement') {
+    const e = settlementSpotError(state, at);
+    if (e) return e;
+    if (!geo.vertices[at].edges.some((x) => state.board.roads[x] === playerId)) {
+      return err('NOT_CONNECTED', 'A settlement must touch one of your roads.');
+    }
+  } else if (piece === 'city') {
+    const b = state.board.buildings[at];
+    if (!b || b.owner !== playerId || b.type !== 'settlement') {
+      return err('NOT_YOUR_SETTLEMENT', 'A city replaces one of your own settlements.');
+    }
+  }
+  if (!hasCards(player.resources, state.rules.costs[piece])) return err('CANT_AFFORD', `Not enough cards for a ${piece}.`);
+  return null;
+}
+
+/** Every build the player can make right now: [{ piece, at }]. Modules may extend or filter. */
+export function legalBuilds(state, playerId) {
+  const geo = getGeometry(state.board);
+  const out = [];
+  for (const eid of Object.keys(geo.edges)) if (!buildError(state, playerId, 'road', eid)) out.push({ piece: 'road', at: eid });
+  for (const vid of Object.keys(geo.vertices)) {
+    if (!buildError(state, playerId, 'settlement', vid)) out.push({ piece: 'settlement', at: vid });
+    if (!buildError(state, playerId, 'city', vid)) out.push({ piece: 'city', at: vid });
+  }
+  return foldHook(state, 'legalBuilds', out, playerId);
+}
+
+export function legalSetupVertices(state) {
+  return Object.keys(getGeometry(state.board).vertices).filter((v) => !settlementSpotError(state, v));
+}
+
+export function legalSetupEdges(state) {
+  if (!state.setup || state.setup.step !== 'road') return [];
+  const geo = getGeometry(state.board);
+  return geo.vertices[state.setup.lastSettlement].edges.filter((e) => !roadEdgeError(state, e));
+}
+
+function opponentsOnHex(state, hexId, playerId) {
+  const geo = getGeometry(state.board);
+  const out = [];
+  for (const vid of geo.hexVertices[hexId]) {
+    const b = state.board.buildings[vid];
+    if (b && b.owner !== playerId && !out.includes(b.owner)) out.push(b.owner);
+  }
+  return out;
+}
+
+/** Legal robber hexes for the roller (RULES.md "Rolling a 7", step 2). */
+export function legalRobberHexes(state, playerId) {
+  const land = state.board.hexes.filter((h) => isLand(h.terrain) && h.id !== state.board.robberHex);
+  const withOpponent = land.filter((h) => opponentsOnHex(state, h.id, playerId).length > 0);
+  return (withOpponent.length ? withOpponent : land).map((h) => h.id);
+}
+
+/** Opponents with a building on the hex and at least one card, in seat order. */
+export function robberVictims(state, hexId, playerId) {
+  const on = opponentsOnHex(state, hexId, playerId);
+  return state.players
+    .filter((p) => on.includes(p.id) && handSize(p.resources) > 0)
+    .map((p) => p.id);
+}
+
+/** Players who must act now, and why. Used by the server and bots. */
+export function pendingActors(state) {
+  if (state.phase === 'orderRoll') return state.orderRoll.pending.slice();
+  if (state.phase === 'setup') return [state.setup.order[state.setup.index]];
+  if (state.phase === 'main') {
+    if (state.turn.step === 'discard') return Object.keys(state.turn.pendingDiscards);
+    return [state.turn.activePlayerId];
+  }
+  return [];
+}
+
+// ---------------------------------------------------------------------------
+// Helpers that change the working state
+
+function emit(ctx, event) {
+  ctx.events.push(event);
+}
+
+function updateLongestRoad(state, ctx) {
+  const lengths = {};
+  for (const p of state.players) lengths[p.id] = longestRoadLength(state.board, p.id);
+  const before = state.awards.longestRoad;
+  const after = nextLongestRoadHolder(lengths, before, state.rules.longestRoadMin);
+  if (after !== before) {
+    state.awards.longestRoad = after;
+    emit(ctx, { type: 'longestRoad', from: before, to: after, length: after ? lengths[after] : null });
+  }
+}
+
+function newTurn(state, playerId) {
+  const n = state.turn ? state.turn.number + 1 : 1;
+  state.turn = {
+    number: n,
+    activePlayerId: playerId,
+    dice: null,
+    step: 'roll',
+    pendingDiscards: {},
+    offers: [],
+    offerSeq: 1,
+  };
+}
+
+function startSetup(state, ctx) {
+  const order = state.turnOrder;
+  state.phase = 'setup';
+  state.setup = { order: [...order, ...order.slice().reverse()], index: 0, step: 'settlement', lastSettlement: null };
+  emit(ctx, { type: 'setupStarted', turnOrder: order.slice() });
+}
+
+function rollTwo(state) {
+  return [rollDie(state.rng), rollDie(state.rng)];
+}
+
+// ---------------------------------------------------------------------------
+// Action handlers: (state, action, ctx) -> error | undefined. They change `state`
+// (the engine's private working copy) in place.
+
+function requirePhase(state, phase) {
+  if (state.phase !== phase) return err('WRONG_PHASE', `Not allowed during ${state.phase}.`);
+  return null;
+}
+
+function requireActive(state, playerId, step) {
+  const e = requirePhase(state, 'main');
+  if (e) return e;
+  if (state.turn.activePlayerId !== playerId) return err('NOT_YOUR_TURN', "It's not your turn.");
+  if (step && state.turn.step !== step) {
+    return err('WRONG_STEP', state.turn.step === 'roll' ? 'Roll the dice first.' : `Finish the current step first (${state.turn.step}).`);
+  }
+  return null;
+}
+
+const handlers = {
+  rollForOrder(state, a, ctx) {
+    const e = requirePhase(state, 'orderRoll');
+    if (e) return e;
+    const o = state.orderRoll;
+    if (!o.pending.includes(a.playerId)) return err('NOT_PENDING', "You don't need to roll now.");
+    const dice = rollTwo(state);
+    o.rolls[a.playerId] = dice[0] + dice[1];
+    o.pending = o.pending.filter((id) => id !== a.playerId);
+    emit(ctx, { type: 'orderRolled', playerId: a.playerId, dice });
+    if (o.pending.length) return;
+
+    const max = Math.max(...Object.values(o.rolls));
+    const seatOf = (id) => getPlayer(state, id).seat;
+    const tied = Object.keys(o.rolls).filter((id) => o.rolls[id] === max).sort((x, y) => seatOf(x) - seatOf(y));
+    if (tied.length > 1 && state.rules.orderRollTiesReroll) {
+      o.pending = tied;
+      o.rolls = {};
+      emit(ctx, { type: 'orderTie', players: tied, total: max });
+      return;
+    }
+    const first = seatOf(tied[0]);
+    const n = state.players.length;
+    const bySeat = state.players.slice().sort((x, y) => x.seat - y.seat);
+    state.turnOrder = bySeat.map((_, i) => bySeat[(first + i) % n].id);
+    emit(ctx, { type: 'turnOrder', order: state.turnOrder.slice() });
+    startSetup(state, ctx);
+  },
+
+  placeSetup(state, a, ctx) {
+    const e = requirePhase(state, 'setup');
+    if (e) return e;
+    const s = state.setup;
+    if (s.order[s.index] !== a.playerId) return err('NOT_YOUR_TURN', "It's not your turn to place.");
+    const geo = getGeometry(state.board);
+
+    if (s.step === 'settlement') {
+      if (typeof a.vertex !== 'string') return err('BAD_SPOT', 'Place a settlement on a corner.');
+      const spot = settlementSpotError(state, a.vertex);
+      if (spot) return spot;
+      state.board.buildings[a.vertex] = { owner: a.playerId, type: 'settlement' };
+      emit(ctx, { type: 'built', playerId: a.playerId, piece: 'settlement', at: a.vertex, setup: true });
+      // Second round: take one card per producing hex next to the settlement.
+      if (s.index >= state.players.length) {
+        const gain = emptyHand();
+        for (const hid of geo.vertices[a.vertex].hexes) {
+          const res = resourceOf(geo.hexById[hid].terrain);
+          if (res) gain[res] += 1;
+        }
+        addCards(getPlayer(state, a.playerId).resources, gain);
+        emit(ctx, { type: 'startingResources', playerId: a.playerId, cards: gain });
+      }
+      s.step = 'road';
+      s.lastSettlement = a.vertex;
+      updateLongestRoad(state, ctx);
+      return;
+    }
+
+    if (typeof a.edge !== 'string') return err('BAD_SPOT', 'Place a road on an edge.');
+    const edgeErr = roadEdgeError(state, a.edge);
+    if (edgeErr) return edgeErr;
+    if (!geo.edges[a.edge].v.includes(s.lastSettlement)) {
+      return err('NOT_CONNECTED', 'The setup road must touch the settlement you just placed.');
+    }
+    state.board.roads[a.edge] = a.playerId;
+    emit(ctx, { type: 'built', playerId: a.playerId, piece: 'road', at: a.edge, setup: true });
+    updateLongestRoad(state, ctx);
+    s.index += 1;
+    s.step = 'settlement';
+    s.lastSettlement = null;
+    if (s.index === s.order.length) {
+      state.phase = 'main';
+      state.setup = null;
+      newTurn(state, state.turnOrder[0]);
+      emit(ctx, { type: 'turnStarted', playerId: state.turn.activePlayerId, number: state.turn.number });
+    }
+  },
+
+  rollDice(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'roll');
+    if (e) return e;
+    const dice = rollTwo(state);
+    state.turn.dice = dice;
+    const sum = dice[0] + dice[1];
+    emit(ctx, { type: 'rolled', playerId: a.playerId, dice, sum });
+
+    if (sum === 7) {
+      const pending = {};
+      for (const p of state.players) {
+        const size = handSize(p.resources);
+        if (size > handLimit(state, p.id)) pending[p.id] = Math.floor(size / 2);
+      }
+      state.turn.pendingDiscards = pending;
+      state.turn.step = Object.keys(pending).length ? 'discard' : 'robber';
+      if (state.turn.step === 'discard') emit(ctx, { type: 'mustDiscard', counts: { ...pending } });
+    } else {
+      const geo = getGeometry(state.board);
+      const gains = {};
+      for (const h of state.board.hexes) {
+        if (h.number !== sum || h.id === state.board.robberHex) continue;
+        const res = resourceOf(h.terrain);
+        if (!res) continue;
+        for (const vid of geo.hexVertices[h.id]) {
+          const b = state.board.buildings[vid];
+          if (!b) continue;
+          const n = state.rules.production[b.type] || 0;
+          (gains[b.owner] ??= emptyHand())[res] += n;
+        }
+      }
+      for (const [pid, cards] of Object.entries(gains)) addCards(getPlayer(state, pid).resources, cards);
+      emit(ctx, { type: 'produced', sum, gains });
+      state.turn.step = 'main';
+    }
+    runStateHook(state, 'afterRoll', dice);
+  },
+
+  discard(state, a, ctx) {
+    const e = requirePhase(state, 'main');
+    if (e) return e;
+    if (state.turn.step !== 'discard') return err('WRONG_STEP', 'No one needs to discard now.');
+    const need = state.turn.pendingDiscards[a.playerId];
+    if (!need) return err('NOT_PENDING', "You don't need to discard.");
+    const cards = parseCards(a.cards);
+    if (!cards) return err('BAD_CARDS', 'Bad card list.');
+    if (handSize(cards) !== need) return err('WRONG_COUNT', `Discard exactly ${need} cards.`);
+    const player = getPlayer(state, a.playerId);
+    if (!hasCards(player.resources, cards)) return err('MISSING_CARDS', "You don't have those cards.");
+    removeCards(player.resources, cards);
+    delete state.turn.pendingDiscards[a.playerId];
+    emit(ctx, { type: 'discarded', playerId: a.playerId, count: need, private: { to: [a.playerId], cards } });
+    if (!Object.keys(state.turn.pendingDiscards).length) state.turn.step = 'robber';
+  },
+
+  moveRobber(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'robber');
+    if (e) return e;
+    if (!legalRobberHexes(state, a.playerId).includes(a.hex)) {
+      return err('BAD_ROBBER_HEX', 'The robber must move to a land hex with an opponent on it.');
+    }
+    const victims = robberVictims(state, a.hex, a.playerId);
+    const victimId = a.victimId ?? null;
+    if (victims.length && !victims.includes(victimId)) return err('BAD_VICTIM', 'Pick a player to steal from.');
+    if (!victims.length && victimId !== null) return err('BAD_VICTIM', 'No one there to steal from.');
+
+    const from = state.board.robberHex;
+    state.board.robberHex = a.hex;
+    emit(ctx, { type: 'robberMoved', playerId: a.playerId, from, to: a.hex });
+
+    let stolenCard = null;
+    if (victimId) {
+      const victim = getPlayer(state, victimId);
+      const cards = cardList(victim.resources);
+      stolenCard = cards[randInt(state.rng, cards.length)];
+      victim.resources[stolenCard] -= 1;
+      getPlayer(state, a.playerId).resources[stolenCard] += 1;
+      emit(ctx, { type: 'stole', thief: a.playerId, victim: victimId, private: { to: [a.playerId, victimId], card: stolenCard } });
+    }
+    state.turn.step = 'main';
+    runStateHook(state, 'afterSteal', { thief: a.playerId, victim: victimId, stolenCard });
+  },
+
+  build(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'main');
+    if (e) return e;
+    const be = buildError(state, a.playerId, a.piece, a.at);
+    if (be) return be;
+    // Modules may forbid builds through the legalBuilds hook.
+    if (hasHook(state, 'legalBuilds') && !legalBuilds(state, a.playerId).some((b) => b.piece === a.piece && b.at === a.at)) {
+      return err('NOT_ALLOWED', 'You cannot build that there.');
+    }
+    removeCards(getPlayer(state, a.playerId).resources, state.rules.costs[a.piece]);
+    if (a.piece === 'road') state.board.roads[a.at] = a.playerId;
+    else state.board.buildings[a.at] = { owner: a.playerId, type: a.piece };
+    emit(ctx, { type: 'built', playerId: a.playerId, piece: a.piece, at: a.at });
+    if (a.piece !== 'city') updateLongestRoad(state, ctx);
+  },
+
+  bankTrade(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'main');
+    if (e) return e;
+    const count = a.count ?? 1;
+    if (!RESOURCES.includes(a.give) || !RESOURCES.includes(a.get)) return err('BAD_RESOURCE', 'Pick resources to trade.');
+    if (a.give === a.get) return err('SAME_RESOURCE', "You can't trade a resource for itself.");
+    if (!Number.isInteger(count) || count < 1 || count > 20) return err('BAD_COUNT', 'Bad count.');
+    const ratio = tradeRatio(state, a.playerId, a.give);
+    const player = getPlayer(state, a.playerId);
+    if (player.resources[a.give] < ratio * count) return err('CANT_AFFORD', `You need ${ratio * count} ${a.give}.`);
+    player.resources[a.give] -= ratio * count;
+    player.resources[a.get] += count;
+    emit(ctx, { type: 'bankTraded', playerId: a.playerId, give: a.give, giveCount: ratio * count, get: a.get, getCount: count, ratio });
+  },
+
+  proposeTrade(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'main');
+    if (e) return e;
+    const to = a.to ?? null;
+    if (to !== null && (to === a.playerId || !getPlayer(state, to))) return err('BAD_TARGET', 'Bad trade partner.');
+    const offer = makeOffer(state, a.playerId, to, a.give, a.get);
+    if (offer.code) return offer;
+    if (state.turn.offers.length >= state.rules.maxOpenOffers) return err('TOO_MANY_OFFERS', 'Too many open offers.');
+    state.turn.offers.push(offer);
+    emit(ctx, { type: 'tradeProposed', offer: { ...offer } });
+  },
+
+  respondTrade(state, a, ctx) {
+    const e = requirePhase(state, 'main');
+    if (e) return e;
+    if (state.turn.step !== 'main') return err('WRONG_STEP', 'No trading right now.');
+    const offer = state.turn.offers.find((o) => o.id === a.offerId);
+    if (!offer) return err('NO_OFFER', 'That offer is gone.');
+    const active = state.turn.activePlayerId;
+    // Every trade involves the active player: their offers go to others; counters go to them.
+    const canRespond = offer.from === active
+      ? a.playerId !== active && (offer.to === null || offer.to === a.playerId)
+      : a.playerId === active && offer.to === active;
+    if (!canRespond) return err('NOT_FOR_YOU', 'That offer is not for you.');
+
+    if (a.response === 'accept') {
+      const giver = getPlayer(state, offer.from);
+      const taker = getPlayer(state, a.playerId);
+      if (!hasCards(giver.resources, offer.give)) return err('MISSING_CARDS', `${giver.name} no longer has those cards.`);
+      if (!hasCards(taker.resources, offer.get)) return err('MISSING_CARDS', "You don't have those cards.");
+      removeCards(giver.resources, offer.give);
+      addCards(taker.resources, offer.give);
+      removeCards(taker.resources, offer.get);
+      addCards(giver.resources, offer.get);
+      state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
+      emit(ctx, { type: 'traded', offerId: offer.id, from: offer.from, with: a.playerId, give: offer.give, get: offer.get });
+      return;
+    }
+    if (a.response === 'decline') {
+      if (!offer.declinedBy.includes(a.playerId)) offer.declinedBy.push(a.playerId);
+      if (offer.to !== null) state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
+      emit(ctx, { type: 'tradeDeclined', offerId: offer.id, playerId: a.playerId });
+      return;
+    }
+    if (a.response === 'counter') {
+      if (a.playerId === active) return err('NOT_ALLOWED', 'Make a new offer instead of a counter.');
+      const counter = makeOffer(state, a.playerId, active, a.give, a.get);
+      if (counter.code) return counter;
+      if (state.turn.offers.length >= state.rules.maxOpenOffers) return err('TOO_MANY_OFFERS', 'Too many open offers.');
+      counter.counterOf = offer.id;
+      state.turn.offers.push(counter);
+      emit(ctx, { type: 'tradeProposed', offer: { ...counter } });
+      return;
+    }
+    return err('BAD_RESPONSE', 'Accept, decline, or counter.');
+  },
+
+  cancelTrade(state, a, ctx) {
+    const e = requirePhase(state, 'main');
+    if (e) return e;
+    const offer = state.turn.offers.find((o) => o.id === a.offerId);
+    if (!offer) return err('NO_OFFER', 'That offer is gone.');
+    if (offer.from !== a.playerId) return err('NOT_YOURS', 'You can only cancel your own offers.');
+    state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
+    emit(ctx, { type: 'tradeCancelled', offerId: offer.id });
+  },
+
+  endTurn(state, a, ctx) {
+    const e = requireActive(state, a.playerId, 'main');
+    if (e) return e;
+    const order = state.turnOrder;
+    const next = order[(order.indexOf(a.playerId) + 1) % order.length];
+    emit(ctx, { type: 'turnEnded', playerId: a.playerId, offersCleared: state.turn.offers.length });
+    newTurn(state, next);
+    emit(ctx, { type: 'turnStarted', playerId: next, number: state.turn.number });
+  },
+};
+
+/** Validated offer object, or an error. */
+function makeOffer(state, from, to, giveRaw, getRaw) {
+  const give = parseCards(giveRaw);
+  const get = parseCards(getRaw);
+  if (!give || !get) return err('BAD_CARDS', 'Bad card list.');
+  if (handSize(give) < 1 || handSize(get) < 1) return err('NO_GIFTS', 'Each side must give at least one card.');
+  if (RESOURCES.some((r) => give[r] > 0 && get[r] > 0)) return err('SAME_RESOURCE', "You can't trade a resource for the same resource.");
+  if (!hasCards(getPlayer(state, from).resources, give)) return err('MISSING_CARDS', "You don't have those cards.");
+  return { id: `o${state.turn.offerSeq++}`, from, to, give, get, declinedBy: [] };
+}
+
+// ---------------------------------------------------------------------------
+
+export function applyAction(state, action) {
+  if (!isPlainObject(action) || typeof action.type !== 'string') {
+    return { error: err('BAD_ACTION', 'Bad action.') };
+  }
+  if (state.phase === 'ended') return { error: err('GAME_OVER', 'The game is over.') };
+  const handler = Object.hasOwn(handlers, action.type) ? handlers[action.type] : moduleAction(state, action.type);
+  if (!handler) return { error: err('UNKNOWN_ACTION', `Unknown action: ${action.type}`) };
+  if (!getPlayer(state, action.playerId)) return { error: err('NO_PLAYER', 'Unknown player.') };
+
+  const next = JSON.parse(JSON.stringify(state));
+  const ctx = { events: [] };
+  const wasActive = next.phase === 'main' && next.turn.activePlayerId === action.playerId;
+  const error = handler(next, action, ctx);
+  if (error) return { error };
+
+  // Win only on your own turn, checked after every action by the active player.
+  if (wasActive && next.phase === 'main' && victoryPoints(next, action.playerId) >= next.rules.vpTarget) {
+    next.phase = 'ended';
+    next.winner = action.playerId;
+    ctx.events.push({ type: 'gameOver', winner: action.playerId, vp: victoryPoints(next, action.playerId) });
+  }
+
+  next.version += 1;
+  next.log.push(...ctx.events.map((e) => ({ ...e, v: next.version })));
+  if (next.log.length > next.rules.logLimit) next.log.splice(0, next.log.length - next.rules.logLimit);
+  return { state: next, events: ctx.events };
+}

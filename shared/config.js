@@ -1,9 +1,38 @@
 // Base rules config. Every count, cost, and limit lives here (CLAUDE.md hard rule 5).
-// Phase 1 only needs the player counts; Phase 2 fills in the rest from docs/RULES.md.
+// Values come from docs/RULES.md. Do not change defaults without asking.
 // Pure module: runs unchanged in Node and Safari (no node: or package imports).
 
 export const baseConfig = {
   minPlayers: 3,
   maxPlayers: 4,
   maxNameLength: 16,
+  colors: ['red', 'blue', 'white', 'orange', 'green', 'brown'],
+
+  vpTarget: 8,
+  vp: { settlement: 1, city: 2, longestRoad: 2 },
+  longestRoadMin: 5,
+
+  // Double standard Catan (RULES.md "Pieces, costs, and bank").
+  pieces: { road: 30, settlement: 10, city: 8 },
+  costs: {
+    road: { brick: 1, wood: 1 },
+    settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
+    city: { ore: 3, wheat: 2 },
+  },
+  production: { settlement: 1, city: 2 },
+
+  handLimit: 9,          // over this, discard floor(hand / 2) on a 7
+  bankRatio: 4,
+  genericPortRatio: 3,
+  specificPortRatio: 2,
+
+  // (assumed) RULES.md open item 1: players tied for the highest turn-order roll re-roll.
+  // false: the tied player earliest in seat order goes first.
+  orderRollTiesReroll: true,
+
+  maxOpenOffers: 10,
+  logLimit: 100,
+
+  // Rule modules (plug-ins) to enable, by name. See shared/modules/.
+  modules: [],
 };
