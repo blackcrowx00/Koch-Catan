@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 2 (rules engine). Phase 1 done 2026-11-28.
+**Current focus:** Phase 3 (networking and admin). Phases 1 and 2 done 2026-11-28.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -48,21 +48,23 @@ Done when: `npm test` is green and two browsers see each other join the lobby.
 
 Result: 19 tests green; two emulated iPhones joined and saw each other, and a page reload kept the seat. Not yet tried on a real iPhone. Lobby has join, rejoin by token, and leave; there is no start button yet (admin page is Phase 3).
 
-## Phase 2: Rules engine (base game, no UI)
-- [ ] Board data: axial coordinates, vertex/edge IDs, edge types, ports
-- [ ] Fixed base board from RULES.md as data, with a test that it obeys the board rules
-- [ ] Seeded PRNG in state
-- [ ] Turn-order roll; setup in snake order with starting resources
-- [ ] Two dice, production, robber blocking
-- [ ] Rolling a 7: discard (hand limit 9), robber targets (opponent building touching the hex, desert included), blind steal
-- [ ] Building with legality checks (distance rule, connectivity, opponent buildings break connections, doubled piece limits; a city returns the settlement)
-- [ ] Bank and port trades; player trades (several open offers, counters, no gifts, no same-resource trades, offers clear at end of turn)
-- [ ] Longest Road, including break and tie rules; victory check (own turn only, VP computed)
-- [ ] Rule-module hook interface (SPEC.md) with an empty family-rules module
-- [ ] Unit tests for all of the above
-- [ ] Random-bot simulator (`npm run simulate`), seeded, prints failing seeds
+## Phase 2: Rules engine (base game, no UI)  [x] done 2026-11-28
+- [x] Board data: axial coordinates, vertex/edge IDs, edge types, ports
+- [x] Fixed base board from RULES.md as data, with a test that it obeys the board rules
+- [x] Seeded PRNG in state
+- [x] Turn-order roll; setup in snake order with starting resources
+- [x] Two dice, production, robber blocking
+- [x] Rolling a 7: discard (hand limit 9), robber targets (opponent building touching the hex, desert included), blind steal
+- [x] Building with legality checks (distance rule, connectivity, opponent buildings break connections, doubled piece limits; a city returns the settlement)
+- [x] Bank and port trades; player trades (several open offers, counters, no gifts, no same-resource trades, offers clear at end of turn)
+- [x] Longest Road, including break and tie rules; victory check (own turn only, VP computed)
+- [x] Rule-module hook interface (SPEC.md) with an empty family-rules module
+- [x] Unit tests for all of the above
+- [x] Random-bot simulator (`npm run simulate`), seeded, prints failing seeds
 
 Done when: every base rule in RULES.md has a test and 1,000 simulated games finish with 0 stuck.
+
+Result: 178 tests green. `npm run simulate`: 1,000 games each for 3 and 4 players, 0 stuck (avg ~98 turns, max 298). Engine is in `shared/engine.js`; board geometry in `shared/board.js` and `shared/hex.js`; bots in `tests/sim/`.
 
 ## Phase 3: Networking and admin
 - [ ] Message protocol and validation; `clientActionId` + `expectedVersion`

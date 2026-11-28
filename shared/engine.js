@@ -339,7 +339,7 @@ const handlers = {
       if (s.index >= state.players.length) {
         const gain = emptyHand();
         for (const hid of geo.vertices[a.vertex].hexes) {
-          const res = resourceOf(geo.hexById[hid].terrain);
+          const res = resourceOf(state.board.hexes.find((h) => h.id === hid).terrain);
           if (res) gain[res] += 1;
         }
         addCards(getPlayer(state, a.playerId).resources, gain);

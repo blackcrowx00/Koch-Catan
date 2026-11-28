@@ -137,3 +137,17 @@ test('terrain helpers', () => {
   assert.equal(isLand('sea'), false);
   assert.equal(SIDES.length, 6);
 });
+
+test('geometry cache is shared only by layout; terrain always comes from the board state', async () => {
+  const { createGame, applyAction } = await import('../../shared/engine.js');
+  const swapped = { ...base, id: 'swapped', hexes: base.hexes.map((h) => (h.q === -1 && h.r === 0 ? { ...h, terrain: 'wood' } : h)) };
+  const a = createBoardState(base), b = createBoardState(swapped);
+  assert.equal(getGeometry(a), getGeometry(b)); // same shape, same cache entry
+  assert.equal(getGeometry(a).hexById, undefined);
+  // Second setup settlement on the changed hex pays the new terrain.
+  let s = createGame({ players: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }, { id: 'p3', name: 'C' }], board: swapped });
+  s.phase = 'setup'; s.turnOrder = ['p1', 'p2', 'p3'];
+  s.setup = { order: ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'], index: 3, step: 'settlement', lastSettlement: null };
+  s = applyAction(s, { type: 'placeSetup', playerId: 'p3', vertex: cornerIds(-1, 0).N }).state; // (-1,0) brick(-1,-1) wood(0,-1)
+  assert.deepEqual(s.players[2].resources, { wood: 2, brick: 1, sheep: 0, wheat: 0, ore: 0 });
+});

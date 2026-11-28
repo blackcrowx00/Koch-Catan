@@ -193,3 +193,5 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: 2 and 12 on
 1. Turn-order roll ties: re-roll among the tied players. (assumed)
 2. Boat moves happen after rolling. (assumed)
 3. Which Seafarers and Cities & Knights components come next after v1.
+4. Can the active player counter a counter-offer? The engine says no: they cancel or decline and make a new offer instead. Confirm.
+5. Can the active player aim an offer at one player? The engine allows it (an offer may name one player; only that player can take it). Open offers to everyone are the default. Confirm.

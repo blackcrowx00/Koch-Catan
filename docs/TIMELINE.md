@@ -18,10 +18,10 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 | Day | Date | Work | Output | Status |
 |---|---|---|---|---|
 | 1 | Sat 11-28 | Docs audited and updated. **Phase 1:** repo skeleton, `package.json` (Node LTS, lockfile, `ws` only), static + WebSocket server with `/health`, lobby page, offline guard test. **Order the Pi Zero 2 W** (with microSD and power cable). | `npm test` green; two browsers see each other in the lobby; Pi ordered | [~] Phase 1 done; Pi not ordered yet |
-| 2 | Sun 11-29 | **Phase 2a:** board data (axial coords, vertex/edge IDs, edge types, ports); fixed base board as data with a board-rules test; seeded PRNG in state. | Board module + tests | [ ] |
-| 3 | Mon 11-30 | **Phase 2b:** turn-order roll; setup in snake order with starting resources; two dice, production, robber blocking. | Setup and production tests | [ ] |
-| 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [ ] |
-| 5 | Wed 12-2 | **Phase 2d:** bank/port and player trades; Longest Road (breaks and ties); victory check; rule-module hook interface with an empty family module; random-bot simulator. **Phase 2 done.** | Every base rule tested; 1,000 simulated games, 0 stuck | [ ] |
+| 2 | Sun 11-29 | **Phase 2a:** board data (axial coords, vertex/edge IDs, edge types, ports); fixed base board as data with a board-rules test; seeded PRNG in state. | Board module + tests | [x] done early, 11-28 |
+| 3 | Mon 11-30 | **Phase 2b:** turn-order roll; setup in snake order with starting resources; two dice, production, robber blocking. | Setup and production tests | [x] done early, 11-28 |
+| 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [x] done early, 11-28 |
+| 5 | Wed 12-2 | **Phase 2d:** bank/port and player trades; Longest Road (breaks and ties); victory check; rule-module hook interface with an empty family module; random-bot simulator. **Phase 2 done.** | Every base rule tested; 1,000 simulated games, 0 stuck | [x] done early, 11-28 |
 | 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [!] |
 | 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs and QR; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [ ] |
 | 8 | Sat 12-5 | **Phase 4a:** SVG board that fits the screen, zoom buttons, legal-spot highlights; hand, build menu, dice, end turn. | Board and turn controls in a browser | [ ] |
@@ -76,7 +76,7 @@ Record what was checked and when, so progress is verifiable.
 | 2026-11-28 | Docs audited; fixes and follow-up answers applied | Done (see DECISIONS.md) | |
 | | Pi Zero 2 W ordered | | |
 | 2026-11-28 | Phase 1 reviewed and merged | Phase 1 done on branch; not merged yet | |
-| | Phase 2 tests passing; simulator clean | | |
+| 2026-11-28 | Phase 2 tests passing; simulator clean | 178 tests green; simulator 2,000 games, 0 stuck | |
 | | Phase 0 hotspot test | | |
 | | Phase 3 scripted game + crash-resume | | |
 | | Full game on 3 browsers incl. iPhone | | |

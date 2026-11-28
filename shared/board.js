@@ -2,7 +2,8 @@
 //
 // state.board holds only what changes or defines the board:
 //   { id, hexes: [{ id, q, r, terrain, number }], ports: [{ q, r, side, type }],
-//     robberHex, buildings: { [vertexId]: { owner, type } }, roads: { [edgeId]: owner } }
+//     robberHex, buildings: { [vertexId]: { owner, type } }, roads: { [edgeId]: owner },
+//     layoutKey }
 //
 // Vertices, edges, edge types, and port vertices are derived from the hexes once
 // and cached (getGeometry). They are a pure function of the board layout, so the
@@ -21,7 +22,7 @@ export function createBoardState(def) {
   }));
   const desert = hexes.find((h) => h.terrain === 'desert');
   const robberHex = def.robberHex ?? (desert ? desert.id : null);
-  return {
+  const board = {
     id: def.id || 'custom',
     hexes,
     ports: (def.ports || []).map((p) => ({ ...p })),
@@ -29,6 +30,9 @@ export function createBoardState(def) {
     buildings: {},
     roads: {},
   };
+  // Fixed for the life of the game; lets getGeometry find its cache entry quickly.
+  board.layoutKey = layoutKey(board);
+  return board;
 }
 
 function layoutKey(board) {
@@ -41,13 +45,12 @@ const cache = new Map();
 
 /**
  * Derived geometry:
- *   hexById[hexId] -> hex
  *   hexVertices[hexId] -> [6 vertex ids, N..NW]
  *   vertices[vid] -> { id, hexes: [hexId], adj: [vid], edges: [eid], land, port }
  *   edges[eid] -> { id, v: [vidA, vidB], hexes: [hexId], type: 'land'|'coast'|'sea' }
  */
 export function getGeometry(board) {
-  const key = layoutKey(board);
+  const key = board.layoutKey || layoutKey(board);
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -94,7 +97,9 @@ export function getGeometry(board) {
     portList.push({ ...p, vertices: pv, outer: !hexById[hexId(...neighbor(p.q, p.r, p.side))] });
   }
 
-  const geo = { hexById, hexVertices, vertices, edges, ports: portList };
+  // Only layout-level data goes in the cache (no terrain or numbers): boards with the
+  // same shape but different terrain share it. Read terrain from state.board.hexes.
+  const geo = { hexVertices, vertices, edges, ports: portList };
   if (cache.size > 32) cache.clear();
   cache.set(key, geo);
   return geo;
