@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phases 3-5 built 2026-11-28; finishing checks (full game through the UI, real iPhone). Then Phase 6 online playtest.
+**Current focus:** Phases 3-5 built 2026-11-28. A full game ran through the UI on 3 emulated iPhones (Chromium) plus the admin page, with one phone dropped offline and reconnecting. Left: test on a real iPhone (Phases 4-5), then Phase 6 online playtest.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -78,7 +78,7 @@ Result: 178 tests green. `npm run simulate`: 1,000 games each for 3 and 4 player
 
 Done when: the scripted full game passes, and killing and restarting the server mid-game resumes it.
 
-## Phase 4: Phone UI  [~] built; real-iPhone test and one full UI game left
+## Phase 4: Phone UI  [~] built; only the real-iPhone test is left
 - [x] SVG board that fits the screen, zoom buttons, legal-spot highlights, `touch-action: none` on the board
 - [x] Hand, build menu, dice, end turn
 - [x] Player panels (VP, card counts, Longest Road)

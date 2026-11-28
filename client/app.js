@@ -87,7 +87,7 @@ const net = createConnection({
     for (const e of events) {
       if (e.type === 'stole' && e.victim === youId() && e.private) toast(`${nameOf(e.thief)} stole ${ICON[e.private.card]} from you`);
       if (e.type === 'traded' && (e.with === youId() || e.from === youId())) toast('Trade done');
-      if (e.type === 'turnStarted' && e.playerId === youId()) toast('Your turn!');
+      if (e.type === 'turnStarted' && e.playerId === youId() && !events.some((x) => x.type === 'gameOver')) toast('Your turn!');
     }
   },
 });
@@ -395,6 +395,7 @@ function renderWin(g) {
     view.you ? el('button', { type: 'button', class: 'big', onclick: () => send('playAgain') }, 'Play again') : null,
     el('button', { type: 'button', class: 'secondary', onclick: () => { ui.winDismissed = g.version; box.hidden = true; } }, 'Look at the board')));
   box.hidden = false;
+  $('toast').hidden = true; // nothing pops up over the win screen
 }
 
 // ---------------------------------------------------------------------------
