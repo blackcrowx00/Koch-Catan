@@ -1,87 +1,136 @@
 # ROADMAP
 
-Target: about 2 weeks from 2026-11-27. Rough effort for the core game: ~45-70 hours.
+Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 1
+**Current focus:** Phase 1.
+**Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
+
+## Key dates
+| Date | Milestone |
+|---|---|
+| Sat 11-28 | Phase 1 done; Pi ordered |
+| Wed 12-2 | Phase 2 done (rules engine + simulator) |
+| Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi) |
+| Fri 12-4 | Phase 3 done (networking + admin) |
+| Sun 12-6 | Phase 4 done (playable on phones) |
+| Tue 12-8 | Phase 5 done (trading UI) |
+| Wed-Thu 12-9/10 | Online playtest (Phase 6) |
+| Sat 12-12 | Family rules done or cut (Phase 7) |
+| Sun 12-13 | **Code freeze** (bug fixes only after this) |
+| Mon 12-14 | Dress rehearsal |
+| Tue 12-15 | Flight |
+
+Phase 0 runs out of order because it waits on the Pixel 2. Start it the day the Pixel is available.
 
 ## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
-- [ ] Install Termux (F-Droid) and Node; hotspot on with no SIM; auto-off disabled
+- [ ] Install Termux (F-Droid) and `pkg install nodejs-lts`; hotspot on with no SIM; "turn off hotspot automatically" disabled
 - [ ] Battery Unrestricted; `termux-wake-lock`
-- [ ] Hello-world HTTP + WebSocket server
-- [ ] 4+ phones in airplane mode (Wi-Fi on) exchange messages for 30+ minutes
-- [ ] Record the host IP and stability notes
-- [ ] Go/no-go: if unreliable, order a Pi Zero 2 W
+- [ ] Hello-world HTTP + WebSocket server listening on `0.0.0.0`
+- [ ] 4+ phones in airplane mode (Wi-Fi on) exchange messages for 30+ minutes, with screens locking and unlocking
+- [ ] Check the hotspot address: is it the same after turning the hotspot off and on? After a reboot? Write it down.
+- [ ] Chrome on the Pixel opens a localhost page while Termux keeps running
+- [ ] Go/no-go by Thu 12-3: if unreliable, switch to the Pi Zero 2 W
+
+Done when: the result and notes are in DECISIONS.md.
 
 ## Phase 1: Repo and skeleton
 - [ ] Private GitHub repo; `CLAUDE.md` and `docs/` committed
-- [ ] Folders: `shared/`, `server/`, `client/`, `tests/`
-- [ ] Server serves client and accepts WebSockets; lobby page works
+- [ ] Folders: `shared/`, `server/`, `client/`, `client/vendor/`, `tests/`; `saves/` gitignored
+- [ ] `package.json`: `engines` set to Node LTS, lockfile committed, scripts `test`, `start`, `simulate`; runtime dependency `ws` only; tests on `node:test`
+- [ ] Server serves `client/` and `shared/`, accepts WebSockets, has `/health`, listens on `0.0.0.0`, reads `PORT`
+- [ ] Lobby page works
+- [ ] Offline guard test (no `http://` or `https://` in `client/`)
+
+Done when: `npm test` is green and two browsers see each other join the lobby.
 
 ## Phase 2: Rules engine (base game, no UI)
-- [ ] Board data, coordinates, vertices/edges/ports
-- [ ] Fixed base board
-- [ ] Setup phase (snake order)
-- [ ] Dice, production, bank limits
-- [ ] Robber, discard on 7 (limit 9), stealing
-- [ ] Building with legality checks (distance rule, connectivity, piece limits)
-- [ ] Bank and port trades; player trades
-- [ ] Longest Road; victory check (target VP)
+- [ ] Board data: axial coordinates, vertex/edge IDs, edge types, ports
+- [ ] Fixed base board from RULES.md as data, with a test that it obeys the board rules
+- [ ] Seeded PRNG in state
+- [ ] Turn-order roll; setup in snake order with starting resources
+- [ ] Two dice, production, robber blocking
+- [ ] Rolling a 7: discard (hand limit 9), robber targets (opponent building touching the hex, desert included), blind steal
+- [ ] Building with legality checks (distance rule, connectivity, opponent buildings break connections, doubled piece limits; a city returns the settlement)
+- [ ] Bank and port trades; player trades (several open offers, counters, no gifts, no same-resource trades, offers clear at end of turn)
+- [ ] Longest Road, including break and tie rules; victory check (own turn only, VP computed)
+- [ ] Rule-module hook interface (SPEC.md) with an empty family-rules module
 - [ ] Unit tests for all of the above
-- [ ] Random-bot simulator (`npm run simulate`)
+- [ ] Random-bot simulator (`npm run simulate`), seeded, prints failing seeds
 
-## Phase 3: Networking
-- [ ] Message protocol and validation
-- [ ] Per-player state views (hidden hands)
-- [ ] Join, reconnect with token, disconnect handling
-- [ ] Save/load `state.json`
-- [ ] Test with simulated clients
+Done when: every base rule in RULES.md has a test and 1,000 simulated games finish with 0 stuck.
+
+## Phase 3: Networking and admin
+- [ ] Message protocol and validation; `clientActionId` + `expectedVersion`
+- [ ] Per-player views (hands, log, and events filtered) and a leak test
+- [ ] Join, reconnect with token, reclaim seat with admin approval, one socket per token
+- [ ] Server heartbeat (30 s ping, terminate dead sockets); client heartbeat and auto-reconnect
+- [ ] Atomic save after every action; last 20 snapshots; load on startup
+- [ ] Admin page `/admin` (PIN): pre-game settings (VP default 8, family toggles, board, seat order) and start; in-game resolve prompt, skip turn, kick player, undo, load save
+- [ ] Startup prints join URLs; admin page shows the URL and QR code
+- [ ] Integration test: scripted clients play a full game, including a drop and reconnect mid-turn
+
+Done when: the scripted full game passes, and killing and restarting the server mid-game resumes it.
 
 ## Phase 4: Phone UI
-- [ ] SVG board with pan/zoom and legal-spot highlights
+- [ ] SVG board that fits the screen, zoom buttons, legal-spot highlights, `touch-action: none` on the board
 - [ ] Hand, build menu, dice, end turn
 - [ ] Player panels (VP, card counts, Longest Road)
-- [ ] Robber and discard prompts
-- [ ] Game log
+- [ ] Discard, robber, and victim prompts
+- [ ] Game log (filtered per player)
+- [ ] "Reconnecting..." banner
 - [ ] Tested on a real iPhone
 
+Done when: a full game runs on 3 browsers, including one iPhone.
+
 ## Phase 5: Trading UI and polish
-- [ ] Trade composer and incoming-offer prompts
+- [ ] Trade composer with several open offers; incoming-offer prompts with accept, decline, counter
 - [ ] Bank/port shortcut using the best ratio
 - [ ] Win screen and play again
 
-## Phase 6: Family rules
-- [ ] Random board with number rules (different adjacent numbers, no adjacent 6/8) and a fallback
-- [ ] Hand limit 9; city walls
-- [ ] Pot rule
-- [ ] Boats on a hand-designed island board (sea/coast edges, movement, Longest Road)
+Done when: every trade flow works on an iPhone.
 
-## Phase 7: Online playtest
-- [ ] Deploy (free host or tunnel); `/health`, port from env, WebSocket pings
-- [ ] Play with mom and sister; log bugs and rule questions
+## Phase 6: Online playtest (moved before family rules)
+- [ ] Run on my laptop behind a tunnel (or a free host); confirm wss works
+- [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
+
+Done when: one full game is played online.
+
+## Phase 7: Family rules (plug-in modules)
+- [ ] Pot rule: pot roll (even keep, odd pot), turn ends after it, count shown to everyone, snake-eyes payout
+- [ ] City walls: under own cities, one per city, +2 hand limit each
+- [ ] Random board with number rules and a fallback
+
+Done when: module tests pass and the simulator passes with all family rules on.
 
 ## Phase 8: Offline hardening
-- [ ] Move to the Pixel 2 host; crash-resume test; reconnect test
-- [ ] 2+ hour soak test; stable URL and Home Screen shortcuts
-- [ ] iPhones: Auto-Lock off; airplane mode with Wi-Fi on
-- [ ] Dress rehearsal: full game, everyone in airplane mode
+- [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host
+- [ ] Crash-resume test; reconnect test with screens locking
+- [ ] 2+ hour soak test on a power bank
+- [ ] Join by QR/URL each session; Safari bookmarks, not Add to Home Screen
+- [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
+- [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
 ## Later (not before the flight)
+- [ ] Boats and the hand-designed island board (rules are in RULES.md)
 - [ ] Random island layouts
+- [ ] Local single-phone (pass-and-play) mode
 - [ ] 5-6 players and extended boards
 - [ ] Event die
 - [ ] Metropolis, markets/abbey/town hall, commodities
 
 ## Cut order if time runs short
-1. Boats and island boards
-2. Random board
-3. Pot rule and polish
-Protect: Phase 0 result, base game, trading, and the dress rehearsal.
+Kill dates: if the game isn't playable on phones by Sun 12-6, cut the random board. If family rules aren't done by Sat 12-12, cut what's left of them.
+1. Random board
+2. Pot rule and polish
+
+Protect: Phase 0 result, base game, trading, admin fixes, and the dress rehearsal.
 
 ## Pre-flight checklist
-- [ ] Code frozen; `node_modules` installed on the host
+- [ ] Code frozen; `npm ci` done and `npm test` passing on the host
 - [ ] Host phone and power bank charged; power bank in plain sight (Southwest rule)
-- [ ] Hotspot name and password set; plain name like "CatanGame"
-- [ ] All iPhones: Auto-Lock off, charged, shortcut saved, airplane mode on with Wi-Fi on
-- [ ] Join URL saved; pass-and-play fallback ready
+- [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
+- [ ] Server started; `/admin` open on the Pixel; join URL and QR checked
+- [ ] All iPhones: charged, Auto-Lock Never, Low Power Mode off, airplane mode on with Wi-Fi on, Auto-Join off for "SouthwestWiFi", joined "CatanGame", game opened in Safari from the QR code
+- [ ] No in-app fallback in v1; bring a physical game if you want a backup
 - [ ] Headphones; follow crew instructions if asked to turn anything off

@@ -5,7 +5,7 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-27: **Hotspot host, not Bluetooth.** A local Wi-Fi network with a Node server and phones in browsers is more reliable for 3-6 players than Bluetooth, and Web Bluetooth doesn't work on iPhones.
 - 2026-11-27: **Host is an old Android with no SIM** (likely a Pixel 2), running Node in Termux with the hotspot on. Raspberry Pi Zero 2 W is the fallback. The 2013 Pi has no Wi-Fi, so it won't work.
 - 2026-11-27: **Players use iPhone Safari**, with no app install.
-- 2026-11-27: **Host phone is host-only.** It launches the server and does nothing else.
+- 2026-11-27: **Host phone is host-only.** It launches the server and does nothing else. *(Updated 2026-11-28: it also runs the admin page.)*
 - 2026-11-27: **Web first.** Build and test as a normal website so I can play with my mom and sister online, then move to the offline setup. Reason: get the game and interface right before the network work.
 - 2026-11-27: **Keep it offline-ready from day one.** No CDNs, fonts, or remote images; relative URLs; ws/wss from the page protocol.
 - 2026-11-27: **Phase 0 hotspot test postponed** a few days until the Pixel 2 is available. Run it as early as possible after that, since it's the biggest unknown.
@@ -15,6 +15,53 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-27: **No development cards.**
 - 2026-11-27: **Rules as plug-in modules and config.** Family rules and expansions have to be added later without rewrites.
 - 2026-11-27: **Deferred:** event die, metropolis. **Dropped:** settlement majority.
-- 2026-11-27: **Approved defaults:** 10 VP (adjustable), standard ports and bank trades, walls +2 hand limit each, discard half rounded down, 15 boats, hand-designed island layout first, simple flat-colored hexes.
+- 2026-11-27: **Approved defaults:** 10 VP (adjustable), standard ports and bank trades, walls +2 hand limit each, discard half rounded down, 15 boats, hand-designed island layout first, simple flat-colored hexes. *(VP default changed to 8 on 2026-11-28.)*
 - 2026-11-27: **Tooling:** Claude Pro with Claude Code; a Claude Project for planning chats; the repo (`docs/` and `CLAUDE.md`) is the source of truth.
 - 2026-11-27: **Private project.** Not published or distributed; own name and art.
+
+## 2026-11-28: audit fixes
+
+### Architecture
+- 2026-11-28: **Seeded PRNG in game state.** The engine stays pure: dice, steals, and random boards draw from `state.rng`; `shared/` never calls `Math.random` or `Date`. Reason: purity, and simulator failures can be replayed from a seed.
+- 2026-11-28: **No fixed join URL.** The server prints its URLs at startup and the admin page shows the URL and a QR code each session. Reason: the Pixel 2 (Android 11) hotspot subnet can change when the hotspot restarts.
+- 2026-11-28: **Client-side heartbeat and reconnect.** Client pings every 10 s, reconnects on a missed pong, `visibilitychange`, and `pageshow`; the server sends a full per-player snapshot on every connect. Reason: iOS suspends Safari on lock or app switch, and the page can't see server pings.
+- 2026-11-28: **Every intent carries `clientActionId` and `expectedVersion`.** Reason: double taps and retries after reconnect must not apply twice.
+- 2026-11-28: **Screens stay awake through iPhone settings only:** Auto-Lock Never and Low Power Mode off. No Wake Lock or NoSleep tricks. Reason: Wake Lock needs HTTPS, the video trick is unreliable, and Low Power Mode caps Auto-Lock at 30 seconds.
+- 2026-11-28: **Safari bookmarks, not Home Screen web apps.** Reason: Home Screen web apps have storage separate from Safari, so the reconnect token would be lost. Lost tokens are recovered with "Reclaim my seat" plus admin approval.
+- 2026-11-28: **Pixel 2 is the admin and doesn't play.** It sets values before the start (VP, family rules, board, seat order) and can fix stuck games (resolve prompt, force end turn, undo, approve reclaim). The admin page is PIN-protected and shows card counts only. Reason: replaces the SPEC's "host fix screen", which no one could reach on a host-only phone.
+- 2026-11-28: **Atomic saves with 20 snapshots.** Write temp, then rename; snapshots back undo. Reason: a crash mid-write must not corrupt the game.
+- 2026-11-28: **Per-player views filter the log and events,** not only hands. Reason: log lines like "stole Wheat from Bob" leak hidden cards.
+- 2026-11-28: **Rule-module hook interface** defined in SPEC.md (`config`, `handLimit`, `afterSteal`, `afterRoll`, `legalBuilds`, `actions`). Reason: without a fixed shape, each session would invent its own pattern.
+- 2026-11-28: **No build step.** Plain ES modules; server serves `shared/` to the browser; relative `.js` imports. esbuild and Preact dropped. Reason: fewer moving parts, and esbuild is a native binary that adds risk on Termux.
+- 2026-11-28: **Dependencies:** runtime `ws` only; tests on `node:test`. One exception: a small vendored MIT QR script in `client/vendor/`. Reason: everything must be installed before the flight.
+- 2026-11-28: **Node LTS everywhere:** Termux `nodejs-lts`, `engines` in package.json, lockfile committed, `npm ci` and `npm test` run on the host. Reason: Termux's plain `nodejs` package tracks the newest release.
+- 2026-11-28: **Web-phase hosting:** laptop behind a tunnel first (free host as backup). Reason: free hosts may sleep or wipe the disk.
+
+### Schedule
+- 2026-11-28: **Pi Zero 2 W ordered now** as insurance; Phase 0 go/no-go by Wed 12-2. Reason: if the Pixel fails late, the Pi still needs shipping and setup.
+- 2026-11-28: **Boats and island boards moved to Later.** Rules stay written in RULES.md. Reason: scope for two weeks.
+- 2026-11-28: **Pass-and-play mode not in v1;** Later build. Reason: scope.
+- 2026-11-28: **Online playtest moved before family rules;** dates, kill dates, and "done when" lines added to ROADMAP.md.
+
+### Rules
+- 2026-11-28: **VP target default 8** (adjustable in the lobby). Reason: no development cards, so 10 VP runs long for a flight.
+- 2026-11-28: **Hand limit 9 in the base game**; walls add 2 each; over-limit players discard floor(hand / 2).
+- 2026-11-28: **City walls only under your own cities, one per city,** max 3, permanent, 0 VP.
+- 2026-11-28: **Robber:** standard robber; must move to a different land hex with at least one opponent's building; desert always legal (blocking it does nothing); roller chooses the victim. *(Desert part changed below.)*
+- 2026-11-28: **Pot roll** decides keep (even) or pot (odd) and does nothing else; no more rolls that turn. Pot shown as a count. Snake eyes = both dice show 1, on a regular turn roll only. *(Turn now ends after the pot roll; see below.)*
+- 2026-11-28: **Bank has unlimited cards;** no shortage rule. Piece limits stay standard (15 roads, 5 settlements, 4 cities). *(Piece limits doubled; see below.)*
+- 2026-11-28: **Turn order by starting roll,** highest first, then clockwise. **Setup is standard Catan** (2 settlements and 2 roads each, second round in reverse, second settlement pays out); a setup road may be a boat on boat boards.
+- 2026-11-28: **Longest Road break and tie rules** written out (standard).
+- 2026-11-28: **Boats:** roads on land and coast edges, boats on sea and coast edges; roads and boats join only at your own settlement or city; only the open-end boat moves.
+- 2026-11-28: **Trading:** active player only, after rolling (bank and ports too); several open offers; no gifts or same-resource trades; offers clear at end of turn.
+- 2026-11-28: **Win only on your own turn; VP is computed,** never stored.
+- 2026-11-28: **Fixed base board written into RULES.md** as coordinates, checked by script against the board rules. Reason: Claude Code can't check a physical rulebook.
+
+## 2026-11-28: follow-up answers
+- 2026-11-28: **Flight is Tue 12-15.** Dates in ROADMAP.md moved: Phase 0 go/no-go Thu 12-3, code freeze Sun 12-13, dress rehearsal Mon 12-14.
+- 2026-11-28: **A 7 with the pot rule on ends the turn.** Order: discards, robber to a hex with an opponent's building, blind steal, pot roll (even keep, odd pot), then the turn ends immediately (no trading or building). Victim loses the card either way. Reason: family rule as played.
+- 2026-11-28: **Desert follows the normal robber rule:** legal only if an opponent has a settlement or city touching it; the steal still happens. Replaces "desert always legal".
+- 2026-11-28: **Pieces per player doubled:** 30 roads, 10 settlements, 8 cities, 30 boats; walls stay at 3; costs unchanged. Confirmed: double the pieces, not the costs.
+- 2026-11-28: **A 7 with no one to steal from still ends the turn** (pot rule on).
+- 2026-11-28: **Admin can also skip a turn or kick a player.** Skip resolves pending prompts randomly, then ends the turn. Kick removes the player from turn order and revokes their token; their pieces stay and their cards are removed.
+- 2026-11-28: **Island boards: setup settlements may go on any island.**
