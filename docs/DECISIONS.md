@@ -67,3 +67,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **Island boards: setup settlements may go on any island.**
 - 2026-11-28: **Docs folder renamed `Docs/` to `docs/`.** Reason: CLAUDE.md and the docs refer to `docs/`, and Linux (Termux included) treats the names as different.
 - 2026-11-28: **TIMELINE.md rewritten from ROADMAP.md's key dates** (flight Tue 12-15, Day 18). ROADMAP.md wins if they disagree. Reason: the old timeline had no flight date and outdated scope (boats, pass-and-play, Home Screen shortcuts).
+- 2026-11-28: **Phase 0 test kit lives in `phase0/`,** a standalone folder with its own `package.json` and lockfile (runtime dependency `ws` only, tests on `node:test`). It's separate from the game so it can run on the Pixel before Phase 1 is finished, and it can be deleted after the go/no-go. Reason: Phase 0 is the biggest unknown and shouldn't wait on the game skeleton.

@@ -24,9 +24,11 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 Phase 0 runs out of order because it waits on the Pixel 2. Start it the day the Pixel is available.
 
 ## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
+Test kit ready in `phase0/` (server, phone page, host status page, 6 tests, step-by-step README). Still needs the Pixel.
+
 - [ ] Install Termux (F-Droid) and `pkg install nodejs-lts`; hotspot on with no SIM; "turn off hotspot automatically" disabled
 - [ ] Battery Unrestricted; `termux-wake-lock`
-- [ ] Hello-world HTTP + WebSocket server listening on `0.0.0.0`
+- [~] Hello-world HTTP + WebSocket server listening on `0.0.0.0` (written and tested in the cloud; not yet run on the Pixel)
 - [ ] 4+ phones in airplane mode (Wi-Fi on) exchange messages for 30+ minutes, with screens locking and unlocking
 - [ ] Check the hotspot address: is it the same after turning the hotspot off and on? After a reboot? Write it down.
 - [ ] Chrome on the Pixel opens a localhost page while Termux keeps running

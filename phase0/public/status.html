@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 0 status</title>
+<style>
+  :root { --bg: #f6f4ef; --fg: #1d1d1f; --muted: #6b6b70; --ok: #1f7a3a; --bad: #b3261e; --card: #fff; --line: #ddd8cc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #f2f2f2; --muted: #a0a0a6; --ok: #5fd07f; --bad: #ff7a6e; --card: #1f1f1f; --line: #333; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 16px 40px; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; overflow-x: auto; }
+  .url { font-size: 26px; font-weight: 700; word-break: break-all; white-space: pre-line; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 13px; }
+  #err { display: none; }
+</style>
+</head>
+<body>
+<h1>Phase 0 host status</h1>
+<div class="card bad" id="err">Can't reach the server. Is Termux still running?</div>
+<div class="card">
+  <div class="muted">Join URL(s) for phones on the hotspot</div>
+  <div id="urls" class="url">-</div>
+</div>
+<div class="card">
+  <div>Server up <b id="uptime">-</b> · <span id="node" class="muted"></span></div>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Phone</th><th>State</th><th>Connects</th><th>Drops</th><th>Msgs</th><th>Last seen</th></tr></thead>
+    <tbody id="devices"></tbody>
+  </table>
+</div>
+<div class="card">
+  <b>Address history</b>
+  <ul id="addrs" class="muted"></ul>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  function fmtDur(s) {
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+    return (h ? h + 'h ' : '') + m + 'm ' + sec + 's';
+  }
+  function cell(tr, text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td); }
+  async function refresh() {
+    try {
+      const r = await fetch('stats', { cache: 'no-store' });
+      const s = await r.json();
+      $('err').style.display = 'none';
+      $('urls').textContent = s.urls.length ? s.urls.join('\n') : 'No network address (hotspot off?)';
+      $('uptime').textContent = fmtDur(s.uptimeSec);
+      $('node').textContent = 'Node ' + s.node + ' on ' + s.platform;
+      const tb = $('devices'); tb.textContent = '';
+      for (const d of s.devices) {
+        const tr = document.createElement('tr');
+        cell(tr, d.name);
+        cell(tr, d.connected ? 'online' : 'offline', d.connected ? 'ok' : 'bad');
+        cell(tr, d.connects); cell(tr, d.disconnects); cell(tr, d.msgsIn);
+        cell(tr, Math.round((Date.now() - d.lastSeen) / 1000) + ' s ago');
+        tb.append(tr);
+      }
+      const ul = $('addrs'); ul.textContent = '';
+      for (const a of s.addressHistory) {
+        const li = document.createElement('li');
+        li.textContent = new Date(a.at).toLocaleTimeString() + ' (' + a.reason + '): ' + (a.addrs.map((x) => x.iface + ' ' + x.address).join(', ') || 'none');
+        ul.append(li);
+      }
+    } catch (e) {
+      $('err').style.display = 'block';
+    }
+  }
+  refresh();
+  setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

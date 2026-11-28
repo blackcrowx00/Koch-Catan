@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phase 0 test</title>
+<style>
+  :root { --bg: #f6f4ef; --fg: #1d1d1f; --muted: #6b6b70; --ok: #1f7a3a; --bad: #b3261e; --card: #fff; --line: #ddd8cc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #f2f2f2; --muted: #a0a0a6; --ok: #5fd07f; --bad: #ff7a6e; --card: #1f1f1f; --line: #333; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 16px 40px; background: var(--bg); color: var(--fg); font: 16px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  #banner { position: sticky; top: 0; z-index: 2; padding: 10px 12px; border-radius: 10px; font-weight: 600; text-align: center; margin-bottom: 12px; }
+  #banner.ok { background: var(--ok); color: #fff; }
+  #banner.bad { background: var(--bad); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .grid div span { display: block; font-size: 12px; color: var(--muted); }
+  .grid div b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  button, input { font: inherit; min-height: 44px; border-radius: 10px; }
+  button { padding: 0 16px; border: 0; background: #2f5fd0; color: #fff; font-weight: 600; }
+  button.secondary { background: var(--line); color: var(--fg); }
+  input { width: 100%; padding: 0 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input { flex: 1; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  #roster li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  #roster li:last-child { border-bottom: 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  #log { max-height: 260px; overflow-y: auto; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+  #log li { padding: 2px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  #setup { display: none; }
+</style>
+</head>
+<body>
+<div id="banner" class="bad">Connecting...</div>
+<h1>Phase 0 network test</h1>
+
+<div class="card" id="setup">
+  <p>Pick a name for this phone.</p>
+  <div class="row"><input id="nameInput" maxlength="24" placeholder="e.g. Mom"><button id="saveName">Join</button></div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div><span>Name</span><b id="sName">-</b></div>
+    <div><span>Page open</span><b id="sUptime">0:00</b></div>
+    <div><span>Reconnects</span><b id="sReconnects">0</b></div>
+    <div><span>Longest offline</span><b id="sLongest">0 s</b></div>
+    <div><span>Ticks sent</span><b id="sSent">0</b></div>
+    <div><span>Messages received</span><b id="sRecv">0</b></div>
+    <div><span>Last round trip</span><b id="sRtt">-</b></div>
+    <div><span>Time hidden / locked</span><b id="sHidden">0 s</b></div>
+  </div>
+  <p class="muted">This phone sends a tick every 5 seconds. Lock and unlock the screen, switch apps, and come back: it should reconnect on its own.</p>
+</div>
+
+<div class="card">
+  <b>Phones</b>
+  <ul id="roster"></ul>
+</div>
+
+<div class="card">
+  <div class="row"><input id="chatInput" maxlength="200" placeholder="Say something"><button id="sendChat">Send</button></div>
+  <div class="row" style="margin-top:8px">
+    <button class="secondary" id="toggleTicks">Pause ticks</button>
+    <button class="secondary" id="rename">Rename</button>
+  </div>
+</div>
+
+<div class="card">
+  <b>Log</b>
+  <ul id="log"></ul>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // --- storage (wrapped: private mode can throw) ---
+  function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function save(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+
+  // crypto.randomUUID needs HTTPS; getRandomValues works over plain HTTP.
+  function randomId() {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  let deviceId = load('p0.deviceId');
+  if (!deviceId) { deviceId = randomId(); save('p0.deviceId', deviceId); }
+  let name = load('p0.name') || '';
+
+  const pageStart = Date.now();
+  const st = { reconnects: 0, sent: 0, recv: 0, rtt: null, longestOffline: 0, hiddenMs: 0, connects: 0 };
+  const lastHeard = {};     // name -> ms
+  let roster = [];
+  let ws = null;
+  let pingTimer = null, pongTimer = null, tickTimer = null, retryTimer = null;
+  let backoff = 500;
+  let offlineSince = Date.now();
+  let hiddenSince = null;
+  let ticksOn = true;
+  let tickN = 0;
+
+  function log(text) {
+    const li = document.createElement('li');
+    const t = new Date();
+    li.textContent = t.toTimeString().slice(0, 8) + ' ' + text;
+    $('log').prepend(li);
+    while ($('log').children.length > 80) $('log').lastChild.remove();
+  }
+
+  function fmtDur(ms) {
+    const s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+    return h ? h + ':' + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : m + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function setBanner(ok, text) {
+    $('banner').className = ok ? 'ok' : 'bad';
+    $('banner').textContent = text;
+  }
+
+  function wsUrl() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return proto + '//' + location.host + '/ws';
+  }
+
+  function send(msg) {
+    if (ws && ws.readyState === 1) { ws.send(JSON.stringify(msg)); return true; }
+    return false;
+  }
+
+  function clearTimers() {
+    clearInterval(pingTimer); clearTimeout(pongTimer); clearInterval(tickTimer);
+    pingTimer = pongTimer = tickTimer = null;
+  }
+
+  function connect() {
+    clearTimeout(retryTimer); retryTimer = null;
+    if (!name) return;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+    setBanner(false, 'Reconnecting...');
+    let sock;
+    try { sock = new WebSocket(wsUrl()); } catch (e) { scheduleRetry(); return; }
+    ws = sock;
+
+    sock.onopen = () => {
+      if (ws !== sock) return;
+      backoff = 500;
+      st.connects += 1;
+      if (st.connects > 1) st.reconnects += 1;
+      const offFor = Date.now() - offlineSince;
+      if (st.connects > 1) st.longestOffline = Math.max(st.longestOffline, offFor);
+      send({ type: 'hello', deviceId, name });
+      setBanner(true, 'Connected');
+      log(st.connects > 1 ? 'Reconnected after ' + Math.round(offFor / 100) / 10 + ' s' : 'Connected');
+      pingTimer = setInterval(sendPing, 10000);
+      tickTimer = setInterval(sendTick, 5000);
+      sendPing();
+      sendReport();
+    };
+
+    sock.onmessage = (ev) => {
+      if (ws !== sock) return;
+      let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      st.recv += 1;
+      if (msg.type === 'pong') {
+        clearTimeout(pongTimer); pongTimer = null;
+        if (msg.t) st.rtt = Date.now() - msg.t;
+      } else if (msg.type === 'roster') {
+        roster = msg.devices;
+        renderRoster();
+      } else if (msg.type === 'tick') {
+        lastHeard[msg.from] = Date.now();
+      } else if (msg.type === 'chat') {
+        lastHeard[msg.from] = Date.now();
+        log(msg.from + ': ' + msg.text);
+      } else if (msg.type === 'welcome') {
+        log('Server says hi (connect #' + msg.connects + ' for this phone)');
+      }
+    };
+
+    sock.onclose = (ev) => {
+      if (ws !== sock) return;
+      ws = null;
+      clearTimers();
+      offlineSince = Date.now();
+      setBanner(false, 'Reconnecting...');
+      log('Disconnected (code ' + ev.code + ')');
+      if (ev.code === 4000) return; // replaced by a newer tab on this phone
+      scheduleRetry();
+    };
+    sock.onerror = () => {};
+  }
+
+  function scheduleRetry() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(connect, backoff);
+    backoff = Math.min(backoff * 2, 2000);
+  }
+
+  function sendPing() {
+    if (!send({ type: 'ping', t: Date.now() })) return;
+    clearTimeout(pongTimer);
+    pongTimer = setTimeout(() => {
+      log('No pong in 5 s, reconnecting');
+      if (ws) { const s = ws; ws = null; clearTimers(); offlineSince = Date.now(); try { s.close(); } catch (e) {} }
+      scheduleRetry();
+    }, 5000);
+  }
+
+  function sendTick() {
+    if (!ticksOn) return;
+    if (send({ type: 'tick', n: ++tickN })) st.sent += 1;
+  }
+
+  function sendReport() {
+    send({ type: 'report', data: {
+      pageOpenSec: Math.round((Date.now() - pageStart) / 1000), reconnects: st.reconnects,
+      longestOfflineSec: Math.round(st.longestOffline / 1000), hiddenSec: Math.round(st.hiddenMs / 1000),
+      sent: st.sent, recv: st.recv, rttMs: st.rtt, ua: navigator.userAgent
+    } });
+  }
+  setInterval(sendReport, 60000);
+
+  function renderRoster() {
+    const ul = $('roster');
+    ul.textContent = '';
+    for (const d of roster) {
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = d.connected ? 'var(--ok)' : 'var(--bad)';
+      left.append(dot, document.createTextNode(d.name + (d.name === name ? ' (you)' : '')));
+      const right = document.createElement('span');
+      right.className = 'muted';
+      const heard = lastHeard[d.name];
+      right.textContent = !d.connected ? 'offline' : heard ? Math.round((Date.now() - heard) / 1000) + ' s ago' : '-';
+      li.append(left, right);
+      ul.append(li);
+    }
+  }
+
+  function render() {
+    $('sName').textContent = name || '-';
+    $('sUptime').textContent = fmtDur(Date.now() - pageStart);
+    $('sReconnects').textContent = st.reconnects;
+    $('sLongest').textContent = Math.round(st.longestOffline / 1000) + ' s';
+    $('sSent').textContent = st.sent;
+    $('sRecv').textContent = st.recv;
+    $('sRtt').textContent = st.rtt == null ? '-' : st.rtt + ' ms';
+    const hidden = st.hiddenMs + (hiddenSince ? Date.now() - hiddenSince : 0);
+    $('sHidden').textContent = Math.round(hidden / 1000) + ' s';
+    if (name && (!ws || ws.readyState !== 1)) {
+      $('banner').textContent = 'Reconnecting... (' + Math.round((Date.now() - offlineSince) / 1000) + ' s)';
+    }
+    renderRoster();
+  }
+  setInterval(render, 1000);
+
+  // iOS suspends the page on lock / app switch: reconnect as soon as it's back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      hiddenSince = Date.now();
+    } else {
+      if (hiddenSince) { st.hiddenMs += Date.now() - hiddenSince; log('Visible again after ' + Math.round((Date.now() - hiddenSince) / 1000) + ' s hidden'); hiddenSince = null; }
+      backoff = 500;
+      if (ws && ws.readyState === 1) sendPing(); else connect();
+    }
+  });
+  window.addEventListener('pageshow', () => { backoff = 500; if (!ws || ws.readyState !== 1) connect(); });
+
+  // --- controls ---
+  function showSetup(show) { $('setup').style.display = show ? 'block' : 'none'; if (show) $('nameInput').focus(); }
+  $('saveName').addEventListener('click', () => {
+    const v = $('nameInput').value.trim().slice(0, 24);
+    if (!v) return;
+    name = v; save('p0.name', v); showSetup(false);
+    if (ws) { const s = ws; ws = null; clearTimers(); try { s.close(); } catch (e) {} }
+    connect();
+  });
+  $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('saveName').click(); });
+  $('rename').addEventListener('click', () => { $('nameInput').value = name; showSetup(true); });
+  $('sendChat').addEventListener('click', () => {
+    const v = $('chatInput').value.trim();
+    if (v && send({ type: 'chat', text: v })) $('chatInput').value = '';
+  });
+  $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sendChat').click(); });
+  $('toggleTicks').addEventListener('click', () => {
+    ticksOn = !ticksOn;
+    $('toggleTicks').textContent = ticksOn ? 'Pause ticks' : 'Resume ticks';
+  });
+
+  if (name) connect(); else { setBanner(false, 'Pick a name to join'); showSetup(true); }
+  render();
+})();
+</script>
+</body>
+</html>
