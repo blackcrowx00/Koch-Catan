@@ -88,6 +88,8 @@ export function gameView(state, viewerId, connected = new Set()) {
     // Pot rule: everyone sees how many cards are in the pot, never which.
     pot: (state.rules.modules || []).includes('pot') ? handSize(state.pot) : null,
     winner: state.winner,
+    // Recap stats: all public (roll totals, production, and counts only).
+    stats: state.stats || null,
     log: state.log.slice(-60).map((e) => filterEvent(e, viewerId)),
     prompt: viewerId ? promptFor(state, viewerId) : null,
   };

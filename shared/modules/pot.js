@@ -5,7 +5,7 @@
 //  - Snake eyes on a regular turn roll: that player takes the whole pot.
 // state.pot holds the cards (views show a count only); state.turn.potRoll holds the
 // stolen card while the pot roll is pending (never sent to clients).
-import { passTurn } from '../engine.js';
+import { passTurn, bump } from '../engine.js';
 import { emptyHand, handSize, addCards } from '../cards.js';
 import { rollDie } from '../rng.js';
 
@@ -32,6 +32,7 @@ export default {
     const playerId = state.turn.activePlayerId;
     addCards(state.players.find((p) => p.id === playerId).resources, pot);
     state.pot = emptyHand();
+    bump(state, 'potWon', playerId, count);
     emit({ type: 'potPaid', playerId, count, private: { to: [playerId], cards: pot } });
     return state;
   },
@@ -48,6 +49,7 @@ export default {
       if (!kept) {
         state.players.find((p) => p.id === thief).resources[card] -= 1;
         state.pot[card] += 1;
+        bump(state, 'toPot', thief);
       }
       delete state.turn.potRoll;
       const push = (e) => ctx.events.push(e);

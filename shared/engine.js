@@ -65,10 +65,32 @@ export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
     turn: null,
     awards: { longestRoad: null },
     pot: emptyHand(), // used by the pot rule; views show a count only
+    stats: newStats(),
     winner: null,
     log: [],
     rules: config,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Stats for the end-of-game recap. Public information only: roll totals, cards from
+// production (public anyway), and counts of steals, discards, and trades (never types).
+
+export function newStats() {
+  const rolls = {};
+  for (let n = 2; n <= 12; n++) rolls[n] = 0;
+  return { rolls, produced: {}, discarded: {}, robberMoves: {}, stole: {}, robbed: {}, trades: {}, bankTrades: {}, potWon: {}, toPot: {} };
+}
+
+/** The game's stats object (created on first use, so older saves still work). */
+export function stats(state) {
+  if (!state.stats) state.stats = newStats();
+  return state.stats;
+}
+
+export function bump(state, key, playerId, n = 1) {
+  const table = (stats(state)[key] ||= {});
+  table[playerId] = (table[playerId] || 0) + n;
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +421,7 @@ const handlers = {
     const dice = rollTwo(state);
     state.turn.dice = dice;
     const sum = dice[0] + dice[1];
+    stats(state).rolls[sum] += 1;
     emit(ctx, { type: 'rolled', playerId: a.playerId, dice, sum });
 
     if (sum === 7) {
@@ -424,7 +447,10 @@ const handlers = {
           (gains[b.owner] ??= emptyHand())[res] += n;
         }
       }
-      for (const [pid, cards] of Object.entries(gains)) addCards(getPlayer(state, pid).resources, cards);
+      for (const [pid, cards] of Object.entries(gains)) {
+        addCards(getPlayer(state, pid).resources, cards);
+        addCards((stats(state).produced[pid] ||= emptyHand()), cards);
+      }
       emit(ctx, { type: 'produced', sum, gains });
       state.turn.step = 'main';
     }
@@ -443,6 +469,7 @@ const handlers = {
     const player = getPlayer(state, a.playerId);
     if (!hasCards(player.resources, cards)) return err('MISSING_CARDS', "You don't have those cards.");
     removeCards(player.resources, cards);
+    bump(state, 'discarded', a.playerId, need);
     delete state.turn.pendingDiscards[a.playerId];
     emit(ctx, { type: 'discarded', playerId: a.playerId, count: need, private: { to: [a.playerId], cards } });
     if (!Object.keys(state.turn.pendingDiscards).length) state.turn.step = 'robber';
@@ -461,6 +488,7 @@ const handlers = {
 
     const from = state.board.robberHex;
     state.board.robberHex = a.hex;
+    bump(state, 'robberMoves', a.playerId);
     emit(ctx, { type: 'robberMoved', playerId: a.playerId, from, to: a.hex });
 
     let stolenCard = null;
@@ -470,6 +498,8 @@ const handlers = {
       stolenCard = cards[randInt(state.rng, cards.length)];
       victim.resources[stolenCard] -= 1;
       getPlayer(state, a.playerId).resources[stolenCard] += 1;
+      bump(state, 'stole', a.playerId);
+      bump(state, 'robbed', victimId);
       emit(ctx, { type: 'stole', thief: a.playerId, victim: victimId, private: { to: [a.playerId, victimId], card: stolenCard } });
     }
     state.turn.step = 'main';
@@ -504,6 +534,7 @@ const handlers = {
     if (player.resources[a.give] < ratio * count) return err('CANT_AFFORD', `You need ${ratio * count} ${a.give}.`);
     player.resources[a.give] -= ratio * count;
     player.resources[a.get] += count;
+    bump(state, 'bankTrades', a.playerId);
     emit(ctx, { type: 'bankTraded', playerId: a.playerId, give: a.give, giveCount: ratio * count, get: a.get, getCount: count, ratio });
   },
 
@@ -542,6 +573,8 @@ const handlers = {
       removeCards(taker.resources, offer.get);
       addCards(giver.resources, offer.get);
       state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
+      bump(state, 'trades', offer.from);
+      bump(state, 'trades', a.playerId);
       emit(ctx, { type: 'traded', offerId: offer.id, from: offer.from, with: a.playerId, give: offer.give, get: offer.get });
       return;
     }
