@@ -111,3 +111,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 ## 2026-11-29: Stable build
 - 2026-11-29: **Tag `stable-2026-11-29` marks a known-good build** (Phases 1-5 and 7 done, version 2026-11-29.6, 269 tests, simulator clean). Enhancements happen on the branch `claude/enhancements`; `claude/peaceful-faraday-v0q1pg` stays at the stable build until something is ready to bring over. Reason: play with enhancements while waiting for the Pixel 2 without risking the working game.
+- 2026-11-30: **Dice roll animation:** every roll (turn, pot, turn order) tumbles for 0.7 s on all screens with a rattle (same 🔔 switch as the chime); the rolled-hex glow and roll pop-ups wait until the dice land. Skipped with the phone's Reduce Motion setting. Client only; the random tumbling faces are display-only (the result always comes from the server).
