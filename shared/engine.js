@@ -45,7 +45,7 @@ export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
   if (!def) throw new Error(`Unknown board: ${board}`);
   if (def.boats) config = { ...config, boats: true }; // island maps turn boats on
   // A random board is drawn from the game's own seed, so the game replays exactly.
-  if (def.random) def = generateRandomBoard(rng);
+  if (def.random) def = (def.generate || generateRandomBoard)(rng);
   return {
     schemaVersion: SCHEMA_VERSION,
     version: 0,
