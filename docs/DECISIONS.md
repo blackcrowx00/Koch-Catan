@@ -110,4 +110,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-29: **Client reads building costs from the game's rules config** instead of its own copy (hard rule 5).
 
 ## 2026-11-29: Stable build
-- 2026-11-29: **Tag `stable-2026-11-29` marks a known-good build** (Phases 1-5 and 7 done, version 2026-11-29.6, 269 tests, simulator clean). Enhancements happen on the branch `claude/enhancements`; `claude/peaceful-faraday-v0q1pg` stays at the stable build until something is ready to bring over. Reason: play with enhancements while waiting for the Pixel 2 without risking the working game.
+- 2026-11-29: **Branch `claude/stable-2026-11-29` marks a known-good build** (a frozen branch: this environment can't push git tags) (Phases 1-5 and 7 done, version 2026-11-29.6, 269 tests, simulator clean). Enhancements happen on the branch `claude/enhancements`; `claude/peaceful-faraday-v0q1pg` stays at the stable build until something is ready to bring over. Reason: play with enhancements while waiting for the Pixel 2 without risking the working game.

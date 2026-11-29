@@ -4,7 +4,7 @@ Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core 
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 **Current focus:** Phase 6 online playtest when everyone is apart (steps in `docs/ONLINE_PLAYTEST.md`); Phase 0 (Pixel 2 hotspot test) as soon as the Pixel is available, go/no-go by Thu 12-3. Phases 1-5 and 7 done.
-**Stable build:** tag `stable-2026-11-29` (download it from GitHub: branch menu → Tags). Enhancement work goes on the branch `claude/enhancements`.
+**Stable build:** branch `claude/stable-2026-11-29` (frozen; never pushed to). Download it from GitHub: branch menu → `claude/stable-2026-11-29` → Code → Download ZIP. Enhancement work goes on the branch `claude/enhancements`.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
