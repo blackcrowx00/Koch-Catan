@@ -2,7 +2,7 @@
 import { ICON } from './board.js';
 
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
-const PIECE = { road: 'a road', settlement: 'a settlement', city: 'a city' };
+const PIECE = { road: 'a road', settlement: 'a settlement', city: 'a city', wall: 'a city wall' };
 
 export function cardsText(cards) {
   if (!cards) return '';
@@ -51,6 +51,8 @@ export function describe(e, nameOf, youId) {
     case 'tradeDeclined': return `${n(e.playerId)} declined an offer`;
     case 'tradeCancelled': return 'An offer was cancelled';
     case 'turnEnded': return null;
+    case 'potRolled': return `${n(e.playerId)} rolled ${e.sum} for the pot: ${e.kept ? 'kept' : 'into the pot'}${e.private ? ` ${ICON[e.private.card]}` : ''} (pot ${e.pot})`;
+    case 'potPaid': return `🎉 ${n(e.playerId)} rolled snake eyes and took the pot${e.private ? `: ${cardsText(e.private.cards)}` : ` (${e.count})`}`;
     case 'gameOver': return `🏆 ${n(e.winner)} ${e.winner === youId ? 'win' : 'wins'} with ${e.vp} VP!`;
     case 'adminResolved': return `Host answered for ${n(e.playerId)}`;
     case 'turnSkipped': return e.playerId ? `Host skipped ${e.playerId === youId ? 'your' : `${nameOf(e.playerId)}'s`} turn` : 'Host skipped the order roll';

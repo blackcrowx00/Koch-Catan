@@ -99,3 +99,12 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-29: **Rolled hexes flash orange; robber choices flash a darker yellow, faster.** Asked for in the second playtest.
 - 2026-11-29: **Version stamp** (`shared/version.js`): the server prints it at startup and in `/health`; pages show it at the bottom of the lobby and the game log, and show an "out of date, Reload" banner if they don't match the server. Bump it with every update players should reload for. Reason: a computer kept running an old copy of the page, and there was no way to see which version each device had.
 - 2026-11-29: **Online playtest uses a Cloudflare quick tunnel** from the Mac (no account; the link changes each run). `PUBLIC_URL` puts the tunnel link first on the admin page. Use a 6-digit admin PIN because the admin page is reachable through the link. Steps: `docs/ONLINE_PLAYTEST.md`.
+
+## 2026-11-29: Phase 7 (family rules), done before the online playtest
+- 2026-11-29: **Phase 7 done before Phase 6** because the family is together for two days and the online playtest needs everyone apart.
+- 2026-11-29: **Family rules are separate modules, `pot` and `walls`,** each a switch on the admin page (off by default; turn them on before Start). The empty `family` placeholder module is gone. Reason: the family may want one without the other.
+- 2026-11-29: **Hook calls pass an `emit(event)` helper** as an extra last argument to `afterRoll` and `afterSteal`, so modules can announce events (pot paid, turn ended). The hook list is unchanged.
+- 2026-11-29: **Pot state:** `state.pot` starts empty in every game; views show only its count. The stolen card waiting for the pot roll sits in `state.turn.potRoll`, which views never send. Pot roll and snake-eyes payout card types go only to the players involved.
+- 2026-11-29: **Walls** live in `state.board.walls` and are built with a `buildWall` action; wall spots also appear in `legalBuilds` (piece `wall`) so the UI can highlight them.
+- 2026-11-29: **Random board:** the base board's 19 positions and port sides, with terrain, number tokens (including 2/12), and port types shuffled from the game seed. If the number rules can't be met after 2,000 tries, "no adjacent equal numbers" is relaxed first, then "no adjacent 6/8", and the board records it in `relaxed` (never hangs). In 300 tested seeds no relaxing was needed.
+- 2026-11-29: **Client reads building costs from the game's rules config** instead of its own copy (hard rule 5).

@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 6 (online playtest). Phases 1-5 done; playtest feedback from 2026-11-29 applied (see DECISIONS). The pot rule stays in Phase 7.
+**Current focus:** Phase 6 online playtest when everyone is apart (steps in `docs/ONLINE_PLAYTEST.md`); Phase 0 (Pixel 2 hotspot test) as soon as the Pixel is available, go/no-go by Thu 12-3. Phases 1-5 and 7 done.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -105,14 +105,16 @@ Done when: one full game is played online.
 Open bugs (pinned 2026-11-29):
 - A Mac browser showed other players' pieces grey and no color picker, i.e. it was running an older copy of the page. Fixes so far: no-store caching, color fallback, version stamp. Still to check: which browser, its version line, whether a Private window fixes it, and whether an old server was still running.
 
-## Phase 7: Family rules (plug-in modules)
+## Phase 7: Family rules (plug-in modules)  [x] done 2026-11-29
 (Done early at the playtest's request: 2 and 12 share one hex, on the fixed board.)
 
-- [ ] Pot rule: pot roll (even keep, odd pot), turn ends after it, count shown to everyone, snake-eyes payout
-- [ ] City walls: under own cities, one per city, +2 hand limit each
-- [ ] Random board with number rules and a fallback
+- [x] Pot rule: pot roll (even keep, odd pot), turn ends after it, count shown to everyone, snake-eyes payout
+- [x] City walls: under own cities, one per city, +2 hand limit each
+- [x] Random board with number rules and a fallback
 
 Done when: module tests pass and the simulator passes with all family rules on.
+
+Result: pot, walls, and random-board tests green (269 total). Simulator with pot + walls: 1,000 games each for 3 and 4 players on the fixed board and on random boards, 0 stuck. Family rules are switched on per game on the admin page (off by default). Not yet played by people.
 
 ## Phase 8: Offline hardening
 - [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host

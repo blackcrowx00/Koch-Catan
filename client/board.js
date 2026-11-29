@@ -188,6 +188,15 @@ export function renderBoard(game, hl = {}) {
     out.push(`<line class="road" stroke="${colorOf[owner]}" x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}"/>`);
   }
 
+  // City walls: a stone base under the city, edged in the owner's color.
+  for (const [vid, owner] of Object.entries(board.walls || {})) {
+    const [x, y] = vertexPos(vid);
+    // Base wall plus a tower on each side of the city, so it shows around the city.
+    const tower = (tx) => `<path class="wall" d="M${f(tx)},${f(y + 3.2)} v-5 h.55 v.6 h.55 v-.6 h.55 v.6 h.55 v-.6 h.55 v5 z" stroke="${colorOf[owner]}"/>`;
+    out.push(`<rect class="wall" x="${f(x - 4.6)}" y="${f(y + 0.5)}" width="9.2" height="2.7" rx=".4" stroke="${colorOf[owner]}"/>`);
+    out.push(tower(x - 5.2), tower(x + 2.45));
+  }
+
   // Buildings
   for (const [vid, bld] of Object.entries(board.buildings)) {
     const [x, y] = vertexPos(vid);

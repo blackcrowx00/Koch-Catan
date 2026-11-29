@@ -9,11 +9,10 @@ import { renderOffers, openTradeSheet } from './trade.js';
 
 const $ = (id) => document.getElementById(id);
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
-const COST = {
-  road: { brick: 1, wood: 1 },
-  settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
-  city: { ore: 3, wheat: 2 },
-};
+const PIECE_LABEL = { road: 'Road', settlement: 'Settlement', city: 'City', wall: 'Wall' };
+// Costs and limits come from the game's rules config (CLAUDE.md hard rule 5).
+const costOf = (piece) => (game() && game().rules.costs[piece]) || {};
+const hasModule = (g, name) => (g.rules.modules || []).includes(name);
 
 let view = null;     // latest state from the server (replaced wholesale)
 let kicked = false;
@@ -168,6 +167,13 @@ const net = createConnection({
         }
         toast(text, 4000);
         flashHex(e.to);
+      } else if (e.type === 'potRolled') {
+        const who = e.playerId === you ? 'You' : nameOf(e.playerId);
+        const card = e.private ? ` ${ICON[e.private.card]}` : ' the card';
+        toast(e.kept ? `🎲 ${who} rolled ${e.sum} (even): kept${card}` : `🎲 ${who} rolled ${e.sum} (odd):${card} went into the pot (${e.pot})`, 4000);
+      } else if (e.type === 'potPaid') {
+        const who = e.playerId === you ? 'You' : nameOf(e.playerId);
+        toast(`🎉 Snake eyes! ${who} took the pot: ${e.private ? cardsText(e.private.cards) : `${e.count} cards`}`, 4500);
       } else if (e.type === 'traded' && (e.with === you || e.from === you)) {
         toast('🤝 Trade done');
       } else if (e.type === 'tradeDeclined' && e.from === you) {
@@ -338,7 +344,7 @@ function highlights(g) {
   else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);
   else if (p.kind === 'main' && ui.piece) {
     const spots = p.builds.filter((b) => b.piece === ui.piece).map((b) => b.at);
-    if (ui.piece === 'road') hl.edges = spots; else hl.vertices = spots;
+    if (ui.piece === 'road') hl.edges = spots; else hl.vertices = spots; // settlement, city, wall
   }
   return hl;
 }
@@ -394,6 +400,13 @@ function renderStrip(g) {
         g.awards.longestRoad === id ? ' · 🛣️' : '',
         !p.connected && !p.kicked ? ' · offline' : '')));
   }
+  // Pot rule: everyone sees how many cards are in the pot (never which).
+  if (g.pot != null) {
+    strip.append(el('div', { class: 'chip pot-chip', 'aria-label': `Pot: ${g.pot} cards` },
+      el('span', { class: 'pot-icon' }, '🍯'),
+      el('span', { class: 'chip-name' }, 'Pot'),
+      el('span', { class: 'chip-stats' }, `${g.pot} 🂠`)));
+  }
 }
 
 function statusText(g) {
@@ -406,6 +419,7 @@ function statusText(g) {
     case 'roll': return 'Your turn: roll the dice.';
     case 'discard': return `Too many cards: discard ${p.count}.`;
     case 'robber': return 'Move the robber: tap a glowing hex.';
+    case 'potRoll': return 'Pot roll: even keeps the card, odd puts it in the pot. Then your turn ends.';
     case 'main': return ui.piece ? `Tap a glowing spot for your ${ui.piece}.` : 'Trade, build, or end your turn.';
     case 'kicked': return 'You were removed from this game.';
     case 'ended': return `${nameOf(g.winner)} won the game.`;
@@ -418,6 +432,7 @@ function statusText(g) {
   }
   if (g.turn.step === 'roll') return `Waiting for ${nameOf(active)} to roll.`;
   if (g.turn.step === 'robber') return `${nameOf(active)} is moving the robber.`;
+  if (g.turn.step === 'potRoll') return `${nameOf(active)} is making the pot roll.`;
   return `${nameOf(active)}'s turn.`;
 }
 
@@ -433,7 +448,13 @@ function tradeCtx() {
 
 function canAfford(piece) {
   const hand = me()?.resources || {};
-  return Object.entries(COST[piece]).every(([r, n]) => (hand[r] || 0) >= n);
+  return Object.entries(costOf(piece)).every(([r, n]) => (hand[r] || 0) >= n);
+}
+
+function piecesLeftOf(g, piece) {
+  if (piece !== 'wall') return me().piecesLeft[piece];
+  const built = Object.values(g.board.walls || {}).filter((o) => o === youId()).length;
+  return (g.rules.pieces.wall || 0) - built;
 }
 
 function renderControls(g) {
@@ -456,6 +477,11 @@ function renderControls(g) {
       type: 'button', class: 'big', disabled: !ui.selected,
       onclick: () => send('placeSetup', isRoad ? { edge: ui.selected } : { vertex: ui.selected }),
     }, ui.selected ? `Place ${isRoad ? 'road' : 'settlement'} here` : `Tap a spot for your ${isRoad ? 'road' : 'settlement'}`));
+    return;
+  }
+  if (p.kind === 'potRoll') {
+    box.append(el('button', { type: 'button', class: 'big', onclick: () => send('potRoll') }, '🎲 Pot roll'));
+    box.append(el('p', { class: 'muted center' }, 'Even: you keep the card. Odd: it goes into the pot.'));
     return;
   }
   if (p.kind === 'roll') {
@@ -486,20 +512,25 @@ function renderControls(g) {
       row.append(el('button', { type: 'button', class: 'secondary', onclick: () => { ui.piece = null; ui.selected = null; renderGame(); } }, 'Cancel'));
       row.append(el('button', {
         type: 'button', class: 'grow', disabled: !ui.selected,
-        onclick: () => { send('build', { piece: ui.piece, at: ui.selected }); ui.piece = null; ui.selected = null; },
-      }, ui.selected ? `Build ${ui.piece} here` : `Tap a spot for your ${ui.piece}`));
+        onclick: () => {
+          if (ui.piece === 'wall') send('buildWall', { vertex: ui.selected });
+          else send('build', { piece: ui.piece, at: ui.selected });
+          ui.piece = null; ui.selected = null;
+        },
+      }, ui.selected ? `Build ${ui.piece} here` : ui.piece === 'wall' ? 'Tap one of your cities' : `Tap a spot for your ${ui.piece}`));
       box.append(row);
       return;
     }
     const buildRow = el('div', { class: 'row build-row' });
-    for (const piece of ['road', 'settlement', 'city']) {
+    const pieces = ['road', 'settlement', 'city'].concat(hasModule(g, 'walls') ? ['wall'] : []);
+    for (const piece of pieces) {
       const spots = p.builds.filter((b) => b.piece === piece).length;
-      const left = me().piecesLeft[piece];
+      const left = piecesLeftOf(g, piece);
       buildRow.append(el('button', {
         type: 'button', class: 'build', disabled: !spots,
         title: !canAfford(piece) ? 'Not enough cards' : !left ? 'None left' : !spots ? 'No legal spot' : '',
         onclick: () => { ui.piece = piece; ui.selected = null; renderGame(); },
-      }, el('span', {}, piece[0].toUpperCase() + piece.slice(1)), el('small', {}, cardsText(COST[piece]))));
+      }, el('span', {}, PIECE_LABEL[piece]), el('small', {}, cardsText(costOf(piece)))));
     }
     box.append(buildRow);
     box.append(el('div', { class: 'row' },
@@ -518,7 +549,7 @@ function renderHand(g) {
       el('span', { class: 'card-icon' }, ICON[r]), el('b', {}, mine.resources[r])));
   }
   box.append(el('div', { class: 'card pieces' },
-    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}`)));
+    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}${hasModule(g, 'walls') ? ` 🧱${piecesLeftOf(g, 'wall')}` : ''}`)));
 }
 
 function renderLog(g) {

@@ -52,6 +52,11 @@ $('pinBtn').addEventListener('click', unlock);
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
 
 const send = (type, fields) => net.send(type, fields);
+const MODULE_LABEL = {
+  pot: 'Pot rule (pot roll after a steal; a 7 ends the turn; snake eyes takes the pot)',
+  walls: 'City walls (2 brick, +2 hand limit each, max 3)',
+};
+const BOARD_LABEL = { base: 'fixed base board', random: 'random (new every game)' };
 const confirmThen = (text, fn) => () => { if (window.confirm(text)) fn(); };
 
 function nameOf(id) {
@@ -108,11 +113,11 @@ function renderSetup() {
   $('modules').replaceChildren(...view.admin.options.modules.map((m) => {
     const on = s.modules.includes(m);
     return el('button', { type: 'button', class: on ? '' : 'secondary', onclick: () => send('setRules', { modules: on ? s.modules.filter((x) => x !== m) : [...s.modules, m] }) },
-      `${on ? '✓ ' : ''}${m === 'family' ? 'Family rules' : m}${m === 'family' ? ' (pot and walls come later)' : ''}`);
+      `${on ? '✓ ' : ''}${MODULE_LABEL[m] || m}`);
   }));
   $('boards').replaceChildren(...view.admin.options.boards.map((b) => el('button', {
     type: 'button', class: s.board === b ? '' : 'secondary', onclick: () => send('setRules', { board: b }),
-  }, `${s.board === b ? '✓ ' : ''}Board: ${b === 'base' ? 'fixed base board' : b}`)));
+  }, `${s.board === b ? '✓ ' : ''}Board: ${BOARD_LABEL[b] || b}`)));
 
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;
@@ -133,6 +138,7 @@ function pendingFor(g, id) {
   if (g.phase !== 'main') return null;
   if (g.turn.step === 'discard') return g.turn.pendingDiscards[id] ? `discard ${g.turn.pendingDiscards[id]}` : null;
   if (g.turn.step === 'robber' && g.turn.activePlayerId === id) return 'move the robber';
+  if (g.turn.step === 'potRoll' && g.turn.activePlayerId === id) return 'pot roll';
   return null;
 }
 
