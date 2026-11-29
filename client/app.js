@@ -1,6 +1,9 @@
 // Player client: lobby, reclaim, and the game screen. Plain ES module, no build step.
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
+import { applyTheme } from './theme.js';
+
+applyTheme();
 import { hexNumbers } from './shared/board.js';
 import { VERSION } from './shared/version.js';
 import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels, playerColor } from './board.js';

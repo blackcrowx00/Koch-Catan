@@ -81,6 +81,30 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Pixel textures for the Retro theme (themes.css picks them with fill: url(#px-...)).
+// Each is a tiny tile: a base colour with a few darker and lighter "pixels".
+const PIXEL_TILES = {
+  wood: ['#2f6a35', '#24552a', '#3f8546'],
+  brick: ['#b4552f', '#8e3f22', '#d0704a'],
+  sheep: ['#8fc45c', '#76a947', '#b0dc80'],
+  wheat: ['#e3b93c', '#c99a26', '#f4d76c'],
+  ore: ['#868a99', '#6b6f7d', '#a7abb9'],
+  desert: ['#d6bf86', '#bea56b', '#e9d6a4'],
+  sea: ['#2f63a8', '#28568f', '#4a82c6'],
+};
+function pixelPatterns() {
+  const p = 0.8; // one "pixel" in board units
+  const tiles = Object.entries(PIXEL_TILES).map(([name, [base, dark, light]]) =>
+    `<pattern id="px-${name}" width="${p * 6}" height="${p * 6}" patternUnits="userSpaceOnUse">`
+    + `<rect width="${p * 6}" height="${p * 6}" fill="${base}"/>`
+    + `<rect x="${p}" y="${p}" width="${p}" height="${p}" fill="${dark}"/>`
+    + `<rect x="${p * 4}" y="${p * 2}" width="${p}" height="${p}" fill="${light}"/>`
+    + `<rect x="${p * 2}" y="${p * 4}" width="${p * 2}" height="${p}" fill="${dark}"/>`
+    + `<rect x="${p * 5}" y="${p * 5}" width="${p}" height="${p}" fill="${light}"/>`
+    + '</pattern>').join('');
+  return `<defs>${tiles}</defs>`;
+}
+
 /** Bounds of the whole board in SVG units, with room for ports. */
 export function boardBounds(board) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -126,6 +150,7 @@ export function renderBoard(game, hl = {}) {
 
   // Sea backdrop
   const b = boardBounds(board);
+  out.push(pixelPatterns());
   out.push(`<rect x="${f(b.x)}" y="${f(b.y)}" width="${f(b.w)}" height="${f(b.h)}" rx="6" class="sea"/>`);
 
   // Hexes
@@ -133,7 +158,7 @@ export function renderBoard(game, hl = {}) {
   const rolled = new Set(hl.rolled || []);
   for (const h of board.hexes) {
     const t = TERRAIN[h.terrain] || TERRAIN.desert;
-    out.push(`<polygon class="hex" points="${hexPoints(h.q, h.r, 0.97)}" fill="${t.fill}"/>`);
+    out.push(`<polygon class="hex t-${h.terrain}" points="${hexPoints(h.q, h.r, 0.97)}" fill="${t.fill}"/>`);
     if (rolled.has(h.id)) out.push(`<polygon class="rolled-hex" points="${hexPoints(h.q, h.r, 0.86)}"/>`);
     if (hl.flash === h.id) out.push(`<polygon class="flash-hex" points="${hexPoints(h.q, h.r, 0.92)}"/>`);
     const [cx, cy] = hexCenter(h.q, h.r);

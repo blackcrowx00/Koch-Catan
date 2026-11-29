@@ -1,0 +1,241 @@
+/* Themes. The page sets <html data-theme="...">; "classic" uses style.css as is.
+   Everything here is drawn with CSS and SVG: no downloaded fonts or images (offline). */
+
+/* ======================================================================
+   RETRO PIXEL: chunky pixel board, navy panels with thick borders,
+   gold buttons with hard shadows. Bold system font, so it stays readable.
+   ====================================================================== */
+:root[data-theme="retro"] {
+  --bg: #2d6a2f; --fg: #f4f1ff; --muted: #b9c3ef; --card: #1f2d6e; --line: #8fa3ff;
+  --accent: #f5c542; --accent-fg: #1b1430; --ok: #5be36b; --off: #7b84ad; --bad: #ff5d5d;
+  color-scheme: dark;
+}
+[data-theme="retro"] body {
+  font: 700 16px/1.35 ui-rounded, -apple-system, system-ui, sans-serif;
+  letter-spacing: .01em;
+  background-color: #2d6a2f;
+  /* grassy pixel ground: two offset checker layers */
+  background-image:
+    linear-gradient(45deg, rgba(0,0,0,.10) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.10) 75%),
+    linear-gradient(45deg, rgba(255,255,255,.05) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.05) 75%);
+  background-size: 16px 16px, 16px 16px;
+  background-position: 0 0, 8px 8px;
+  image-rendering: pixelated;
+}
+[data-theme="retro"] h1 { color: #ffd84a; text-shadow: 3px 3px 0 #b5410f, 5px 5px 0 #000; text-transform: uppercase; letter-spacing: .04em; }
+[data-theme="retro"] h2, [data-theme="retro"] h3 { text-transform: uppercase; letter-spacing: .06em; }
+[data-theme="retro"] h3 { color: #ffd84a; }
+[data-theme="retro"] .card,
+[data-theme="retro"] .offers,
+[data-theme="retro"] .log,
+[data-theme="retro"] .sheet,
+[data-theme="retro"] .win-card {
+  background: #1f2d6e; border: 4px solid #c9d4ff; border-radius: 6px;
+  box-shadow: 0 0 0 3px #0c1236, 0 6px 0 3px #0c1236;
+}
+[data-theme="retro"] button {
+  border-radius: 4px; background: #f5c542; color: #1b1430; border: 3px solid #0c1236;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 0 #0c1236; text-transform: uppercase; letter-spacing: .04em;
+}
+[data-theme="retro"] button:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 1px 0 #0c1236; }
+[data-theme="retro"] button.secondary,
+[data-theme="retro"] .board-tools button,
+[data-theme="retro"] .icon-btn { background: #2b3d8f; color: #f4f1ff; }
+[data-theme="retro"] button.build { background: #2b3d8f; color: #f4f1ff; border-color: #f5c542; }
+[data-theme="retro"] .chip { background: #1f2d6e; border: 3px solid #8fa3ff; border-radius: 4px; box-shadow: 0 4px 0 #0c1236; }
+[data-theme="retro"] .chip.active { border-color: #f5c542; box-shadow: 0 0 0 2px #f5c542, 0 4px 0 #0c1236; }
+[data-theme="retro"] .status-line { color: #fff; text-shadow: 2px 2px 0 #0c1236; }
+[data-theme="retro"] .board { border-radius: 4px; border: 4px solid #0c1236; background: #2f63a8; }
+[data-theme="retro"] .hand .card { border-radius: 4px; }
+[data-theme="retro"] .toast-item { background: #0c1236; color: #ffd84a; border: 3px solid #f5c542; border-radius: 4px; }
+[data-theme="retro"] .swatch { border-radius: 3px; border-width: 2px; }
+[data-theme="retro"] input { border-radius: 4px; border: 3px solid #8fa3ff; background: #0c1236; }
+/* pixel board */
+[data-theme="retro"] .sea { fill: url(#px-sea); }
+[data-theme="retro"] .hex { stroke: #0c1236; stroke-width: .9; shape-rendering: crispEdges; }
+[data-theme="retro"] .t-wood { fill: url(#px-wood); }
+[data-theme="retro"] .t-brick { fill: url(#px-brick); }
+[data-theme="retro"] .t-sheep { fill: url(#px-sheep); }
+[data-theme="retro"] .t-wheat { fill: url(#px-wheat); }
+[data-theme="retro"] .t-ore { fill: url(#px-ore); }
+[data-theme="retro"] .t-desert { fill: url(#px-desert); }
+[data-theme="retro"] .t-sea { fill: url(#px-sea); }
+[data-theme="retro"] .token { fill: #fff6d8; stroke: #0c1236; stroke-width: .7; }
+[data-theme="retro"] .num { font-family: ui-monospace, Menlo, monospace; font-weight: 800; }
+[data-theme="retro"] .port { fill: #fff6d8; stroke: #0c1236; stroke-width: .6; }
+[data-theme="retro"] .road, [data-theme="retro"] .road-outline { stroke-linecap: square; }
+[data-theme="retro"] .piece { stroke-width: .6; shape-rendering: crispEdges; }
+
+/* ======================================================================
+   SLEEK: dark, glassy, minimal, rounded, muted board.
+   ====================================================================== */
+:root[data-theme="sleek"] {
+  --bg: #0e1015; --fg: #e9edf5; --muted: #8b93a7; --card: rgba(255,255,255,.04); --line: rgba(255,255,255,.09);
+  --accent: #5b8cff; --accent-fg: #fff; --ok: #3ddc97; --off: #4a5163; --bad: #ff6b6b;
+  color-scheme: dark;
+}
+[data-theme="sleek"] body {
+  font: 500 16px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; letter-spacing: -.005em;
+  background: radial-gradient(1200px 600px at 20% -10%, #1d2540 0%, transparent 60%), radial-gradient(900px 500px at 110% 10%, #1a1630 0%, transparent 55%), #0e1015;
+  background-attachment: fixed;
+}
+[data-theme="sleek"] h1 { font-weight: 700; letter-spacing: -.02em; }
+[data-theme="sleek"] h3 { color: var(--muted); font-weight: 600; letter-spacing: .08em; }
+[data-theme="sleek"] .card,
+[data-theme="sleek"] .offers,
+[data-theme="sleek"] .log,
+[data-theme="sleek"] .win-card {
+  background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+[data-theme="sleek"] .sheet { background: #171a22; border-top: 1px solid rgba(255,255,255,.08); }
+[data-theme="sleek"] button { border-radius: 14px; background: linear-gradient(180deg, #6d98ff, #4b7af0); box-shadow: 0 6px 16px rgba(75,122,240,.35); }
+[data-theme="sleek"] button.secondary,
+[data-theme="sleek"] .board-tools button,
+[data-theme="sleek"] .icon-btn { background: rgba(255,255,255,.07); color: var(--fg); border: 1px solid rgba(255,255,255,.08); box-shadow: none; }
+[data-theme="sleek"] button.build { background: rgba(91,140,255,.12); color: var(--fg); border: 1px solid rgba(91,140,255,.45); box-shadow: none; }
+[data-theme="sleek"] .chip { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; }
+[data-theme="sleek"] .chip.active { border-color: #5b8cff; box-shadow: 0 0 0 3px rgba(91,140,255,.25); }
+[data-theme="sleek"] .board { background: #131a26; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+[data-theme="sleek"] .hand .card { background: rgba(255,255,255,.05); border-radius: 16px; }
+[data-theme="sleek"] .toast-item { background: rgba(20,24,34,.92); color: #fff; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; backdrop-filter: blur(10px); }
+[data-theme="sleek"] input { border-radius: 12px; background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
+[data-theme="sleek"] .sea { fill: #131a26; }
+[data-theme="sleek"] .hex { stroke: #131a26; stroke-width: 1.2; stroke-linejoin: round; }
+[data-theme="sleek"] .t-wood { fill: #3f6f52; }
+[data-theme="sleek"] .t-brick { fill: #b0603f; }
+[data-theme="sleek"] .t-sheep { fill: #86b16b; }
+[data-theme="sleek"] .t-wheat { fill: #d6b45a; }
+[data-theme="sleek"] .t-ore { fill: #7d8499; }
+[data-theme="sleek"] .t-desert { fill: #c9b68a; }
+[data-theme="sleek"] .t-sea { fill: #1b2638; }
+[data-theme="sleek"] .token { fill: #f7f8fb; stroke: none; filter: drop-shadow(0 .4px .6px rgba(0,0,0,.45)); }
+[data-theme="sleek"] .port { fill: #222b3d; stroke: rgba(255,255,255,.25); }
+[data-theme="sleek"] .port-text, [data-theme="sleek"] .port-small { fill: #e9edf5; }
+[data-theme="sleek"] .port-line { stroke: rgba(255,255,255,.35); }
+[data-theme="sleek"] .road-outline { stroke: #0e1015; }
+
+/* ======================================================================
+   80s NEON: synthwave. Dark purple, perspective grid, glowing outlines.
+   ====================================================================== */
+:root[data-theme="neon"] {
+  --bg: #12002b; --fg: #fbe9ff; --muted: #c69be6; --card: rgba(30,0,64,.82); --line: #ff2bd6;
+  --accent: #00f0ff; --accent-fg: #12002b; --ok: #39ff9e; --off: #6c4b8c; --bad: #ff4f7b;
+  color-scheme: dark;
+}
+[data-theme="neon"] body {
+  font: italic 700 16px/1.4 "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; letter-spacing: .02em;
+  background:
+    linear-gradient(rgba(255,43,214,.18) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(0,240,255,.14) 1px, transparent 1px) 0 0 / 32px 100%,
+    linear-gradient(180deg, #2a0055 0%, #12002b 45%, #0a0018 100%);
+  background-attachment: fixed;
+}
+[data-theme="neon"] h1 {
+  font-style: italic; text-transform: uppercase; letter-spacing: .08em;
+  background: linear-gradient(180deg, #ffe66b 0%, #ff7a3d 45%, #ff2bd6 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 8px rgba(255,43,214,.6));
+}
+[data-theme="neon"] h2, [data-theme="neon"] h3 { text-transform: uppercase; letter-spacing: .1em; }
+[data-theme="neon"] h3 { color: #00f0ff; text-shadow: 0 0 8px rgba(0,240,255,.7); }
+[data-theme="neon"] .card,
+[data-theme="neon"] .offers,
+[data-theme="neon"] .log,
+[data-theme="neon"] .sheet,
+[data-theme="neon"] .win-card {
+  background: rgba(30,0,64,.82); border: 2px solid #ff2bd6; border-radius: 10px;
+  box-shadow: 0 0 14px rgba(255,43,214,.55), inset 0 0 14px rgba(255,43,214,.18);
+}
+[data-theme="neon"] button {
+  border-radius: 8px; background: transparent; color: #00f0ff; border: 2px solid #00f0ff; text-transform: uppercase; letter-spacing: .08em;
+  box-shadow: 0 0 10px rgba(0,240,255,.6), inset 0 0 10px rgba(0,240,255,.25); text-shadow: 0 0 6px rgba(0,240,255,.8);
+}
+[data-theme="neon"] button.big, [data-theme="neon"] #joinBtn { background: #00f0ff; color: #12002b; text-shadow: none; }
+[data-theme="neon"] button.secondary,
+[data-theme="neon"] .board-tools button,
+[data-theme="neon"] .icon-btn { color: #ff7ae8; border-color: #ff2bd6; box-shadow: 0 0 8px rgba(255,43,214,.5); text-shadow: 0 0 6px rgba(255,43,214,.7); }
+[data-theme="neon"] button.build { color: #fbe9ff; border-color: #ffe66b; box-shadow: 0 0 8px rgba(255,230,107,.5); }
+[data-theme="neon"] .chip { background: rgba(30,0,64,.85); border: 2px solid #7a3cff; border-radius: 10px; }
+[data-theme="neon"] .chip.active { border-color: #00f0ff; box-shadow: 0 0 12px rgba(0,240,255,.8); }
+[data-theme="neon"] .status-line { text-shadow: 0 0 8px rgba(255,43,214,.8); }
+[data-theme="neon"] .board { background: #0a0018; border: 2px solid #7a3cff; border-radius: 12px; box-shadow: 0 0 18px rgba(122,60,255,.6); }
+[data-theme="neon"] .hand .card { background: rgba(30,0,64,.85); border-color: #7a3cff; }
+[data-theme="neon"] .toast-item { background: #12002b; color: #00f0ff; border: 2px solid #00f0ff; box-shadow: 0 0 12px rgba(0,240,255,.7); }
+[data-theme="neon"] input { background: #0a0018; border: 2px solid #7a3cff; color: #fbe9ff; }
+[data-theme="neon"] .sea { fill: #0a0018; }
+[data-theme="neon"] .hex { stroke-width: 1; fill-opacity: .9; }
+[data-theme="neon"] .t-wood { fill: #0f3d2e; stroke: #39ff9e; }
+[data-theme="neon"] .t-brick { fill: #4a1420; stroke: #ff5a5a; }
+[data-theme="neon"] .t-sheep { fill: #163d16; stroke: #a6ff4d; }
+[data-theme="neon"] .t-wheat { fill: #43360a; stroke: #ffe66b; }
+[data-theme="neon"] .t-ore { fill: #262444; stroke: #b9b3ff; }
+[data-theme="neon"] .t-desert { fill: #3a2410; stroke: #ff9a3d; }
+[data-theme="neon"] .t-sea { fill: #0d0630; stroke: #00b8ff; }
+[data-theme="neon"] .hex { filter: drop-shadow(0 0 1.2px currentColor); }
+[data-theme="neon"] .token { fill: #12002b; stroke: #ff2bd6; stroke-width: .5; }
+[data-theme="neon"] .num { fill: #fbe9ff; }
+[data-theme="neon"] .num.red { fill: #ff4f7b; }
+[data-theme="neon"] .pip { fill: #fbe9ff; }
+[data-theme="neon"] .pip.red { fill: #ff4f7b; }
+[data-theme="neon"] .token.red { stroke: #ff4f7b; stroke-width: .8; }
+[data-theme="neon"] .port { fill: #12002b; stroke: #00f0ff; }
+[data-theme="neon"] .port-text, [data-theme="neon"] .port-small { fill: #00f0ff; }
+[data-theme="neon"] .port-line { stroke: #00f0ff; }
+[data-theme="neon"] .road-outline { stroke: #fbe9ff; }
+
+/* ======================================================================
+   TABLETOP: wooden table, parchment cards, serif headings, earthy board.
+   ====================================================================== */
+:root[data-theme="tabletop"] {
+  --bg: #6b4426; --fg: #2b1d12; --muted: #6f5a44; --card: #f3e6c8; --line: #c9ad7f;
+  --accent: #8e2b1d; --accent-fg: #fff4e0; --ok: #3d6b2f; --off: #a08a6c; --bad: #9c1f12;
+  color-scheme: light;
+}
+[data-theme="tabletop"] body {
+  font: 500 16px/1.45 Georgia, "Iowan Old Style", "Palatino", serif;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 46px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #7a4d2b, #5e3a20);
+  background-attachment: fixed;
+}
+[data-theme="tabletop"] h1 { color: #f6e7c6; font-family: Georgia, serif; font-weight: 700; text-shadow: 0 2px 0 #3a2312; letter-spacing: .01em; }
+[data-theme="tabletop"] h2, [data-theme="tabletop"] h3 { font-family: Georgia, serif; }
+[data-theme="tabletop"] h3 { color: #7a4d2b; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 16px; }
+[data-theme="tabletop"] .card,
+[data-theme="tabletop"] .offers,
+[data-theme="tabletop"] .log,
+[data-theme="tabletop"] .sheet,
+[data-theme="tabletop"] .win-card {
+  background: radial-gradient(circle at 30% 20%, #faf0d8, #ecdcb4); border: 2px solid #8a6238; border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(0,0,0,.35), inset 0 0 18px rgba(138,98,56,.25);
+}
+[data-theme="tabletop"] button { border-radius: 6px; background: #8e2b1d; color: #fff4e0; border: 1px solid #5c160c; box-shadow: 0 3px 0 #5c160c; font-family: Georgia, serif; }
+[data-theme="tabletop"] button.secondary,
+[data-theme="tabletop"] .board-tools button,
+[data-theme="tabletop"] .icon-btn { background: #ecdcb4; color: #2b1d12; border: 1px solid #8a6238; box-shadow: 0 3px 0 #8a6238; }
+[data-theme="tabletop"] button.build { background: #f3e6c8; color: #2b1d12; border: 2px solid #8e2b1d; box-shadow: 0 3px 0 #8a6238; }
+[data-theme="tabletop"] .chip { background: #f3e6c8; border: 2px solid #8a6238; border-radius: 6px; box-shadow: 0 3px 6px rgba(0,0,0,.3); }
+[data-theme="tabletop"] .chip.active { border-color: #8e2b1d; box-shadow: 0 0 0 2px #8e2b1d, 0 3px 6px rgba(0,0,0,.3); }
+[data-theme="tabletop"] .status-line { color: #f6e7c6; text-shadow: 0 1px 0 #3a2312; }
+[data-theme="tabletop"] .board { background: #3f7f99; border: 6px solid #4a2c15; border-radius: 10px; box-shadow: 0 8px 18px rgba(0,0,0,.45); }
+[data-theme="tabletop"] .hand .card { background: #f3e6c8; border: 2px solid #8a6238; }
+[data-theme="tabletop"] .toast-item { background: #2b1d12; color: #f6e7c6; border: 1px solid #c9ad7f; }
+[data-theme="tabletop"] .lobby .muted, [data-theme="tabletop"] .version { color: #6f5a44; }
+[data-theme="tabletop"] .sea { fill: #3f7f99; }
+[data-theme="tabletop"] .hex { stroke: #f0dfb8; stroke-width: .8; }
+[data-theme="tabletop"] .t-wood { fill: #3e6b3a; }
+[data-theme="tabletop"] .t-brick { fill: #a5512c; }
+[data-theme="tabletop"] .t-sheep { fill: #95b862; }
+[data-theme="tabletop"] .t-wheat { fill: #d9ae47; }
+[data-theme="tabletop"] .t-ore { fill: #7f7c78; }
+[data-theme="tabletop"] .t-desert { fill: #d8c08a; }
+[data-theme="tabletop"] .t-sea { fill: #4b8aa3; }
+[data-theme="tabletop"] .token { fill: #f6ebd0; stroke: #5c3a1e; stroke-width: .45; }
+[data-theme="tabletop"] .num { font-family: Georgia, serif; }
+[data-theme="tabletop"] .port { fill: #f6ebd0; stroke: #5c3a1e; }
+
+/* Small buttons keep caps readable without overflowing (Retro and Neon use wide caps). */
+[data-theme="retro"] button.build, [data-theme="neon"] button.build,
+[data-theme="retro"] .board-tools button, [data-theme="neon"] .board-tools button { letter-spacing: 0; font-size: 15px; }
+[data-theme="retro"] button.build span, [data-theme="neon"] button.build span { font-size: 13px; }

@@ -1,5 +1,8 @@
 // Host / admin page (docs/SPEC.md "Admin page"). Card counts only, never hands.
 import { createConnection } from './net.js';
+import { applyTheme } from './theme.js';
+
+applyTheme();
 import { describe } from './format.js';
 
 const $ = (id) => document.getElementById(id);
