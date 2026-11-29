@@ -90,6 +90,65 @@ function chime() {
   }
 }
 
+// Dice rattle: a few short filtered-noise clicks.
+function rattle() {
+  if (!soundOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (let i = 0; i < 5; i++) {
+    const len = Math.floor(audio.sampleRate * 0.04);
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let k = 0; k < len; k++) data[k] = (Math.random() * 2 - 1) * (1 - k / len);
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1800 + Math.random() * 1400;
+    const gain = audio.createGain();
+    gain.gain.value = 0.4;
+    src.connect(band).connect(gain).connect(audio.destination);
+    src.start(now + i * 0.12 + Math.random() * 0.04);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dice roll animation: the dice tumble for ROLL_MS on every screen, then land.
+// Results that depend on the roll (rolled-hex glow, "You got" pop-ups) wait for it.
+
+const ROLL_MS = 700;
+const reduceMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function drawTumble() {
+  const face = () => 1 + Math.floor(Math.random() * 6);
+  const d = $('dice');
+  d.textContent = `${DIE[face()]}${DIE[face()]}`;
+  d.hidden = false;
+  d.classList.add('rolling');
+}
+
+/** Animate a roll. keepMs: how long to keep showing the result afterwards (pot / turn-order rolls). */
+function startRoll(final, { keepMs = 0 } = {}) {
+  const settle = () => {
+    ui.rolling = null;
+    if (keepMs) {
+      ui.tempDice = { dice: final, until: Date.now() + keepMs };
+      setTimeout(() => { if (game()) renderGame(); }, keepMs + 50);
+    }
+    if (game()) renderGame();
+  };
+  if (reduceMotion()) { settle(); return; }
+  ui.rolling = { final, until: Date.now() + ROLL_MS };
+  rattle();
+  clearInterval(startRoll.timer);
+  drawTumble();
+  startRoll.timer = setInterval(() => {
+    if (!ui.rolling || Date.now() >= ui.rolling.until) { clearInterval(startRoll.timer); settle(); } else drawTumble();
+  }, 80);
+}
+
+/** Milliseconds until the dice land (0 if not rolling). */
+const rollDelay = () => (ui.rolling ? Math.max(0, ui.rolling.until - Date.now()) : 0);
+
 function renderSoundButton() {
   const b = $('soundBtn');
   b.textContent = soundOn ? '🔔' : '🔕';
@@ -133,7 +192,11 @@ function send(type, fields) {
 const net = createConnection({
   onState(state) {
     const before = view && view.game && view.you ? view.game.prompt.kind : null;
+    const prevTurn = view && view.game && view.game.turn;
     view = state;
+    // A new regular roll: tumble the dice before showing the result.
+    const t = state.game && state.game.turn;
+    if (prevTurn && t && t.dice && (!prevTurn.dice || prevTurn.number !== t.number)) startRoll(t.dice);
     const after = state.game && state.you ? state.game.prompt.kind : null;
     if (before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
     if (state.you) kicked = false;
@@ -151,6 +214,18 @@ const net = createConnection({
     else toast(msg.message);
   },
   onEvent(events) {
+    // Pot and turn-order rolls aren't in the turn's dice, so they animate from the event.
+    for (const e of events) {
+      if (e.type === 'potRolled') startRoll(e.dice, { keepMs: 2500 });
+      if (e.type === 'orderRolled') startRoll(e.dice, { keepMs: 2000 });
+    }
+    // Pop-ups about the roll wait until the dice land.
+    const delay = rollDelay();
+    if (delay) setTimeout(() => showEvents(events), delay); else showEvents(events);
+  },
+});
+
+function showEvents(events) {
     for (const e of events) {
       const you = youId();
       if (e.type === 'produced') {
@@ -180,8 +255,7 @@ const net = createConnection({
         toast(e.closed ? 'Everyone declined your offer' : `${nameOf(e.playerId)} declined your offer`);
       }
     }
-  },
-});
+}
 
 function renderBanner() {
   const b = $('banner');
@@ -338,7 +412,7 @@ function highlights(g) {
   const hl = { selected: ui.selected, flash: ui.flash };
   // Hexes that produced this turn glow until the turn ends.
   const d = g.turn && g.turn.dice;
-  if (d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => hexNumbers(h).includes(d[0] + d[1])).map((h) => h.id);
+  if (!ui.rolling && d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => hexNumbers(h).includes(d[0] + d[1])).map((h) => h.id);
   if (p.kind === 'setupSettlement') hl.vertices = p.vertices;
   else if (p.kind === 'setupRoad') hl.edges = p.edges;
   else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);
@@ -437,7 +511,10 @@ function statusText(g) {
 }
 
 function renderDice(g) {
-  const d = g.turn && g.turn.dice;
+  if (ui.rolling) { drawTumble(); return; }
+  $('dice').classList.remove('rolling');
+  const temp = ui.tempDice && Date.now() < ui.tempDice.until ? ui.tempDice.dice : null;
+  const d = temp || (g.turn && g.turn.dice);
   $('dice').textContent = d ? `${DIE[d[0]]}${DIE[d[1]]}` : '';
   $('dice').hidden = !d;
 }
