@@ -184,7 +184,7 @@ test('scripted clients play a full game over WebSockets, with a drop, a reconnec
 });
 
 test('admin PIN is required for admin messages', async () => {
-  const srv = startServer({ port: 0, host: '127.0.0.1', quiet: true, saveDir: fs.mkdtempSync(path.join(os.tmpdir(), 'catan-pin-')), adminPin: '1111' });
+  const srv = startServer({ port: 0, host: '127.0.0.1', quiet: true, saveDir: fs.mkdtempSync(path.join(os.tmpdir(), 'catan-pin-')), adminPin: '1111', publicUrl: 'https://example-tunnel.test' });
   const port = await srv.ready;
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
   const msgs = [];
@@ -198,6 +198,9 @@ test('admin PIN is required for admin messages', async () => {
   assert.deepEqual(errors, ['BAD_PIN', 'NOT_ADMIN']);
   const adminState = msgs.filter((m) => m.type === 'state').at(-1).state;
   assert.ok(adminState.admin.urls.length >= 1);
+  // The tunnel address, when set, is the first join URL and the one the admin page shows.
+  assert.equal(adminState.admin.publicUrl, 'https://example-tunnel.test/');
+  assert.equal(adminState.admin.urls[0], 'https://example-tunnel.test/');
   ws.close();
   await srv.close();
 });

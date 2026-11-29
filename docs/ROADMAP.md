@@ -96,11 +96,14 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 
 Done when: every trade flow works on an iPhone.
 
-## Phase 6: Online playtest (moved before family rules)
-- [ ] Run on my laptop behind a tunnel (or a free host); confirm wss works
+## Phase 6: Online playtest (moved before family rules)  [~] ready to run
+- [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
 
 Done when: one full game is played online.
+
+Open bugs (pinned 2026-11-29):
+- A Mac browser showed other players' pieces grey and no color picker, i.e. it was running an older copy of the page. Fixes so far: no-store caching, color fallback, version stamp. Still to check: which browser, its version line, whether a Private window fixes it, and whether an old server was still running.
 
 ## Phase 7: Family rules (plug-in modules)
 (Done early at the playtest's request: 2 and 12 share one hex, on the fixed board.)

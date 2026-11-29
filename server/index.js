@@ -27,6 +27,8 @@ export function startServer({
   host = '0.0.0.0',
   adminPin = process.env.ADMIN_PIN || String(crypto.randomInt(1000, 10000)),
   saveDir = process.env.SAVE_DIR || path.join(root, 'saves'),
+  // Web phase: the tunnel address (e.g. https://xyz.trycloudflare.com) to show as the join URL.
+  publicUrl = process.env.PUBLIC_URL || '',
   pingMs = 30_000,
   quiet = false,
   seed,
@@ -93,6 +95,7 @@ export function startServer({
         snapshots: session.snapshots().reverse(),
         options: { boards: Object.keys(BOARDS), modules: Object.keys(MODULES) },
         urls: joinUrls(),
+        publicUrl: publicUrl ? publicUrl.replace(/\/?$/, '/') : null,
       };
     }
     return base;
@@ -287,7 +290,8 @@ export function startServer({
   let boundPort = null;
   function joinUrls() {
     const p = boundPort;
-    return [...lanAddresses().map((a) => `http://${a.address}:${p}/`), `http://localhost:${p}/`];
+    const pub = publicUrl ? [publicUrl.replace(/\/?$/, '/')] : [];
+    return [...pub, ...lanAddresses().map((a) => `http://${a.address}:${p}/`), `http://localhost:${p}/`];
   }
 
   const ready = new Promise((resolve) => {

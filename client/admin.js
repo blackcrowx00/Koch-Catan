@@ -68,7 +68,7 @@ function render() {
   // Join URL: the address this page was opened from works for phones too, unless it's localhost.
   const here = `${location.protocol}//${location.host}/`;
   const lanUrl = a.urls.find((u) => !u.includes('localhost')) || here;
-  const main = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? lanUrl : here;
+  const main = a.publicUrl || (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? lanUrl : here);
   $('joinUrl').textContent = main;
   $('otherUrls').textContent = a.urls.filter((u) => u !== main).length ? `Also: ${a.urls.filter((u) => u !== main).join('  ')}` : '';
 
