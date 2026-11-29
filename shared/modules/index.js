@@ -1,8 +1,19 @@
 // Rule-module registry and hook runner. The base engine calls these hooks;
 // changing the hook list needs a DECISIONS.md entry (docs/SPEC.md).
-import family from './family.js';
+//
+// A module implements only the hooks it needs:
+//   config(baseConfig) -> config
+//   handLimit(state, playerId, base) -> number
+//   afterSteal(state, ctx, emit) -> state     ctx: { thief, victim, stolenCard }
+//   afterRoll(state, dice, emit) -> state
+//   legalBuilds(state, playerId, base) -> builds
+//   actions: { [type]: (state, action, ctx) -> error | undefined }   ctx.events collects events
+// `emit(event)` adds an event to the action's event list.
+import pot from './pot.js';
+import walls from './walls.js';
 
-export const MODULES = { family };
+// Family rules, each switched on separately from the admin page.
+export const MODULES = { pot, walls };
 
 export const HOOKS = ['config', 'handLimit', 'afterSteal', 'afterRoll', 'legalBuilds', 'actions'];
 
@@ -35,10 +46,10 @@ export function foldHook(state, name, base, ...args) {
  * return the state; if a hook returns a different object, its contents replace the
  * working copy so the caller's reference stays valid.
  */
-export function runStateHook(state, name, arg) {
+export function runStateHook(state, name, arg, emit = () => {}) {
   for (const mod of enabledModules(state)) {
     if (typeof mod[name] !== 'function') continue;
-    const out = mod[name](state, arg);
+    const out = mod[name](state, arg, emit);
     if (out && out !== state) {
       for (const k of Object.keys(state)) delete state[k];
       Object.assign(state, out);

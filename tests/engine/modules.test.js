@@ -10,10 +10,11 @@ test('hook list matches docs/SPEC.md', () => {
   assert.deepEqual(HOOKS, ['config', 'handLimit', 'afterSteal', 'afterRoll', 'legalBuilds', 'actions']);
 });
 
-test('the empty family module can be enabled and changes nothing', () => {
-  const s = createGame({ players: players(3), seed: 1, rules: { modules: ['family'] } });
-  assert.deepEqual(s.rules.modules, ['family']);
+test('the family-rule modules (pot, walls) can be enabled together', () => {
+  const s = createGame({ players: players(3), seed: 1, rules: { modules: ['pot', 'walls'] } });
+  assert.deepEqual(s.rules.modules, ['pot', 'walls']);
   assert.equal(s.rules.handLimit, 9);
+  assert.deepEqual(Object.keys(MODULES).sort(), ['pot', 'walls']);
 });
 
 test('unknown module names are rejected at game creation', () => {

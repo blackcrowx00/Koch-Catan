@@ -43,6 +43,7 @@ export function randomPromptAction(state, playerId) {
     }
     return { type: 'discard', playerId, cards };
   }
+  if (t.step === 'potRoll' && t.activePlayerId === playerId) return { type: 'potRoll', playerId };
   if (t.step === 'robber' && t.activePlayerId === playerId) {
     const hex = pickFrom(state, legalRobberHexes(state, playerId));
     const victims = robberVictims(state, hex, playerId);
@@ -104,7 +105,7 @@ export function skipTurn(state) {
   const res = chain(state, (w) => {
     if (w.phase !== 'main' || w.turn.activePlayerId !== active) return null;
     if (w.turn.step === 'discard') return randomPromptAction(w, Object.keys(w.turn.pendingDiscards)[0]);
-    if (w.turn.step === 'robber') return randomPromptAction(w, active);
+    if (w.turn.step === 'robber' || w.turn.step === 'potRoll') return randomPromptAction(w, active);
     return null;
   });
   if (res.error) return res;

@@ -76,7 +76,7 @@ test('lobby: leaving frees the seat; version goes up on each change', () => {
 
 test('admin: VP target, family modules, board, and seat order before the start', () => {
   const { s, seats } = lobbyOf(3);
-  assert.ok(s.setRules({ vpTarget: 10, modules: ['family'], board: 'base' }).ok);
+  assert.ok(s.setRules({ vpTarget: 10, modules: ['pot', 'walls'], board: 'base' }).ok);
   assert.equal(s.setRules({ vpTarget: 2 }).error.code, 'BAD_VP');
   assert.equal(s.setRules({ modules: ['nope'] }).error.code, 'BAD_MODULES');
   assert.equal(s.setRules({ board: 'moon' }).error.code, 'BAD_BOARD');
@@ -86,7 +86,7 @@ test('admin: VP target, family modules, board, and seat order before the start',
   s.startGame();
   assert.deepEqual(s.state.game.players.map((p) => p.id), order);
   assert.equal(s.state.game.rules.vpTarget, 10);
-  assert.deepEqual(s.state.game.rules.modules, ['family']);
+  assert.deepEqual(s.state.game.rules.modules, ['pot', 'walls']);
   assert.equal(s.setRules({ vpTarget: 9 }).error.code, 'GAME_STARTED');
 });
 

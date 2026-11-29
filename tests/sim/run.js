@@ -17,6 +17,15 @@ function checkInvariants(state) {
   for (const eid of Object.keys(state.board.roads)) {
     if (!geo.edges[eid] || geo.edges[eid].type === 'sea') return `road on bad edge ${eid}`;
   }
+  for (const [vid, owner] of Object.entries(state.board.walls || {})) {
+    const b = state.board.buildings[vid];
+    if (!b || b.owner !== owner || b.type !== 'city') return `wall not under its owner's city at ${vid}`;
+  }
+  for (const p of state.players) {
+    const walls = Object.values(state.board.walls || {}).filter((o) => o === p.id).length;
+    if (walls > (state.rules.pieces.wall ?? 0)) return `${p.id} over the wall limit`;
+  }
+  if (state.pot && Object.values(state.pot).some((n) => n < 0)) return 'negative pot';
   if (state.phase === 'main' && state.turn.step !== 'discard' && Object.keys(state.turn.pendingDiscards).length) {
     return 'pending discards outside discard step';
   }
@@ -27,12 +36,13 @@ function checkInvariants(state) {
  * Returns { seed, ok, reason?, turns, actions, winner }.
  * A game that hasn't ended by maxTurns, a bot with no move, or a failed invariant is "stuck".
  */
-export function runGame(seed, { players = 3, rules = {}, maxTurns = 500, maxActions = 60000 } = {}) {
+export function runGame(seed, { players = 3, rules = {}, board = 'base', maxTurns = 500, maxActions = 60000 } = {}) {
   const rand = makeRand(seed ^ 0x5bd1e995);
   let state = createGame({
     players: Array.from({ length: players }, (_, i) => ({ id: `p${i + 1}`, name: `Bot${i + 1}` })),
     seed,
     rules,
+    board,
   });
   let memo = {};
   let turn = 0;

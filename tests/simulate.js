@@ -12,6 +12,7 @@ const firstSeed = Number(arg('seed', 1));
 const playerCounts = String(arg('players', '3,4')).split(',').map(Number);
 const modules = arg('modules', '') ? String(arg('modules')).split(',') : [];
 const maxTurns = Number(arg('max-turns', 500));
+const board = String(arg('board', 'base'));
 
 const started = performance.now();
 let configs = 0;
@@ -19,12 +20,12 @@ let failed = 0;
 for (const players of playerCounts) {
   configs += 1;
   const results = [];
-  for (let i = 0; i < games; i++) results.push(runGame(firstSeed + i, { players, rules: { modules }, maxTurns }));
+  for (let i = 0; i < games; i++) results.push(runGame(firstSeed + i, { players, rules: { modules }, board, maxTurns }));
   const bad = results.filter((r) => !r.ok);
   const ok = results.filter((r) => r.ok);
   const turns = ok.map((r) => r.turns).sort((a, b) => a - b);
   const avg = turns.length ? (turns.reduce((a, b) => a + b, 0) / turns.length).toFixed(1) : '-';
-  console.log(`${players} players${modules.length ? ` [${modules.join(',')}]` : ''}: ${games} games, ${ok.length} finished, ${bad.length} stuck; turns avg ${avg}, max ${turns.at(-1) ?? '-'}`);
+  console.log(`${players} players${modules.length ? ` [${modules.join(',')}]` : ''}${board !== 'base' ? ` (${board} board)` : ''}: ${games} games, ${ok.length} finished, ${bad.length} stuck; turns avg ${avg}, max ${turns.at(-1) ?? '-'}`);
   for (const r of bad.slice(0, 20)) console.log(`  STUCK seed ${r.seed} (${players} players): ${r.reason}`);
   if (bad.length > 20) console.log(`  ...and ${bad.length - 20} more`);
   failed += bad.length;

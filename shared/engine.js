@@ -7,6 +7,7 @@ import { baseConfig } from './config.js';
 import { RESOURCES, emptyHand, handSize, hasCards, addCards, removeCards, parseCards, cardList } from './cards.js';
 import { createBoardState, getGeometry, isLand, resourceOf, hexNumbers } from './board.js';
 import { BOARDS } from './boards/index.js';
+import { generateRandomBoard } from './boards/random.js';
 import { createRng, randInt, rollDie } from './rng.js';
 import { longestRoadLength, nextLongestRoadHolder } from './longestRoad.js';
 import { applyConfigHooks, foldHook, runStateHook, moduleAction, hasHook } from './modules/index.js';
@@ -39,12 +40,15 @@ export function makeConfig(overrides = {}) {
  */
 export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
   const config = makeConfig(rules);
-  const def = typeof board === 'string' ? BOARDS[board] : board;
+  const rng = createRng(seed);
+  let def = typeof board === 'string' ? BOARDS[board] : board;
   if (!def) throw new Error(`Unknown board: ${board}`);
+  // A random board is drawn from the game's own seed, so the game replays exactly.
+  if (def.random) def = generateRandomBoard(rng);
   return {
     schemaVersion: SCHEMA_VERSION,
     version: 0,
-    rng: createRng(seed),
+    rng,
     phase: 'orderRoll',
     players: players.map((p, i) => ({
       id: p.id,
@@ -60,6 +64,7 @@ export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
     setup: null,
     turn: null,
     awards: { longestRoad: null },
+    pot: emptyHand(), // used by the pot rule; views show a count only
     winner: null,
     log: [],
     rules: config,
@@ -227,7 +232,7 @@ export function pendingActors(state) {
   if (state.phase === 'setup') return [state.setup.order[state.setup.index]];
   if (state.phase === 'main') {
     if (state.turn.step === 'discard') return Object.keys(state.turn.pendingDiscards);
-    return [state.turn.activePlayerId];
+    return [state.turn.activePlayerId]; // roll, robber, potRoll, main
   }
   return [];
 }
@@ -288,6 +293,16 @@ function startSetup(state, ctx) {
   state.phase = 'setup';
   state.setup = { order: [...order, ...order.slice().reverse()], index: 0, step: 'settlement', lastSettlement: null };
   emit(ctx, { type: 'setupStarted', turnOrder: order.slice() });
+}
+
+/** End the active player's turn now and start the next one (used by endTurn and the pot rule). */
+export function passTurn(state, push) {
+  const order = state.turnOrder;
+  const current = state.turn.activePlayerId;
+  const next = order[(order.indexOf(current) + 1) % order.length];
+  push({ type: 'turnEnded', playerId: current, offersCleared: state.turn.offers.length });
+  newTurn(state, next);
+  push({ type: 'turnStarted', playerId: next, number: state.turn.number });
 }
 
 export function startMainPhase(state, ctx) {
@@ -413,7 +428,7 @@ const handlers = {
       emit(ctx, { type: 'produced', sum, gains });
       state.turn.step = 'main';
     }
-    runStateHook(state, 'afterRoll', dice);
+    runStateHook(state, 'afterRoll', dice, (e) => emit(ctx, e));
   },
 
   discard(state, a, ctx) {
@@ -458,7 +473,7 @@ const handlers = {
       emit(ctx, { type: 'stole', thief: a.playerId, victim: victimId, private: { to: [a.playerId, victimId], card: stolenCard } });
     }
     state.turn.step = 'main';
-    runStateHook(state, 'afterSteal', { thief: a.playerId, victim: victimId, stolenCard });
+    runStateHook(state, 'afterSteal', { thief: a.playerId, victim: victimId, stolenCard }, (e) => emit(ctx, e));
   },
 
   build(state, a, ctx) {
@@ -566,11 +581,7 @@ const handlers = {
   endTurn(state, a, ctx) {
     const e = requireActive(state, a.playerId, 'main');
     if (e) return e;
-    const order = state.turnOrder;
-    const next = order[(order.indexOf(a.playerId) + 1) % order.length];
-    emit(ctx, { type: 'turnEnded', playerId: a.playerId, offersCleared: state.turn.offers.length });
-    newTurn(state, next);
-    emit(ctx, { type: 'turnStarted', playerId: next, number: state.turn.number });
+    passTurn(state, (e) => emit(ctx, e));
   },
 };
 

@@ -12,9 +12,9 @@ for (const players of [3, 4]) {
   });
 }
 
-test('simulator: with the family module on, games still finish', () => {
-  for (let seed = 1; seed <= 5; seed++) {
-    const r = runGame(seed, { players: 3, rules: { modules: ['family'] } });
+test('simulator: with all family rules on and a random board, games still finish', () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const r = runGame(seed, { players: seed % 2 ? 3 : 4, rules: { modules: ['pot', 'walls'] }, board: 'random' });
     assert.ok(r.ok, `seed ${seed}: ${r.reason}`);
   }
 });

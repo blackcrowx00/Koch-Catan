@@ -31,6 +31,7 @@ function promptFor(state, id) {
       : { kind: 'setupRoad', edges: legalSetupEdges(state) };
   }
   const t = state.turn;
+  if (t.step === 'potRoll') return t.activePlayerId === id ? { kind: 'potRoll' } : { kind: 'wait' };
   if (t.step === 'discard') {
     return t.pendingDiscards[id] ? { kind: 'discard', count: t.pendingDiscards[id] } : { kind: 'wait' };
   }
@@ -84,6 +85,8 @@ export function gameView(state, viewerId, connected = new Set()) {
       offers: state.turn.offers,
     },
     awards: state.awards,
+    // Pot rule: everyone sees how many cards are in the pot, never which.
+    pot: (state.rules.modules || []).includes('pot') ? handSize(state.pot) : null,
     winner: state.winner,
     log: state.log.slice(-60).map((e) => filterEvent(e, viewerId)),
     prompt: viewerId ? promptFor(state, viewerId) : null,

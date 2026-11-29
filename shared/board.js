@@ -36,6 +36,8 @@ export function createBoardState(def) {
     buildings: {},
     roads: {},
   };
+  // Random boards: board rules that had to be relaxed to finish (normally none).
+  if (def.relaxed && def.relaxed.length) board.relaxed = [...def.relaxed];
   // Fixed for the life of the game; lets getGeometry find its cache entry quickly.
   board.layoutKey = layoutKey(board);
   return board;

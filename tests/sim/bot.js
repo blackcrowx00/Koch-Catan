@@ -58,6 +58,7 @@ export function chooseAction(state, rand, turnMemo) {
     const playerId = rand.pick(Object.keys(t.pendingDiscards));
     return { type: 'discard', playerId, cards: randomCards(rand, getPlayer(state, playerId).resources, t.pendingDiscards[playerId]) };
   }
+  if (t.step === 'potRoll') return { type: 'potRoll', playerId: active };
   if (t.step === 'robber') {
     const hex = rand.pick(legalRobberHexes(state, active));
     const victims = robberVictims(state, hex, active);
@@ -95,6 +96,7 @@ export function chooseAction(state, rand, turnMemo) {
   for (const piece of ['city', 'settlement']) {
     if (of(piece).length && rand.chance(0.9)) return { type: 'build', playerId: active, ...rand.pick(of(piece)) };
   }
+  if (of('wall').length && rand.chance(0.5)) return { type: 'buildWall', playerId: active, vertex: rand.pick(of('wall')).at };
   if (of('road').length && rand.chance(0.6)) return { type: 'build', playerId: active, ...rand.pick(of('road')) };
 
   turnMemo.bank = turnMemo.bank || 0;
