@@ -56,7 +56,6 @@ const MODULE_LABEL = {
   pot: 'Pot rule (pot roll after a steal; a 7 ends the turn; snake eyes takes the pot)',
   walls: 'City walls (2 brick, +2 hand limit each, max 3)',
 };
-const BOARD_LABEL = { base: 'fixed base board', random: 'random (new every game)' };
 const confirmThen = (text, fn) => () => { if (window.confirm(text)) fn(); };
 
 function nameOf(id) {
@@ -115,9 +114,9 @@ function renderSetup() {
     return el('button', { type: 'button', class: on ? '' : 'secondary', onclick: () => send('setRules', { modules: on ? s.modules.filter((x) => x !== m) : [...s.modules, m] }) },
       `${on ? '✓ ' : ''}${MODULE_LABEL[m] || m}`);
   }));
-  $('boards').replaceChildren(...view.admin.options.boards.map((b) => el('button', {
-    type: 'button', class: s.board === b ? '' : 'secondary', onclick: () => send('setRules', { board: b }),
-  }, `${s.board === b ? '✓ ' : ''}Board: ${BOARD_LABEL[b] || b}`)));
+  $('boards').replaceChildren(el('h3', {}, 'Map'), ...view.admin.options.boards.map((b) => el('button', {
+    type: 'button', class: `map-choice ${s.board === b.id ? '' : 'secondary'}`, onclick: () => send('setRules', { board: b.id }),
+  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.name}`), el('small', {}, b.description))));
 
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;

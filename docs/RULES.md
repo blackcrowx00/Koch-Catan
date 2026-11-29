@@ -124,6 +124,7 @@ Order: discards, then robber, then steal, then the pot roll (if the pot rule is 
 
 ## Board rules
 - Fixed base board first (below), then random boards, then island boards (Later).
+- Map catalog: the admin picks a map per game. Besides the fixed base board ("Classic") and random boards there are fixed alternatives, **Lake** (water in the middle, no desert; the robber starts off the board until the first 7) and **Highlands** (ore and wheat in the middle). Every fixed map follows the same board rules below, and ports always face the sea or the board's edge. Map data lives in `shared/boards/`.
 - Random boards:
   - 2 and 12 share one hex (family rule): it produces on a roll of either. So a board has one 2/12 token.
   - Adjacent hexes may not share the same number.

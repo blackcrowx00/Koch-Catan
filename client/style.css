@@ -251,3 +251,7 @@ button.build:disabled { border-color: var(--line); }
 .players .swatch { margin-right: 2px; }
 
 .version { font-size: 12px; margin-top: 16px; }
+
+/* ---------- admin map choice ---------- */
+.map-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 8px 14px; line-height: 1.25; }
+.map-choice small { font-weight: 400; font-size: 13px; opacity: .9; }

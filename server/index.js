@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { baseConfig } from '../shared/config.js';
-import { BOARDS } from '../shared/boards/index.js';
+import { mapList } from '../shared/boards/index.js';
 import { MODULES } from '../shared/modules/index.js';
 import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
@@ -83,6 +83,7 @@ export function startServer({
       lobby: {
         players: seatsView(),
         settings: st.settings,
+        maps: mapList(),
         minPlayers: baseConfig.minPlayers,
         colors: baseConfig.colors,
         maxPlayers: baseConfig.maxPlayers,
@@ -93,7 +94,7 @@ export function startServer({
       base.admin = {
         reclaims: st.reclaims.map((r) => ({ ...r, name: st.seats.find((p) => p.id === r.playerId)?.name })),
         snapshots: session.snapshots().reverse(),
-        options: { boards: Object.keys(BOARDS), modules: Object.keys(MODULES) },
+        options: { boards: mapList(), modules: Object.keys(MODULES) },
         urls: joinUrls(),
         publicUrl: publicUrl ? publicUrl.replace(/\/?$/, '/') : null,
       };

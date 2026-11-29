@@ -253,7 +253,7 @@ function renderLobby() {
     : inGame ? 'A game is in progress.'
       : full && !meSeat ? 'The game is full.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
-          : 'Waiting for the host to start the game.';
+          : `Waiting for the host to start the game. Map: ${(lobby.maps || []).find((m) => m.id === lobby.settings.board)?.name || lobby.settings.board}.`;
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
