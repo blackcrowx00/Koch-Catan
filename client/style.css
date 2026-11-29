@@ -247,3 +247,5 @@ button.build:disabled { border-color: var(--line); }
 .color-picker button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 .color-picker button:disabled { opacity: .35; }
 .players .swatch { margin-right: 2px; }
+
+.version { font-size: 12px; margin-top: 16px; }

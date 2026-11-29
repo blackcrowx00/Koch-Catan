@@ -21,7 +21,10 @@ after(async () => { for (const c of clients) c.close(); await srv.close(); });
 test('/health returns ok', async () => {
   const r = await fetch(`${base}/health`);
   assert.equal(r.status, 200);
-  assert.equal((await r.json()).ok, true);
+  const body = await r.json();
+  assert.equal(body.ok, true);
+  const { VERSION } = await import('../shared/version.js');
+  assert.equal(body.version, VERSION);
 });
 
 test('serves client/ at / and shared/ at /shared/', async () => {

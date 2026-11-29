@@ -2,6 +2,7 @@
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
 import { hexNumbers } from './shared/board.js';
+import { VERSION } from './shared/version.js';
 import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels, playerColor } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
@@ -179,6 +180,15 @@ const net = createConnection({
 function renderBanner() {
   const b = $('banner');
   b.replaceChildren();
+  $('versionLine').textContent = `Game version ${VERSION}`;
+  $('versionLine2').textContent = `Game version ${VERSION}`;
+  if (view && view.serverVersion && view.serverVersion !== VERSION) {
+    // This page is older (or newer) than the server: everything must reload.
+    b.append(`This page is out of date (${VERSION}, server ${view.serverVersion}). `,
+      el('button', { type: 'button', class: 'small', onclick: () => location.reload() }, 'Reload'));
+    b.hidden = false;
+    return;
+  }
   if (netStatus === 'replaced') {
     b.append('This game is open in another tab. ', el('button', { type: 'button', class: 'small', onclick: () => net.reclaimTab() }, 'Use this tab'));
     b.hidden = false;

@@ -13,6 +13,7 @@ import { lanAddresses } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
 import { gameView, filterEvent } from './views.js';
+import { VERSION } from '../shared/version.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -45,7 +46,7 @@ export function startServer({
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
+      res.end(JSON.stringify({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
       return;
     }
     if (pathname === '/admin') return serveStatic(req, res, '/admin.html') || notFound(res);
@@ -73,6 +74,7 @@ export function startServer({
     const online = connectedIds();
     const base = {
       version: session.version(),
+      serverVersion: VERSION,
       mode: st.game ? 'game' : 'lobby',
       you: c.playerId ? { id: c.playerId, name: st.seats.find((p) => p.id === c.playerId)?.name } : null,
       reclaimPending: Boolean(c.reclaimId),
@@ -291,7 +293,7 @@ export function startServer({
   const ready = new Promise((resolve) => {
     server.listen(port, host, () => {
       boundPort = server.address().port;
-      log(`Server listening on ${host}:${boundPort} (Node ${process.version})`);
+      log(`Server listening on ${host}:${boundPort} (Node ${process.version}), game version ${VERSION}`);
       log('Join URLs:');
       for (const u of joinUrls()) log(`  ${u}`);
       log(`Admin page: http://localhost:${boundPort}/admin   PIN: ${adminPin}`);
