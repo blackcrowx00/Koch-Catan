@@ -77,6 +77,7 @@ for (const [label, opts] of [
   ['4 computer players, base rules', { bots: 4 }],
   ['3 computer players, family rules, random board', { bots: 3, modules: ['pot', 'walls'], board: 'random' }],
   ['4 computer players, family rules, random board', { bots: 4, modules: ['pot', 'walls'], board: 'random' }],
+  ['3 computer players, family rules, Islands (boats)', { bots: 3, modules: ['pot', 'walls'], board: 'islands' }],
 ]) {
   test(`computer players finish whole games: ${label}`, () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -180,4 +181,18 @@ test('over WebSockets: one person and two computer players finish a game', { tim
   assert.equal(last.game.players.filter((p) => p.bot).length, 2);
   human.close(); admin.close();
   await srv.close();
+});
+
+test('computer players sail: on the Islands map they build boats and settle the small islands', () => {
+  let boatGames = 0;
+  let islandGames = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = botGame({ bots: 3, seed, modules: ['pot', 'walls'], board: 'islands' });
+    playOut(s);
+    const g = s.state.game;
+    if (Object.keys(g.board.boats || {}).length) boatGames++;
+    if (Object.keys(g.board.buildings).some((v) => Number(v.split(',')[0]) >= 2)) islandGames++; // east islands have q >= 2
+  }
+  assert.ok(boatGames >= 7, `boats in only ${boatGames}/10 games`);
+  assert.ok(islandGames >= 7, `island settlements in only ${islandGames}/10 games`);
 });

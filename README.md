@@ -20,6 +20,9 @@ npm run simulate
 | `claude/feat-family-defaults` | Feature: family rules (pot, walls) and the random board on by default. |
 | `claude/feat-dice-anim` | Feature: dice roll animation and rattle. |
 | `claude/feat-recap` | Feature: end-of-game recap (dice chart, highlights, per-player stats). |
+| `claude/feat-bots` | Feature: computer players (add them on the admin page). |
+| `claude/feat-maps` | Feature: map catalog (Classic, Random, Lake, Highlands). |
+| `claude/feat-boats` | Feature: boats and the Islands map. Built on `claude/feat-maps`, so promoting it brings the map catalog too. |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
 The tag **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as the frozen branch (`a012dbe`). The branch exists because Claude's environment can push branches but not tags. To make another tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type `stable-2026-11-29` ("Create new tag on publish") → **Target**: `claude/stable-2026-11-29` → **Publish release**.

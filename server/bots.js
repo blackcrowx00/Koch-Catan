@@ -213,7 +213,14 @@ export function decide(g, botId, memo, now = Date.now()) {
   switch (pr.kind) {
     case 'orderRoll': return { type: 'rollForOrder' };
     case 'setupSettlement': return { type: 'placeSetup', vertex: pickSetupVertex(g, botId, pr.vertices) };
-    case 'setupRoad': return { type: 'placeSetup', edge: pickRoad(g, me, pr.edges) };
+    case 'setupRoad': {
+      // On island maps a setup road may be a boat; take whichever heads to the better corner.
+      const boats = pr.boatEdges || [];
+      const best = pickRoad(g, me, [...pr.edges, ...boats]);
+      return boats.includes(best) && !pr.edges.includes(best)
+        ? { type: 'placeSetup', edge: best, piece: 'boat' }
+        : { type: 'placeSetup', edge: best };
+    }
     case 'roll': return { type: 'rollDice' };
     case 'potRoll': return { type: 'potRoll' };
     case 'discard': {
@@ -260,13 +267,17 @@ export function decide(g, botId, memo, now = Date.now()) {
   const wall = builds.find((b) => b.piece === 'wall');
   if (wall && handSize >= 7) return { type: 'buildWall', vertex: wall.at };
 
-  // Roads only when there's no open corner within reach, and not too many per turn.
-  const roadSpots = builds.filter((b) => b.piece === 'road').map((b) => b.at);
+  // Roads (or boats on island maps) only when there's no open corner within reach,
+  // and not too many per turn. Both head toward the best open corner.
+  const lineSpots = builds.filter((b) => b.piece === 'road' || b.piece === 'boat');
+  const boatsMap = g.board.boats || {};
   const reachable = Object.keys(getGeometry(g.board).vertices).some((v) => settleable(g.board, v)
-    && getGeometry(g.board).vertices[v].edges.some((e) => g.board.roads[e] === botId));
-  if (roadSpots.length && !reachable && memo.roads < 2 && target === 'settlement') {
+    && getGeometry(g.board).vertices[v].edges.some((e) => g.board.roads[e] === botId || boatsMap[e] === botId));
+  if (lineSpots.length && !reachable && memo.roads < 2 && target === 'settlement') {
     memo.roads += 1;
-    return { type: 'build', piece: 'road', at: pickRoad(g, me, roadSpots) };
+    const at = pickRoad(g, me, lineSpots.map((b) => b.at));
+    const piece = lineSpots.find((b) => b.at === at && b.piece === 'road') ? 'road' : 'boat';
+    return { type: 'build', piece, at };
   }
 
   // Bank or port trade toward the goal.
