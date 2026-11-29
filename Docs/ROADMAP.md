@@ -1,9 +1,23 @@
 # ROADMAP
 
-Target: about 2 weeks from 2026-11-27. Rough effort for the core game: ~45-70 hours.
+Target: flight on Tue 2026-12-15 (Southwest). Code freeze Fri 2026-12-11, which leaves about 4 days of buffer. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
+Last updated: 2026-11-28
 
-**Current focus:** Phase 1
+**Current focus:** Phase 1 (finish the skeleton), then Phase 2a (board data and fixed base board)
+
+## Done so far (as of 2026-11-28)
+- [x] Requirements, rules, spec, decisions, roadmap, and timeline written
+- [x] Family house rules v1 typed up and folded into `RULES.md`
+- [x] Claude Pro purchased; GitHub connected to Claude Code; working from the iPad through cloud sessions
+- [x] GitHub repo `blackcrowx00/Koch-Catan` created; `CLAUDE.md`, `README.md`, and the five docs uploaded
+- [x] Claude Project "Koch Catan" set up with copies of the docs (the repo stays the source of truth)
+
+## Next up
+1. Phase 1: create the folders and a server that serves the client and a lobby page over WebSockets
+2. Day 2: apply the docs audit fixes; answer the open rules questions (see `RULES.md`)
+3. Phase 2a: board data, coordinates, and the fixed base board, with tests
+4. Phase 0 as soon as the Pixel 2 is available (target Dec 2-3)
 
 ## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
 - [ ] Install Termux (F-Droid) and Node; hotspot on with no SIM; auto-off disabled
@@ -13,8 +27,8 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 - [ ] Record the host IP and stability notes
 - [ ] Go/no-go: if unreliable, order a Pi Zero 2 W
 
-## Phase 1: Repo and skeleton
-- [ ] Private GitHub repo; `CLAUDE.md` and `docs/` committed
+## Phase 1: Repo and skeleton  [~] in progress
+- [~] Private GitHub repo; `CLAUDE.md` and `docs/` committed. Repo and docs are up. Still open: the repo is currently public, and the folder is `Docs/` while `CLAUDE.md` points to `docs/`.
 - [ ] Folders: `shared/`, `server/`, `client/`, `tests/`
 - [ ] Server serves client and accepts WebSockets; lobby page works
 
