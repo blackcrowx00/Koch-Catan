@@ -108,3 +108,6 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-29: **Walls** live in `state.board.walls` and are built with a `buildWall` action; wall spots also appear in `legalBuilds` (piece `wall`) so the UI can highlight them.
 - 2026-11-29: **Random board:** the base board's 19 positions and port sides, with terrain, number tokens (including 2/12), and port types shuffled from the game seed. If the number rules can't be met after 2,000 tries, "no adjacent equal numbers" is relaxed first, then "no adjacent 6/8", and the board records it in `relaxed` (never hangs). In 300 tested seeds no relaxing was needed.
 - 2026-11-29: **Client reads building costs from the game's rules config** instead of its own copy (hard rule 5).
+
+## 2026-11-29: Stable build
+- 2026-11-29: **Tag `stable-2026-11-29` marks a known-good build** (Phases 1-5 and 7 done, version 2026-11-29.6, 269 tests, simulator clean). Enhancements happen on the branch `claude/enhancements`; `claude/peaceful-faraday-v0q1pg` stays at the stable build until something is ready to bring over. Reason: play with enhancements while waiting for the Pixel 2 without risking the working game.
