@@ -45,14 +45,14 @@ function game(opts = {}) {
 }
 const build = (s, at) => act(s, { type: 'build', playerId: 'p1', piece: 'boat', at });
 
-test('boats: cost 1 sheep + 1 wood; 30 per player (Pieces table and DECISIONS)', () => {
+test('boats: cost 1 sheep + 1 wood; 15 per player', () => {
   assert.deepEqual(baseConfig.costs.boat, { sheep: 1, wood: 1 });
-  assert.equal(baseConfig.pieces.boat, 30);
+  assert.equal(baseConfig.pieces.boat, 15);
   let s = put(game(), X, 'p1');
   s = build(s, XY);
   assert.equal(s.players[0].resources.sheep, 19);
   assert.equal(s.players[0].resources.wood, 19);
-  assert.equal(piecesLeft(s, 'p1').boat, 29);
+  assert.equal(piecesLeft(s, 'p1').boat, 14);
 });
 
 test('boats: only on maps with boats', () => {

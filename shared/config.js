@@ -15,7 +15,7 @@ export const baseConfig = {
   longestRoadMin: 5,
 
   // Double standard Catan (RULES.md "Pieces, costs, and bank").
-  pieces: { road: 30, settlement: 10, city: 8, boat: 30 },
+  pieces: { road: 30, settlement: 10, city: 8, boat: 15 },
   costs: {
     road: { brick: 1, wood: 1 },
     settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
