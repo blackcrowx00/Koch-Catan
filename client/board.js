@@ -95,9 +95,12 @@ export function renderBoard(game, hl = {}) {
 
   // Hexes
   const hexHL = new Set(hl.hexes || []);
+  const rolled = new Set(hl.rolled || []);
   for (const h of board.hexes) {
     const t = TERRAIN[h.terrain] || TERRAIN.desert;
     out.push(`<polygon class="hex" points="${hexPoints(h.q, h.r, 0.97)}" fill="${t.fill}"/>`);
+    if (rolled.has(h.id)) out.push(`<polygon class="rolled-hex" points="${hexPoints(h.q, h.r, 0.86)}"/>`);
+    if (hl.flash === h.id) out.push(`<polygon class="flash-hex" points="${hexPoints(h.q, h.r, 0.92)}"/>`);
     const [cx, cy] = hexCenter(h.q, h.r);
     if (h.terrain !== 'desert' && ICON[h.terrain]) {
       out.push(`<text class="hex-icon" x="${f(cx)}" y="${f(cy - 4.6)}">${ICON[h.terrain]}</text>`);
@@ -163,13 +166,16 @@ export function renderBoard(game, hl = {}) {
   for (const eid of hl.edges || []) {
     const [[x1, y1], [x2, y2]] = edgeEnds(geo, eid);
     const sel = hl.selected === eid ? ' selected' : '';
+    // Dark underlay + bright top line: visible on every terrain color.
+    out.push(`<line class="hl-edge-under${sel}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`);
     out.push(`<line class="hl-edge${sel}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`);
     out.push(`<line class="hit-edge" data-e="${esc(eid)}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`);
   }
   for (const vid of hl.vertices || []) {
     const [x, y] = vertexPos(vid);
     const sel = hl.selected === vid ? ' selected' : '';
-    out.push(`<circle class="hl-vertex${sel}" cx="${f(x)}" cy="${f(y)}" r="2"/>`);
+    out.push(`<circle class="hl-vertex-ring${sel}" cx="${f(x)}" cy="${f(y)}" r="${sel ? 3.3 : 2.7}"/>`);
+    out.push(`<circle class="hl-vertex${sel}" cx="${f(x)}" cy="${f(y)}" r="${sel ? 2.3 : 1.8}"/>`);
     out.push(`<circle class="hit-vertex" data-v="${esc(vid)}" cx="${f(x)}" cy="${f(y)}" r="${S / 2}"/>`);
   }
   return out.join('');

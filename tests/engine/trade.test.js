@@ -173,3 +173,21 @@ test('player trade: bad responses and bad targets are rejected', () => {
   rejects(game(), { type: 'proposeTrade', playerId: 'p1', give: { wood: -1 }, get: { ore: 1 } }, 'BAD_CARDS');
   rejects(game(), { type: 'proposeTrade', playerId: 'p1', give: 'wood', get: { ore: 1 } }, 'BAD_CARDS');
 });
+
+test('player trade: an offer closes once everyone it went to has declined', () => {
+  let s = act(game(), { type: 'proposeTrade', playerId: 'p1', give: { wood: 1 }, get: { ore: 1 } });
+  const id = s.turn.offers[0].id;
+  s = act(s, { type: 'respondTrade', playerId: 'p2', offerId: id, response: 'decline' });
+  assert.equal(s.turn.offers.length, 1);
+  const { state, events } = actEvents(s, { type: 'respondTrade', playerId: 'p3', offerId: id, response: 'decline' });
+  assert.equal(state.turn.offers.length, 0);
+  assert.equal(events[0].closed, true);
+});
+
+test('player trade: a declined counter closes it', () => {
+  let s = act(game(), { type: 'proposeTrade', playerId: 'p1', give: { wood: 1 }, get: { ore: 1 } });
+  s = act(s, { type: 'respondTrade', playerId: 'p2', offerId: s.turn.offers[0].id, response: 'counter', give: { ore: 1 }, get: { wood: 2 } });
+  const counter = s.turn.offers.find((o) => o.counterOf);
+  s = act(s, { type: 'respondTrade', playerId: 'p1', offerId: counter.id, response: 'decline' });
+  assert.ok(!s.turn.offers.some((o) => o.id === counter.id));
+});

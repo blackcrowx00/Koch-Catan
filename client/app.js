@@ -44,14 +44,72 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-let toastTimer = null;
-function toast(text) {
-  const t = $('toast');
-  t.textContent = text;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+// Pop-up messages stack so several at once (robber, steal, cards) are all readable.
+function toast(text, ms = 2600) {
+  const box = $('toast');
+  const item = el('div', { class: 'toast-item' }, text);
+  box.append(item);
+  box.hidden = false;
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => { item.remove(); if (!box.children.length) box.hidden = true; }, ms);
 }
+
+// ---------------------------------------------------------------------------
+// Turn alert: a 1-second pop-up and a short chime (switch on each phone).
+// iPhones don't let websites vibrate, and the chime is silent with the ringer switch off.
+
+const SOUND_KEY = 'catan.sound';
+let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } })();
+let audio = null;
+
+function unlockAudio() {
+  // Safari only allows sound after a tap; create and resume the context on the first one.
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch { audio = null; }
+}
+document.addEventListener('pointerdown', unlockAudio, { capture: true });
+
+function chime() {
+  if (!soundOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (const [i, freq] of [[0, 660], [1, 880]]) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const t = now + i * 0.16;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.32);
+  }
+}
+
+function renderSoundButton() {
+  const b = $('soundBtn');
+  b.textContent = soundOn ? '🔔' : '🔕';
+  b.setAttribute('aria-label', soundOn ? 'Turn chime off' : 'Turn chime on');
+  b.setAttribute('aria-pressed', String(soundOn));
+}
+
+function turnAlert(text) {
+  const a = $('turnAlert');
+  a.textContent = text;
+  a.hidden = false;
+  a.classList.remove('show');
+  void a.offsetWidth; // restart the animation
+  a.classList.add('show');
+  clearTimeout(turnAlert.timer);
+  turnAlert.timer = setTimeout(() => { a.hidden = true; }, 1000);
+  chime();
+}
+
+// Prompts that mean "you need to act now".
+const ACT_NOW = { orderRoll: 'Roll for turn order!', setupSettlement: 'Your turn to place!', roll: 'Your turn!', discard: 'Discard cards!' };
 
 const game = () => view && view.game;
 const youId = () => view && view.you && view.you.id;
@@ -68,7 +126,10 @@ function send(type, fields) {
 
 const net = createConnection({
   onState(state) {
+    const before = view && view.game && view.you ? view.game.prompt.kind : null;
     view = state;
+    const after = state.game && state.you ? state.game.prompt.kind : null;
+    if (before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
     if (state.you) kicked = false;
     render();
   },
@@ -85,9 +146,26 @@ const net = createConnection({
   },
   onEvent(events) {
     for (const e of events) {
-      if (e.type === 'stole' && e.victim === youId() && e.private) toast(`${nameOf(e.thief)} stole ${ICON[e.private.card]} from you`);
-      if (e.type === 'traded' && (e.with === youId() || e.from === youId())) toast('Trade done');
-      if (e.type === 'turnStarted' && e.playerId === youId() && !events.some((x) => x.type === 'gameOver')) toast('Your turn!');
+      const you = youId();
+      if (e.type === 'produced') {
+        const mine = e.gains[you];
+        if (mine) toast(`You got ${cardsText(mine)}`);
+      } else if (e.type === 'robberMoved') {
+        const stole = events.find((x) => x.type === 'stole');
+        const where = hexLabel(e.to);
+        const who = e.playerId === you ? 'You' : nameOf(e.playerId);
+        let text = `🦹 ${who} moved the robber to ${where}`;
+        if (stole) {
+          const victim = stole.victim === you ? 'you' : nameOf(stole.victim);
+          text += stole.private ? ` and stole ${ICON[stole.private.card]} from ${victim}` : ` and stole a card from ${victim}`;
+        }
+        toast(text, 4000);
+        flashHex(e.to);
+      } else if (e.type === 'traded' && (e.with === you || e.from === you)) {
+        toast('🤝 Trade done');
+      } else if (e.type === 'tradeDeclined' && e.from === you) {
+        toast(e.closed ? 'Everyone declined your offer' : `${nameOf(e.playerId)} declined your offer`);
+      }
     }
   },
 });
@@ -173,6 +251,27 @@ $('leaveBtn').addEventListener('click', () => send('leave'));
 // Game screen
 
 const boardView = createBoardView($('board'), onBoardTap);
+$('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch { /* ignore */ }
+  renderSoundButton();
+  if (soundOn) { unlockAudio(); chime(); }
+});
+renderSoundButton();
+
+function hexLabel(hexId) {
+  const h = game() && game().board.hexes.find((x) => x.id === hexId);
+  if (!h) return 'a hex';
+  return h.terrain === 'desert' ? 'the desert' : `${ICON[h.terrain] || ''}${h.number ?? ''}`;
+}
+
+// The hex the robber just moved to flashes for a few seconds on every phone.
+function flashHex(hexId) {
+  ui.flash = hexId;
+  if (game()) renderGame();
+  clearTimeout(flashHex.timer);
+  flashHex.timer = setTimeout(() => { ui.flash = null; if (game()) renderGame(); }, 3500);
+}
 $('zoomIn').addEventListener('click', () => boardView.zoomBy(1.5));
 $('zoomOut').addEventListener('click', () => boardView.zoomBy(1 / 1.5));
 $('zoomFit').addEventListener('click', () => boardView.fit());
@@ -185,7 +284,10 @@ function promptKey(g) {
 
 function highlights(g) {
   const p = g.prompt;
-  const hl = { selected: ui.selected };
+  const hl = { selected: ui.selected, flash: ui.flash };
+  // Hexes that produced this turn glow until the turn ends.
+  const d = g.turn && g.turn.dice;
+  if (d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => h.number === d[0] + d[1]).map((h) => h.id);
   if (p.kind === 'setupSettlement') hl.vertices = p.vertices;
   else if (p.kind === 'setupRoad') hl.edges = p.edges;
   else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);

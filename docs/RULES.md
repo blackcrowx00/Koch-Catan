@@ -63,6 +63,7 @@ Rules for v1. Items marked **(assumed)** are defaults still to confirm: build ea
   - Each side must give at least 1 card (no gifts).
   - You can't trade a resource for the same resource.
   - Non-active players can't trade with each other.
+  - An offer closes once everyone it was sent to has declined.
   - All open offers clear at the end of the turn.
 - **Bank and ports:** active player only, after rolling.
   - Bank: 4:1.

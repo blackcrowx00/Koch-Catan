@@ -10,7 +10,8 @@
 </head>
 <body>
 <div id="banner" class="banner" hidden></div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" hidden aria-live="polite"></div>
+<div id="turnAlert" class="turn-alert" hidden role="alert"></div>
 
 <!-- Lobby -->
 <main id="lobbyScreen" class="lobby" hidden>
@@ -53,6 +54,7 @@
   <div class="status-row">
     <div id="statusLine" class="status-line" aria-live="polite"></div>
     <div class="zoom">
+      <button type="button" id="soundBtn" aria-label="Turn chime off">🔔</button>
       <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
       <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
       <button type="button" id="zoomFit" aria-label="Fit board">⤢</button>

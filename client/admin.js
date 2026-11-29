@@ -19,12 +19,11 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-let toastTimer = null;
 function toast(text) {
-  $('toast').textContent = text;
+  const item = el('div', { class: 'toast-item' }, text);
+  $('toast').append(item);
   $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3000);
+  setTimeout(() => { item.remove(); if (!$('toast').children.length) $('toast').hidden = true; }, 3000);
 }
 
 function loadPin() { try { return sessionStorage.getItem(PIN_KEY) || ''; } catch { return ''; } }

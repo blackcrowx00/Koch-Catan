@@ -532,8 +532,12 @@ const handlers = {
     }
     if (a.response === 'decline') {
       if (!offer.declinedBy.includes(a.playerId)) offer.declinedBy.push(a.playerId);
-      if (offer.to !== null) state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
-      emit(ctx, { type: 'tradeDeclined', offerId: offer.id, playerId: a.playerId });
+      // An offer closes once everyone it was sent to has declined.
+      const askedOf = offer.to !== null ? [offer.to]
+        : state.players.filter((p) => !p.kicked && p.id !== offer.from).map((p) => p.id);
+      const closed = askedOf.every((id) => offer.declinedBy.includes(id));
+      if (closed) state.turn.offers = state.turn.offers.filter((o) => o.id !== offer.id);
+      emit(ctx, { type: 'tradeDeclined', offerId: offer.id, playerId: a.playerId, from: offer.from, closed });
       return;
     }
     if (a.response === 'counter') {
