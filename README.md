@@ -16,7 +16,10 @@ npm run simulate
 | Branch | Purpose |
 |---|---|
 | `claude/stable-2026-11-29` | **The stable build.** A frozen snapshot of the game tested on 2026-11-29 (version 2026-11-29.6, Phases 1-5 and 7). Nothing gets pushed to it. Use this one for real games. |
-| `claude/enhancements` | **Where new work goes.** Started identical to stable; enhancements land here so the stable build never breaks. |
+| `claude/enhancements` | **All enhancements together, for playing.** Each feature is also on its own `claude/feat-…` branch started from stable, so any one can be promoted to a new stable build on its own. |
+| `claude/feat-family-defaults` | Feature: family rules (pot, walls) and the random board on by default. |
+| `claude/feat-dice-anim` | Feature: dice roll animation and rattle. |
+| `claude/feat-recap` | Feature: end-of-game recap (dice chart, highlights, per-player stats). |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
 The tag **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as the frozen branch (`a012dbe`). The branch exists because Claude's environment can push branches but not tags. To make another tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type `stable-2026-11-29` ("Create new tag on publish") → **Target**: `claude/stable-2026-11-29` → **Publish release**.
