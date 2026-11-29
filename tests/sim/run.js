@@ -17,6 +17,10 @@ function checkInvariants(state) {
   for (const eid of Object.keys(state.board.roads)) {
     if (!geo.edges[eid] || geo.edges[eid].type === 'sea') return `road on bad edge ${eid}`;
   }
+  for (const eid of Object.keys(state.board.boats || {})) {
+    if (!geo.edges[eid] || geo.edges[eid].type === 'land') return `boat on bad edge ${eid}`;
+    if (state.board.roads[eid]) return `road and boat on the same edge ${eid}`;
+  }
   for (const [vid, owner] of Object.entries(state.board.walls || {})) {
     const b = state.board.buildings[vid];
     if (!b || b.owner !== owner || b.type !== 'city') return `wall not under its owner's city at ${vid}`;

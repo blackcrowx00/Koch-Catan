@@ -13,7 +13,7 @@ import { longestRoadLength, nextLongestRoadHolder } from './longestRoad.js';
 import { applyConfigHooks, foldHook, runStateHook, moduleAction, hasHook } from './modules/index.js';
 
 export const SCHEMA_VERSION = 1;
-const BASE_PIECES = ['road', 'settlement', 'city'];
+const BASE_PIECES = ['road', 'settlement', 'city', 'boat'];
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -39,10 +39,11 @@ export function makeConfig(overrides = {}) {
  * players: [{ id, name }] in seat order (clockwise). board: a BOARDS key or a board definition.
  */
 export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
-  const config = makeConfig(rules);
+  let config = makeConfig(rules);
   const rng = createRng(seed);
   let def = typeof board === 'string' ? BOARDS[board] : board;
   if (!def) throw new Error(`Unknown board: ${board}`);
+  if (def.boats) config = { ...config, boats: true }; // island maps turn boats on
   // A random board is drawn from the game's own seed, so the game replays exactly.
   if (def.random) def = generateRandomBoard(rng);
   return {
@@ -77,16 +78,20 @@ export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
 export const getPlayer = (state, id) => state.players.find((p) => p.id === id);
 
 export function piecesOnBoard(state, playerId) {
-  const out = { road: 0, settlement: 0, city: 0 };
+  const out = { road: 0, settlement: 0, city: 0, boat: 0 };
   for (const b of Object.values(state.board.buildings)) if (b.owner === playerId) out[b.type] += 1;
   for (const owner of Object.values(state.board.roads)) if (owner === playerId) out.road += 1;
+  for (const owner of Object.values(state.board.boats || {})) if (owner === playerId) out.boat += 1;
   return out;
 }
 
 export function piecesLeft(state, playerId) {
   const used = piecesOnBoard(state, playerId);
   const out = {};
-  for (const k of BASE_PIECES) out[k] = state.rules.pieces[k] - used[k];
+  for (const k of BASE_PIECES) {
+    if (k === 'boat' && !state.rules.boats) continue; // boats only on boat maps
+    out[k] = (state.rules.pieces[k] || 0) - used[k];
+  }
   return out;
 }
 
@@ -135,8 +140,64 @@ function roadEdgeError(state, eid) {
   const e = getGeometry(state.board).edges[eid];
   if (!e) return err('BAD_EDGE', 'That edge is not on the board.');
   if (e.type !== 'land' && e.type !== 'coast') return err('NOT_ROAD_EDGE', 'Roads go on land or coast edges.');
-  if (state.board.roads[eid]) return err('OCCUPIED', 'There is already a road there.');
+  if (state.board.roads[eid] || (state.board.boats || {})[eid]) return err('OCCUPIED', 'There is already a road or boat there.');
   return null;
+}
+
+// --- Boats (RULES.md "Boats") ---------------------------------------------------
+
+/** Sea or coast edge, boats on for this map, and empty (judged against `boats`). */
+function boatEdgeError(state, eid, boats = state.board.boats || {}) {
+  if (!state.rules.boats) return err('NO_BOATS', 'This map has no boats.');
+  const e = getGeometry(state.board).edges[eid];
+  if (!e) return err('BAD_EDGE', 'That edge is not on the board.');
+  if (e.type !== 'sea' && e.type !== 'coast') return err('NOT_BOAT_EDGE', 'Boats go on sea or coast edges.');
+  if (state.board.roads[eid] || boats[eid]) return err('OCCUPIED', 'There is already a road or boat there.');
+  return null;
+}
+
+/**
+ * A boat connects to your own settlement/city, or to another of your boats through a
+ * vertex without an opponent's building. Never directly to a road.
+ */
+function boatConnects(state, playerId, eid, boats = state.board.boats || {}) {
+  const geo = getGeometry(state.board);
+  for (const vid of geo.edges[eid].v) {
+    const b = state.board.buildings[vid];
+    if (b && b.owner === playerId) return true;
+    if (b) continue;
+    if (geo.vertices[vid].edges.some((x) => x !== eid && boats[x] === playerId)) return true;
+  }
+  return false;
+}
+
+/** A boat at the open end of a chain: one of its ends touches neither your building nor another of your boats. */
+function boatIsOpenEnd(state, playerId, eid) {
+  const geo = getGeometry(state.board);
+  const boats = state.board.boats || {};
+  return geo.edges[eid].v.some((vid) => {
+    const b = state.board.buildings[vid];
+    if (b && b.owner === playerId) return false;
+    return !geo.vertices[vid].edges.some((x) => x !== eid && boats[x] === playerId);
+  });
+}
+
+/** Boats the player may move now, each with the spots it may move to: [{ from, to: [eid] }]. */
+export function legalBoatMoves(state, playerId) {
+  if (!state.rules.boats || state.phase !== 'main' || state.turn.activePlayerId !== playerId) return [];
+  if (state.turn.boatMoved) return [];
+  if (state.rules.boatMoveAfterRoll ? state.turn.step !== 'main' : !['roll', 'main'].includes(state.turn.step)) return [];
+  const geo = getGeometry(state.board);
+  const boats = state.board.boats || {};
+  const out = [];
+  for (const [from, owner] of Object.entries(boats)) {
+    if (owner !== playerId || (state.turn.boatsBuilt || []).includes(from) || !boatIsOpenEnd(state, playerId, from)) continue;
+    const without = { ...boats };
+    delete without[from];
+    const to = Object.keys(geo.edges).filter((e) => e !== from && !boatEdgeError(state, e, without) && boatConnects(state, playerId, e, without));
+    if (to.length) out.push({ from, to });
+  }
+  return out;
 }
 
 /** Road connects to own building, or to own road through a vertex without an opponent building. */
@@ -156,18 +217,24 @@ export function buildError(state, playerId, piece, at) {
   const player = getPlayer(state, playerId);
   if (!BASE_PIECES.includes(piece)) return err('BAD_PIECE', `Unknown piece: ${piece}`);
   if (typeof at !== 'string') return err('BAD_SPOT', 'Pick a spot.');
+  if (piece === 'boat' && !state.rules.boats) return err('NO_BOATS', 'This map has no boats.');
   if (piecesLeft(state, playerId)[piece] <= 0) return err('NO_PIECES', `You have no ${piece}s left.`);
   const geo = getGeometry(state.board);
 
-  if (piece === 'road') {
+  if (piece === 'boat') {
+    const e = boatEdgeError(state, at);
+    if (e) return e;
+    if (!boatConnects(state, playerId, at)) return err('NOT_CONNECTED', 'A boat must connect to your coastal settlement or city, or to your boat.');
+  } else if (piece === 'road') {
     const e = roadEdgeError(state, at);
     if (e) return e;
     if (!roadConnects(state, playerId, at)) return err('NOT_CONNECTED', 'A road must connect to your road, settlement, or city.');
   } else if (piece === 'settlement') {
     const e = settlementSpotError(state, at);
     if (e) return e;
-    if (!geo.vertices[at].edges.some((x) => state.board.roads[x] === playerId)) {
-      return err('NOT_CONNECTED', 'A settlement must touch one of your roads.');
+    const boats = state.board.boats || {};
+    if (!geo.vertices[at].edges.some((x) => state.board.roads[x] === playerId || boats[x] === playerId)) {
+      return err('NOT_CONNECTED', 'A settlement must touch one of your roads or boats.');
     }
   } else if (piece === 'city') {
     const b = state.board.buildings[at];
@@ -183,7 +250,10 @@ export function buildError(state, playerId, piece, at) {
 export function legalBuilds(state, playerId) {
   const geo = getGeometry(state.board);
   const out = [];
-  for (const eid of Object.keys(geo.edges)) if (!buildError(state, playerId, 'road', eid)) out.push({ piece: 'road', at: eid });
+  for (const eid of Object.keys(geo.edges)) {
+    if (!buildError(state, playerId, 'road', eid)) out.push({ piece: 'road', at: eid });
+    if (state.rules.boats && !buildError(state, playerId, 'boat', eid)) out.push({ piece: 'boat', at: eid });
+  }
   for (const vid of Object.keys(geo.vertices)) {
     if (!buildError(state, playerId, 'settlement', vid)) out.push({ piece: 'settlement', at: vid });
     if (!buildError(state, playerId, 'city', vid)) out.push({ piece: 'city', at: vid });
@@ -199,6 +269,13 @@ export function legalSetupEdges(state) {
   if (!state.setup || state.setup.step !== 'road') return [];
   const geo = getGeometry(state.board);
   return geo.vertices[state.setup.lastSettlement].edges.filter((e) => !roadEdgeError(state, e));
+}
+
+/** On boat maps, a setup road may be a boat instead (from a coastal settlement). */
+export function legalSetupBoatEdges(state) {
+  if (!state.rules.boats || !state.setup || state.setup.step !== 'road') return [];
+  const geo = getGeometry(state.board);
+  return geo.vertices[state.setup.lastSettlement].edges.filter((e) => !boatEdgeError(state, e));
 }
 
 function opponentsOnHex(state, hexId, playerId) {
@@ -379,13 +456,15 @@ const handlers = {
     }
 
     if (typeof a.edge !== 'string') return err('BAD_SPOT', 'Place a road on an edge.');
-    const edgeErr = roadEdgeError(state, a.edge);
+    const asBoat = a.piece === 'boat';
+    const edgeErr = asBoat ? boatEdgeError(state, a.edge) : roadEdgeError(state, a.edge);
     if (edgeErr) return edgeErr;
     if (!geo.edges[a.edge].v.includes(s.lastSettlement)) {
       return err('NOT_CONNECTED', 'The setup road must touch the settlement you just placed.');
     }
-    state.board.roads[a.edge] = a.playerId;
-    emit(ctx, { type: 'built', playerId: a.playerId, piece: 'road', at: a.edge, setup: true });
+    if (asBoat) state.board.boats = { ...(state.board.boats || {}), [a.edge]: a.playerId };
+    else state.board.roads[a.edge] = a.playerId;
+    emit(ctx, { type: 'built', playerId: a.playerId, piece: asBoat ? 'boat' : 'road', at: a.edge, setup: true });
     updateLongestRoad(state, ctx);
     s.index += 1;
     s.step = 'settlement';
@@ -487,9 +566,34 @@ const handlers = {
     }
     removeCards(getPlayer(state, a.playerId).resources, state.rules.costs[a.piece]);
     if (a.piece === 'road') state.board.roads[a.at] = a.playerId;
-    else state.board.buildings[a.at] = { owner: a.playerId, type: a.piece };
+    else if (a.piece === 'boat') {
+      state.board.boats = { ...(state.board.boats || {}), [a.at]: a.playerId };
+      state.turn.boatsBuilt = [...(state.turn.boatsBuilt || []), a.at];
+    } else state.board.buildings[a.at] = { owner: a.playerId, type: a.piece };
     emit(ctx, { type: 'built', playerId: a.playerId, piece: a.piece, at: a.at });
     if (a.piece !== 'city') updateLongestRoad(state, ctx);
+  },
+
+  moveBoat(state, a, ctx) {
+    const e = requireActive(state, a.playerId, state.rules.boatMoveAfterRoll ? 'main' : null);
+    if (e) return e;
+    if (!state.rules.boats) return err('NO_BOATS', 'This map has no boats.');
+    if (!['roll', 'main'].includes(state.turn.step)) return err('WRONG_STEP', 'Finish the current step first.');
+    if (state.turn.boatMoved) return err('ALREADY_MOVED', 'You already moved a boat this turn.');
+    const boats = state.board.boats || {};
+    if (typeof a.from !== 'string' || boats[a.from] !== a.playerId) return err('NOT_YOUR_BOAT', 'Pick one of your boats.');
+    if ((state.turn.boatsBuilt || []).includes(a.from)) return err('BUILT_THIS_TURN', "You can't move a boat you built this turn.");
+    if (!boatIsOpenEnd(state, a.playerId, a.from)) return err('NOT_OPEN_END', 'Only a boat at the open end of a chain can move.');
+    if (a.to === a.from) return err('OCCUPIED', 'Pick a different spot.');
+    const without = { ...boats };
+    delete without[a.from];
+    const be = typeof a.to === 'string' ? boatEdgeError(state, a.to, without) : err('BAD_SPOT', 'Pick a spot.');
+    if (be) return be;
+    if (!boatConnects(state, a.playerId, a.to, without)) return err('NOT_CONNECTED', 'A boat must connect to your coastal settlement or city, or to your boat.');
+    state.board.boats = { ...without, [a.to]: a.playerId };
+    state.turn.boatMoved = true;
+    emit(ctx, { type: 'boatMoved', playerId: a.playerId, from: a.from, to: a.to });
+    updateLongestRoad(state, ctx);
   },
 
   bankTrade(state, a, ctx) {

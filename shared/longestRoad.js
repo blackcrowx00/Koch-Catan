@@ -7,30 +7,40 @@ import { getGeometry } from './board.js';
  */
 export function longestRoadLength(board, playerId) {
   const geo = getGeometry(board);
-  const mine = Object.keys(board.roads).filter((e) => board.roads[e] === playerId);
+  const boats = board.boats || {};
+  // Roads and boats both count (RULES.md "Boats": Longest Road).
+  const kind = (eid) => (board.roads[eid] === playerId ? 'road' : boats[eid] === playerId ? 'boat' : null);
+  const mine = Object.keys(geo.edges).filter((e) => kind(e));
   if (!mine.length) return 0;
   const blocked = (vid) => {
     const b = board.buildings[vid];
     return b && b.owner !== playerId;
   };
+  const ownBuilding = (vid) => {
+    const b = board.buildings[vid];
+    return b && b.owner === playerId;
+  };
   const used = new Set();
   let best = 0;
 
-  function walk(vid, len) {
+  function walk(vid, len, lastKind) {
     if (len > best) best = len;
     if (len > 0 && blocked(vid)) return; // can end here, can't pass through
     for (const eid of geo.vertices[vid].edges) {
-      if (used.has(eid) || board.roads[eid] !== playerId) continue;
+      const k = used.has(eid) ? null : kind(eid);
+      if (!k) continue;
+      // A route switches between roads and boats only at your own settlement or city.
+      if (lastKind && k !== lastKind && !ownBuilding(vid)) continue;
       used.add(eid);
       const e = geo.edges[eid];
-      walk(e.v[0] === vid ? e.v[1] : e.v[0], len + 1);
+      walk(e.v[0] === vid ? e.v[1] : e.v[0], len + 1, k);
       used.delete(eid);
     }
   }
 
   const starts = new Set();
   for (const eid of mine) for (const v of geo.edges[eid].v) starts.add(v);
-  for (const v of starts) walk(v, 0);
+  for (const v of starts) walk(v, 0, null);
   return best;
 }
 

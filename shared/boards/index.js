@@ -3,6 +3,7 @@
 import base from './base.js';
 import lake from './lake.js';
 import highlands from './highlands.js';
+import islands from './islands.js';
 
 export const BOARDS = {
   base,
@@ -10,9 +11,10 @@ export const BOARDS = {
   random: { id: 'random', name: 'Random', description: 'Terrain, numbers, and ports shuffled: a new board every game.', random: true },
   lake,
   highlands,
+  islands,
 };
 
 /** Name and description of every map, for menus. */
 export function mapList() {
-  return Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name || id, description: b.description || '' }));
+  return Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name || id, description: b.description || '', boats: Boolean(b.boats) }));
 }

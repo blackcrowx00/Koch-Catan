@@ -1,10 +1,11 @@
 // Random bot for the simulator. Picks a random legal-looking action for whoever must act.
 // Uses its own seeded RNG (not the game's) so a game replays exactly from its seed.
 import {
-  pendingActors, legalBuilds, legalSetupVertices, legalSetupEdges,
+  pendingActors, legalBuilds, legalSetupVertices, legalSetupEdges, legalSetupBoatEdges, legalBoatMoves,
   legalRobberHexes, robberVictims, tradeRatio, getPlayer,
 } from '../../shared/engine.js';
 import { RESOURCES, handSize, cardList, hasCards } from '../../shared/cards.js';
+import { getGeometry } from '../../shared/board.js';
 
 export function makeRand(seed) {
   let a = seed >>> 0;
@@ -42,9 +43,21 @@ export function chooseAction(state, rand, turnMemo) {
     const playerId = pendingActors(state)[0];
     if (state.setup.step === 'settlement') {
       const spots = legalSetupVertices(state);
-      return spots.length ? { type: 'placeSetup', playerId, vertex: rand.pick(spots) } : null;
+      if (!spots.length) return null;
+      // Best of three random corners by production, so starts are random but not hopeless.
+      const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+      const geo = getGeometry(state.board);
+      const pipsAt = (v) => geo.vertices[v].hexes.reduce((n, id) => {
+        const h = state.board.hexes.find((x) => x.id === id);
+        const ns = Array.isArray(h.number) ? h.number : h.number == null ? [] : [h.number];
+        return n + ns.reduce((m, x) => m + (PIPS[x] || 0), 0);
+      }, 0);
+      const picks = [rand.pick(spots), rand.pick(spots), rand.pick(spots)];
+      return { type: 'placeSetup', playerId, vertex: picks.sort((x, y) => pipsAt(y) - pipsAt(x))[0] };
     }
     const edges = legalSetupEdges(state);
+    const boats = legalSetupBoatEdges(state);
+    if (boats.length && (!edges.length || rand.chance(0.3))) return { type: 'placeSetup', playerId, edge: rand.pick(boats), piece: 'boat' };
     return edges.length ? { type: 'placeSetup', playerId, edge: rand.pick(edges) } : null;
   }
   if (state.phase !== 'main') return null;
@@ -97,7 +110,24 @@ export function chooseAction(state, rand, turnMemo) {
     if (of(piece).length && rand.chance(0.9)) return { type: 'build', playerId: active, ...rand.pick(of(piece)) };
   }
   if (of('wall').length && rand.chance(0.5)) return { type: 'buildWall', playerId: active, vertex: rand.pick(of('wall')).at };
-  if (of('road').length && rand.chance(0.6)) return { type: 'build', playerId: active, ...rand.pick(of('road')) };
+  // Once an open corner is already within reach, save for the settlement instead of
+  // spending wood on more roads or boats (keeps the random bot from drifting forever).
+  const geo = getGeometry(state.board);
+  const boatsMap = state.board.boats || {};
+  const canReachCorner = Object.keys(geo.vertices).some((v) => geo.vertices[v].land && !state.board.buildings[v]
+    && !geo.vertices[v].adj.some((x) => state.board.buildings[x])
+    && geo.vertices[v].edges.some((e) => state.board.roads[e] === active || boatsMap[e] === active));
+  const lineOdds = canReachCorner ? 0.1 : 0.6;
+  if (of('road').length && rand.chance(lineOdds)) return { type: 'build', playerId: active, ...rand.pick(of('road')) };
+  if (of('boat').length && rand.chance(lineOdds)) return { type: 'build', playerId: active, ...rand.pick(of('boat')) };
+  if (!turnMemo.movedBoat && rand.chance(0.2)) {
+    const moves = legalBoatMoves(state, active);
+    if (moves.length) {
+      turnMemo.movedBoat = true;
+      const m = rand.pick(moves);
+      return { type: 'moveBoat', playerId: active, from: m.from, to: rand.pick(m.to) };
+    }
+  }
 
   turnMemo.bank = turnMemo.bank || 0;
   if (turnMemo.bank < 3 && rand.chance(0.7)) {

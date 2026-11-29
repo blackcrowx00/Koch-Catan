@@ -21,7 +21,7 @@ export const GAME_INTENTS = new Set([
   'rollForOrder', 'placeSetup', 'rollDice', 'build', 'discard', 'moveRobber',
   'proposeTrade', 'respondTrade', 'cancelTrade', 'bankTrade', 'endTurn',
   // Family-rule modules (rejected by the engine unless the module is on).
-  'potRoll', 'buildWall',
+  'potRoll', 'buildWall', 'moveBoat',
 ]);
 
 export function createSession({ store = null, randomSeed = () => crypto.randomBytes(4).readUInt32LE(0) } = {}) {
