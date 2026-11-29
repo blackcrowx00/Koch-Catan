@@ -100,7 +100,7 @@ function renderSetup() {
     send('setSeats', { order });
   };
   $('seats').replaceChildren(...lobby.players.map((p, i) => el('li', { class: p.connected ? '' : 'away' },
-    el('span', { class: 'dot' }), el('span', { class: 'name grow' }, `${i + 1}. ${p.name}`),
+    el('span', { class: 'dot' }), el('span', { class: 'name grow' }, `${i + 1}. ${p.bot ? '🤖 ' : ''}${p.name}`),
     el('button', { type: 'button', class: 'secondary', 'aria-label': `Move ${p.name} up`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
     el('button', { type: 'button', class: 'secondary', 'aria-label': `Move ${p.name} down`, disabled: i === ids.length - 1, onclick: () => move(i, 1) }, '↓'),
     el('button', { type: 'button', class: 'secondary', 'aria-label': `Remove ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the lobby?`, () => send('kickPlayer', { playerId: p.id })) }, '✕'))));
@@ -122,12 +122,14 @@ function renderSetup() {
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;
   $('startBtn').disabled = !ok;
+  $('addBotBtn').disabled = n >= lobby.maxPlayers;
   $('startHint').textContent = ok ? `${n} players ready.` : `Need ${lobby.minPlayers}-${lobby.maxPlayers} players (have ${n}).`;
 }
 
 $('vpDown').addEventListener('click', () => send('setRules', { vpTarget: view.lobby.settings.vpTarget - 1 }));
 $('vpUp').addEventListener('click', () => send('setRules', { vpTarget: view.lobby.settings.vpTarget + 1 }));
 $('startBtn').addEventListener('click', () => send('startGame'));
+$('addBotBtn').addEventListener('click', () => send('addBot'));
 $('skipBtn').addEventListener('click', confirmThen('Skip the current turn? Any pending choices are made at random.', () => send('skipTurn')));
 $('undoBtn').addEventListener('click', confirmThen('Undo the last action?', () => send('undo')));
 $('resetBtn').addEventListener('click', confirmThen('End this game for everyone and go back to the lobby?', () => send('resetGame')));
@@ -152,7 +154,7 @@ function renderGame() {
     const pending = pendingFor(g, p.id);
     return el('li', { class: p.connected ? '' : 'away' },
       el('span', { class: 'dot' }),
-      el('span', { class: 'name grow' }, `${p.name}${p.kicked ? ' (removed)' : ''}`,
+      el('span', { class: 'name grow' }, `${p.bot ? '🤖 ' : ''}${p.name}${p.kicked ? ' (removed)' : ''}`,
         el('small', { class: 'muted' }, ` ${p.vp} VP · ${p.handCount} card${p.handCount === 1 ? '' : 's'}${p.connected ? '' : ' · offline'}`)),
       pending && !p.kicked ? el('button', { type: 'button', class: 'secondary', title: `Answer for them: ${pending}`, onclick: confirmThen(`Answer ${p.name}'s ${pending} with a random choice?`, () => send('resolvePrompt', { playerId: p.id })) }, `Resolve: ${pending}`) : null,
       !p.kicked && g.phase !== 'ended' ? el('button', { type: 'button', class: 'secondary', 'aria-label': `Kick ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the game? Their pieces stay; their cards are removed.`, () => send('kickPlayer', { playerId: p.id })) }, 'Kick') : null);

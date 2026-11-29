@@ -13,13 +13,14 @@ import { lanAddresses } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
 import { gameView, filterEvent } from './views.js';
+import { botStep, BOT_NAMES } from './bots.js';
 import { VERSION } from '../shared/version.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const ADMIN_OPS = new Set([
   'setRules', 'setSeats', 'startGame', 'resolvePrompt', 'skipTurn', 'kickPlayer', 'undo',
-  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame',
+  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot',
 ]);
 
 export function startServer({
@@ -32,6 +33,9 @@ export function startServer({
   pingMs = 30_000,
   quiet = false,
   seed,
+  // Pause between computer-player moves so people can follow along.
+  botDelayMs = process.env.BOT_DELAY_MS !== undefined ? Number(process.env.BOT_DELAY_MS) : 900,
+  botOfferWaitMs = 8000,
 } = {}) {
   const startedAt = Date.now();
   const store = saveDir ? createStore(saveDir) : null;
@@ -62,12 +66,39 @@ export function startServer({
   function connectedIds() {
     const out = new Set();
     for (const c of clients.values()) if (c.playerId) out.add(c.playerId);
+    for (const seat of session.state.seats) if (seat.bot) out.add(seat.id); // computer players are always here
     return out;
   }
 
   function seatsView() {
     const online = connectedIds();
-    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, color: p.color, seat: i, connected: online.has(p.id) }));
+    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, color: p.color, seat: i, connected: online.has(p.id), bot: Boolean(p.bot) }));
+  }
+
+  // --- computer players ------------------------------------------------------
+  const botMemos = {};
+  let botTimer = null;
+  function scheduleBots(delay = botDelayMs) {
+    if (botTimer || !session.state.game || !session.state.seats.some((s) => s.bot)) return;
+    botTimer = setTimeout(runBots, delay);
+  }
+  function runBots() {
+    botTimer = null;
+    let res;
+    try {
+      res = botStep(session, botMemos, { offerWaitMs: botOfferWaitMs });
+    } catch (e) {
+      console.error('computer player error', e);
+      return;
+    }
+    if (res.acted) broadcast(res.events); // broadcast schedules the next move
+    else if (res.waiting) scheduleBots(500); // a computer player is waiting for answers to its offer
+  }
+
+  function markBots(g) {
+    const bots = new Set(session.state.seats.filter((x) => x.bot).map((x) => x.id));
+    for (const p of g.players) p.bot = bots.has(p.id);
+    return g;
   }
 
   /** Everything one socket may see. */
@@ -87,7 +118,7 @@ export function startServer({
         colors: baseConfig.colors,
         maxPlayers: baseConfig.maxPlayers,
       },
-      game: st.game ? gameView(st.game, c.admin ? null : c.playerId, online) : null,
+      game: st.game ? markBots(gameView(st.game, c.admin ? null : c.playerId, online)) : null,
     };
     if (c.admin) {
       base.admin = {
@@ -113,6 +144,7 @@ export function startServer({
         send(ws, { type: 'event', events: events.map((e) => filterEvent(e, viewer)) });
       }
     }
+    scheduleBots();
   }
 
   function closeRevoked(playerId) {
@@ -213,6 +245,7 @@ export function startServer({
         case 'undo': res = session.undo(); break;
         case 'loadSave': res = session.loadSnapshot(msg.version); break;
         case 'resetGame': res = session.resetGame(); break;
+        case 'addBot': res = session.addBot(BOT_NAMES); break;
         case 'denyReclaim': res = session.denyReclaim(msg.requestId); break;
         case 'approveReclaim': {
           res = session.approveReclaim(msg.requestId);
@@ -307,6 +340,7 @@ export function startServer({
   });
 
   async function close() {
+    clearTimeout(botTimer);
     clearInterval(pingTimer);
     for (const ws of wss.clients) ws.terminate();
     await new Promise((r) => wss.close(r));

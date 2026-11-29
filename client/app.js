@@ -243,7 +243,7 @@ function renderLobby() {
   if (!lobby.players.length) list.append(el('li', { class: 'muted' }, 'No one yet.'));
   for (const p of lobby.players) {
     list.append(el('li', { class: p.connected ? '' : 'away' },
-      el('span', { class: 'dot' }), swatch(p, lobby.players), el('span', { class: 'name' }, p.name),
+      el('span', { class: 'dot' }), swatch(p, lobby.players), el('span', { class: 'name' }, `${p.bot ? '🤖 ' : ''}${p.name}`),
       p.id === youId() ? el('span', { class: 'tag' }, 'you') : !p.connected ? el('span', { class: 'tag' }, 'away') : null));
   }
 
@@ -262,7 +262,7 @@ function renderLobby() {
       $('reclaimText').textContent = 'Asked the host. Waiting for them to approve on their phone...';
     } else {
       $('reclaimText').textContent = 'If you were playing, tap your name. The host approves it on their phone.';
-      for (const p of game().players.filter((x) => !x.kicked)) {
+      for (const p of game().players.filter((x) => !x.kicked && !x.bot)) {
         box.append(el('button', { type: 'button', class: 'secondary wide', onclick: () => send('reclaimSeat', { playerId: p.id }) }, `I'm ${p.name}`));
       }
     }
@@ -394,7 +394,7 @@ function renderStrip(g) {
     const cls = ['chip', id === active ? 'active' : '', p.connected ? '' : 'away', p.kicked ? 'kicked' : ''].join(' ');
     strip.append(el('div', { class: cls },
       swatch(p, g.players),
-      el('span', { class: 'chip-name' }, id === youId() ? `${p.name} (you)` : p.name),
+      el('span', { class: 'chip-name' }, `${p.bot ? '🤖 ' : ''}${id === youId() ? `${p.name} (you)` : p.name}`),
       el('span', { class: 'chip-stats' },
         el('b', {}, `${p.vp}`), ' VP · ', `${p.handCount} 🂠`,
         g.awards.longestRoad === id ? ' · 🛣️' : '',

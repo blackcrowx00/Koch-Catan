@@ -90,6 +90,21 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       return { ok: true, playerId: seat.id, token: seat.token };
     },
 
+    /** Lobby only: add a computer player (it has no token and plays on the server). */
+    addBot(names) {
+      if (s.game) return fail('GAME_STARTED', 'Add computer players before the game starts.');
+      if (s.seats.length >= baseConfig.maxPlayers) return fail('LOBBY_FULL', `The game is full (${baseConfig.maxPlayers} players).`);
+      const taken = new Set(s.seats.map((p) => p.name.toLowerCase()));
+      const name = names.find((n) => !taken.has(n.toLowerCase())) || `Bot ${s.nextId}`;
+      const used = new Set(s.seats.map((p) => p.color));
+      const color = baseConfig.colors.find((c) => !used.has(c));
+      const seat = { id: `p${s.nextId++}`, name, token: null, color, bot: true };
+      s.seats.push(seat);
+      bumpLobby();
+      persist();
+      return { ok: true, playerId: seat.id };
+    },
+
     leave(playerId) {
       if (s.game) return fail('GAME_STARTED', 'You cannot leave a game in progress.');
       if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
@@ -116,6 +131,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     requestReclaim(playerId) {
       const seat = seatById(playerId);
       if (!seat) return fail('NO_SEAT', 'Pick your name from the list.');
+      if (seat.bot) return fail('BOT_SEAT', 'That seat belongs to a computer player.');
       const req = { id: `r${s.nextReclaim++}`, playerId, at: Date.now() };
       s.reclaims = s.reclaims.filter((r) => r.playerId !== playerId).concat(req);
       return { ok: true, request: req };
