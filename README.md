@@ -19,6 +19,6 @@ npm run simulate
 | `claude/enhancements` | **Where new work goes.** Started identical to stable; enhancements land here so the stable build never breaks. |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
-A git tag would be the usual way to mark the stable build, but this environment can push branches and not tags, so the frozen branch does that job. To make a real tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type `stable-2026-11-29` ("Create new tag on publish") → **Target**: `claude/stable-2026-11-29` → **Publish release**.
+The tag **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as the frozen branch (`a012dbe`). The branch exists because Claude's environment can push branches but not tags. To make another tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type `stable-2026-11-29` ("Create new tag on publish") → **Target**: `claude/stable-2026-11-29` → **Publish release**.
 
 To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.
