@@ -37,4 +37,8 @@ export const baseConfig = {
 
   // Rule modules (plug-ins) to enable, by name. See shared/modules/.
   modules: [],
+
+  // What a new lobby starts with (the admin can change it before each game; the
+  // choice is saved and kept for the next game). Family rules on, random board.
+  lobbyDefaults: { modules: ['pot', 'walls'], board: 'random' },
 };

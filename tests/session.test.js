@@ -90,6 +90,23 @@ test('admin: VP target, family modules, board, and seat order before the start',
   assert.equal(s.setRules({ vpTarget: 9 }).error.code, 'GAME_STARTED');
 });
 
+test('lobby defaults: family rules (pot, walls) on and a random board', () => {
+  const s = createSession();
+  assert.deepEqual(s.state.settings, { vpTarget: 8, modules: ['pot', 'walls'], board: 'random' });
+  s.join({ name: 'A' }); s.join({ name: 'B' }); s.join({ name: 'C' });
+  s.startGame();
+  assert.deepEqual(s.state.game.rules.modules, ['pot', 'walls']);
+  assert.equal(s.state.game.board.id, 'random');
+});
+
+test('lobby settings are kept for the next game and across a restart', () => {
+  const store = tmpStore();
+  const s = createSession({ store });
+  s.setRules({ modules: ['walls'], board: 'base', vpTarget: 10 });
+  const resumed = createSession({ store });
+  assert.deepEqual(resumed.state.settings, { vpTarget: 10, modules: ['walls'], board: 'base' });
+});
+
 test('admin: VP target defaults to 8', () => {
   assert.equal(started(3).s.state.game.rules.vpTarget, 8);
 });

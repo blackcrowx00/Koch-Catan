@@ -29,7 +29,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     lobbyVersion: 0,
     nextId: 1,
     seats: [],               // [{ id, name, token }] in seat order
-    settings: { vpTarget: baseConfig.vpTarget, modules: [], board: 'base' },
+    settings: { vpTarget: baseConfig.vpTarget, modules: [...baseConfig.lobbyDefaults.modules], board: baseConfig.lobbyDefaults.board },
     game: null,
     seen: {},                // playerId -> recent clientActionIds
     reclaims: [],            // [{ id, playerId, at }]
