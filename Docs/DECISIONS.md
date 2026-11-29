@@ -14,7 +14,11 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-27: **Rules stack:** base Catan, then family rules, then Seafarers/Cities & Knights components only (not full expansions).
 - 2026-11-27: **No development cards.**
 - 2026-11-27: **Rules as plug-in modules and config.** Family rules and expansions have to be added later without rewrites.
-- 2026-11-27: **Deferred:** event die, metropolis. **Dropped:** settlement majority.
+- 2026-11-27: **In v1:** pot rule. **Deferred:** event die, metropolis (separate later builds). **Dropped:** settlement majority.
 - 2026-11-27: **Approved defaults:** 10 VP (adjustable), standard ports and bank trades, walls +2 hand limit each, discard half rounded down, 15 boats, hand-designed island layout first, simple flat-colored hexes.
 - 2026-11-27: **Tooling:** Claude Pro with Claude Code; a Claude Project for planning chats; the repo (`docs/` and `CLAUDE.md`) is the source of truth.
 - 2026-11-27: **Private project.** Not published or distributed; own name and art.
+- 2026-11-28: **Host phone is the admin, not a player.** Replaces "host-only" above. Besides running the server, the Pixel 2 sets the game values (such as the VP target) before the game starts. Reason: the house rules set total VP before each game, and keeping setup on a phone nobody plays on keeps the player screens simple and fair.
+- 2026-11-28: **Flight date fixed: Tue 2026-12-15 (Southwest).** Code freeze stays on Day 14 (Dec 11). Reason: leaves about 4 days of buffer for slips; the cut order in `ROADMAP.md` still applies if the schedule tightens.
+- 2026-11-28: **Build from the iPad through Claude Code cloud sessions** for the first few days. Reason: no laptop available for 2-3 days, and cloud sessions plus GitHub in Safari cover the early phases.
+- 2026-11-28: **Docs live in the GitHub repo; the Claude Project holds copies.** Reason: one source of truth that coding sessions read, with the Project used for planning chats. Re-sync the Project copies when the docs change.
