@@ -149,6 +149,7 @@ body.board-full #controls .build-row { display: none; }
 .hex-icon { font-size: 4.2px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .token { fill: #f8f1df; stroke: #6d5b3d; stroke-width: .3; }
 .num { font: 700 3.4px -apple-system, system-ui, sans-serif; fill: #2a2118; text-anchor: middle; dominant-baseline: central; }
+.num.multi { font-size: 2.5px; }
 .num.red { fill: #c0281c; font-weight: 900; font-size: 3.8px; }
 .pip { fill: #2a2118; } .pip.red { fill: #c0281c; }
 .port-line { stroke: #f8f1df; stroke-width: .6; stroke-dasharray: 1 .8; }

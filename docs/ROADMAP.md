@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phases 3-5 built 2026-11-28. A full game ran through the UI on 3 emulated iPhones (Chromium) plus the admin page, with one phone dropped offline and reconnecting. Left: test on a real iPhone (Phases 4-5), then Phase 6 online playtest.
+**Current focus:** Phase 6 (online playtest). Phases 1-5 done; playtest feedback from 2026-11-29 applied (see DECISIONS). The pot rule stays in Phase 7.
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates
@@ -78,18 +78,18 @@ Result: 178 tests green. `npm run simulate`: 1,000 games each for 3 and 4 player
 
 Done when: the scripted full game passes, and killing and restarting the server mid-game resumes it.
 
-## Phase 4: Phone UI  [~] built; only the real-iPhone test is left
+## Phase 4: Phone UI  [x] done 2026-11-29
 - [x] SVG board that fits the screen, zoom buttons, legal-spot highlights, `touch-action: none` on the board
 - [x] Hand, build menu, dice, end turn
 - [x] Player panels (VP, card counts, Longest Road)
 - [x] Discard, robber, and victim prompts
 - [x] Game log (filtered per player)
 - [x] "Reconnecting..." banner
-- [ ] Tested on a real iPhone
+- [x] Tested on a real iPhone (iPhone 18, iPhone 15, iPad, MacBook; two human games)
 
 Done when: a full game runs on 3 browsers, including one iPhone.
 
-## Phase 5: Trading UI and polish  [~] built; needs an iPhone pass
+## Phase 5: Trading UI and polish  [x] done 2026-11-29
 - [x] Trade composer with several open offers; incoming-offer prompts with accept, decline, counter
 - [x] Bank/port shortcut using the best ratio
 - [x] Win screen and play again
@@ -103,6 +103,8 @@ Done when: every trade flow works on an iPhone.
 Done when: one full game is played online.
 
 ## Phase 7: Family rules (plug-in modules)
+(Done early at the playtest's request: 2 and 12 share one hex, on the fixed board.)
+
 - [ ] Pot rule: pot roll (even keep, odd pot), turn ends after it, count shown to everyone, snake-eyes payout
 - [ ] City walls: under own cities, one per city, +2 hand limit each
 - [ ] Random board with number rules and a fallback
@@ -118,6 +120,7 @@ Done when: module tests pass and the simulator passes with all family rules on.
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
 ## Later (not before the flight)
+- [ ] Choose the map in the lobby (water islands and others), asked for in the 2026-11-29 playtest
 - [ ] Boats and the hand-designed island board (rules are in RULES.md)
 - [ ] Random island layouts
 - [ ] Local single-phone (pass-and-play) mode

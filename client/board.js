@@ -1,7 +1,7 @@
 // SVG board. Pointy-top hexes in axial coordinates; geometry comes from the shared code.
 // The board is drawn as SVG markup inside a <div>; the HTML parser puts it in the SVG
 // namespace. Taps are found by data attributes (data-v vertex, data-e edge, data-h hex).
-import { getGeometry } from './shared/board.js';
+import { getGeometry, hexNumbers } from './shared/board.js';
 
 const S = 10;               // hex radius in SVG units
 const SQ3 = Math.sqrt(3);
@@ -134,11 +134,13 @@ export function renderBoard(game, hl = {}) {
     if (h.terrain !== 'desert' && ICON[h.terrain]) {
       out.push(`<text class="hex-icon" x="${f(cx)}" y="${f(cy - 4.6)}">${ICON[h.terrain]}</text>`);
     }
-    if (h.number != null) {
-      const red = h.number === 6 || h.number === 8;
+    const nums = hexNumbers(h);
+    if (nums.length) {
+      const red = nums.some((n) => n === 6 || n === 8);
       out.push(`<circle class="token${red ? ' red' : ''}" cx="${f(cx)}" cy="${f(cy + 1)}" r="3.6"/>`);
-      out.push(`<text class="num${red ? ' red' : ''}" x="${f(cx)}" y="${f(cy + 1.2)}">${h.number}</text>`);
-      const pips = PIPS[h.number] || 0;
+      const label = nums.join('/');
+      out.push(`<text class="num${red ? ' red' : ''}${nums.length > 1 ? ' multi' : ''}" x="${f(cx)}" y="${f(cy + 1.2)}">${label}</text>`);
+      const pips = nums.reduce((n, x) => n + (PIPS[x] || 0), 0);
       for (let i = 0; i < pips; i++) {
         out.push(`<circle class="pip${red ? ' red' : ''}" cx="${f(cx + (i - (pips - 1) / 2) * 0.9)}" cy="${f(cy + 3.4)}" r="0.32"/>`);
       }

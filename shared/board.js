@@ -13,12 +13,18 @@ import { SIDES, CORNERS, SIDE_CORNERS, cornerIds, edgeId, hexId, neighbor } from
 import { RESOURCES } from './cards.js';
 
 export const isLand = (terrain) => terrain !== 'sea';
+
+/** A hex's numbers as a list: [] for none, [n], or [2, 12] for the shared 2/12 hex. */
+export function hexNumbers(hex) {
+  if (Array.isArray(hex.number)) return hex.number;
+  return hex.number == null ? [] : [hex.number];
+}
 export const resourceOf = (terrain) => (RESOURCES.includes(terrain) ? terrain : null);
 
 /** Build the initial board state from a board definition (see boards/). */
 export function createBoardState(def) {
   const hexes = def.hexes.map((h) => ({
-    id: hexId(h.q, h.r), q: h.q, r: h.r, terrain: h.terrain, number: h.number ?? null,
+    id: hexId(h.q, h.r), q: h.q, r: h.r, terrain: h.terrain, number: Array.isArray(h.number) ? [...h.number] : h.number ?? null,
   }));
   const desert = hexes.find((h) => h.terrain === 'desert');
   const robberHex = def.robberHex ?? (desert ? desert.id : null);

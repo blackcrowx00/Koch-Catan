@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import base from '../../shared/boards/base.js';
-import { createBoardState, getGeometry, hexNeighbors, isLand, resourceOf } from '../../shared/board.js';
+import { createBoardState, getGeometry, hexNeighbors, isLand, resourceOf, hexNumbers } from '../../shared/board.js';
 import { cornerIds, sideEdgeId, SIDES } from '../../shared/hex.js';
 import { RESOURCES } from '../../shared/cards.js';
 
@@ -67,8 +67,8 @@ test('edge types: land, coast, and sea next to a sea hex', () => {
 
 test('base board matches the RULES.md table', () => {
   const t = (q, r) => byId[`${q},${r}`];
-  assert.deepEqual([t(0, -2).terrain, t(0, -2).number], ['sheep', 12]);
-  assert.deepEqual([t(-1, -1).terrain, t(-1, -1).number], ['brick', 2]);
+  assert.deepEqual([t(0, -2).terrain, t(0, -2).number], ['sheep', [2, 12]]);
+  assert.deepEqual([t(-1, -1).terrain, t(-1, -1).number], ['brick', 9]);
   assert.deepEqual([t(0, 0).terrain, t(0, 0).number], ['desert', null]);
   assert.deepEqual([t(2, 0).terrain, t(2, 0).number], ['wood', 8]);
   assert.deepEqual([t(0, 2).terrain, t(0, 2).number], ['wood', 9]);
@@ -80,11 +80,15 @@ test('base board: terrain counts 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 des
   assert.deepEqual(c, { wood: 4, sheep: 4, wheat: 4, brick: 3, ore: 3, desert: 1 });
 });
 
-test('base board: numbers 2 and 12 once, 3-6 and 8-11 twice, desert none', () => {
+test('base board: one shared 2/12 hex; 9 three times; 3-6, 8, 10, 11 twice; desert none', () => {
   const c = {};
-  for (const h of board.hexes) if (h.number != null) c[h.number] = (c[h.number] || 0) + 1;
-  assert.deepEqual(c, { 2: 1, 3: 2, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 2, 12: 1 });
+  for (const h of board.hexes) for (const n of hexNumbers(h)) c[n] = (c[n] || 0) + 1;
+  assert.deepEqual(c, { 2: 1, 3: 2, 4: 2, 5: 2, 6: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 1 });
+  const shared = board.hexes.filter((h) => hexNumbers(h).includes(2));
+  assert.equal(shared.length, 1);
+  assert.deepEqual(hexNumbers(shared[0]), [2, 12]);
   assert.equal(byId['0,0'].number, null);
+  assert.equal(board.hexes.filter((h) => hexNumbers(h).length).length, 18);
 });
 
 test('base board: no adjacent equal numbers, no adjacent 6/8, no adjacent same terrain', () => {
@@ -92,8 +96,9 @@ test('base board: no adjacent equal numbers, no adjacent 6/8, no adjacent same t
   for (const h of board.hexes) {
     for (const nid of hexNeighbors(board, h)) {
       const n = byId[nid];
-      if (h.number != null) assert.notEqual(h.number, n.number, `${h.id} and ${nid} share ${h.number}`);
-      assert.ok(!(red(h.number) && red(n.number)), `red numbers adjacent at ${h.id} and ${nid}`);
+      const mine = hexNumbers(h), theirs = hexNumbers(n);
+      for (const x of mine) assert.ok(!theirs.includes(x), `${h.id} and ${nid} share ${x}`);
+      assert.ok(!(mine.some(red) && theirs.some(red)), `red numbers adjacent at ${h.id} and ${nid}`);
       assert.notEqual(h.terrain, n.terrain, `${h.id} and ${nid} are both ${h.terrain}`);
     }
   }

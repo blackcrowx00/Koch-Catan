@@ -1,6 +1,7 @@
 // Player client: lobby, reclaim, and the game screen. Plain ES module, no build step.
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
+import { hexNumbers } from './shared/board.js';
 import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
@@ -279,7 +280,7 @@ renderSoundButton();
 function hexLabel(hexId) {
   const h = game() && game().board.hexes.find((x) => x.id === hexId);
   if (!h) return 'a hex';
-  return h.terrain === 'desert' ? 'the desert' : `${ICON[h.terrain] || ''}${h.number ?? ''}`;
+  return h.terrain === 'desert' ? 'the desert' : `${ICON[h.terrain] || ''}${hexNumbers(h).join('/')}`;
 }
 
 // The hex the robber just moved to flashes for a few seconds on every phone.
@@ -321,7 +322,7 @@ function highlights(g) {
   const hl = { selected: ui.selected, flash: ui.flash };
   // Hexes that produced this turn glow until the turn ends.
   const d = g.turn && g.turn.dice;
-  if (d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => h.number === d[0] + d[1]).map((h) => h.id);
+  if (d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => hexNumbers(h).includes(d[0] + d[1])).map((h) => h.id);
   if (p.kind === 'setupSettlement') hl.vertices = p.vertices;
   else if (p.kind === 'setupRoad') hl.edges = p.edges;
   else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);

@@ -3,11 +3,11 @@ export default {
   id: 'base',
   name: 'Base board',
   hexes: [
-    { q: 0, r: -2, terrain: 'sheep', number: 12 },
+    { q: 0, r: -2, terrain: 'sheep', number: [2, 12] }, // 2 and 12 share a hex (family rule)
     { q: 1, r: -2, terrain: 'ore', number: 9 },
     { q: 2, r: -2, terrain: 'wood', number: 4 },
 
-    { q: -1, r: -1, terrain: 'brick', number: 2 },
+    { q: -1, r: -1, terrain: 'brick', number: 9 },
     { q: 0, r: -1, terrain: 'wood', number: 3 },
     { q: 1, r: -1, terrain: 'sheep', number: 10 },
     { q: 2, r: -1, terrain: 'wheat', number: 5 },

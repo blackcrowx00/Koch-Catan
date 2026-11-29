@@ -5,7 +5,7 @@
 
 import { baseConfig } from './config.js';
 import { RESOURCES, emptyHand, handSize, hasCards, addCards, removeCards, parseCards, cardList } from './cards.js';
-import { createBoardState, getGeometry, isLand, resourceOf } from './board.js';
+import { createBoardState, getGeometry, isLand, resourceOf, hexNumbers } from './board.js';
 import { BOARDS } from './boards/index.js';
 import { createRng, randInt, rollDie } from './rng.js';
 import { longestRoadLength, nextLongestRoadHolder } from './longestRoad.js';
@@ -399,7 +399,7 @@ const handlers = {
       const geo = getGeometry(state.board);
       const gains = {};
       for (const h of state.board.hexes) {
-        if (h.number !== sum || h.id === state.board.robberHex) continue;
+        if (!hexNumbers(h).includes(sum) || h.id === state.board.robberHex) continue;
         const res = resourceOf(h.terrain);
         if (!res) continue;
         for (const vid of geo.hexVertices[h.id]) {

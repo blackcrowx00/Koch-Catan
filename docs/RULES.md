@@ -41,7 +41,7 @@ Rules for v1. Items marked **(assumed)** are defaults still to confirm: build ea
 
 ## Turn structure
 1. **Roll** both dice. Store each die, not only the sum.
-2. **Production:** for every hex with the rolled number, each adjacent settlement gets 1 card and each city 2. The robber's hex produces nothing.
+2. **Production:** for every hex with the rolled number, each adjacent settlement gets 1 card and each city 2. The robber's hex produces nothing. The 2/12 hex produces on a roll of 2 or 12 (family rule; see "Board rules").
 3. **On a 7:** see "Rolling a 7". No production. With the pot rule on, the turn ends right after the pot roll, so there's no trading or building on a 7 turn.
 4. **Trade and build** in any order. Both happen only after rolling.
 5. **End turn.** All open trade offers clear.
@@ -125,6 +125,7 @@ Order: discards, then robber, then steal, then the pot roll (if the pot rule is 
 ## Board rules
 - Fixed base board first (below), then random boards, then island boards (Later).
 - Random boards:
+  - 2 and 12 share one hex (family rule): it produces on a roll of either. So a board has one 2/12 token.
   - Adjacent hexes may not share the same number.
   - No two red numbers (6 or 8) adjacent.
   - Retry; if it keeps failing, relax a rule and flag it (never hang).
@@ -142,8 +143,8 @@ Rows from top (r = -2) to bottom (r = +2); each cell is terrain / number (q, r):
 
 | Row | Hexes, left to right |
 |---|---|
-| r = -2 | sheep/12 (0,-2) · ore/9 (1,-2) · wood/4 (2,-2) |
-| r = -1 | brick/2 (-1,-1) · wood/3 (0,-1) · sheep/10 (1,-1) · wheat/5 (2,-1) |
+| r = -2 | sheep/2·12 (0,-2) · ore/9 (1,-2) · wood/4 (2,-2) |
+| r = -1 | brick/9 (-1,-1) · wood/3 (0,-1) · sheep/10 (1,-1) · wheat/5 (2,-1) |
 | r = 0 | wheat/11 (-2,0) · ore/6 (-1,0) · desert (0,0) · brick/4 (1,0) · wood/8 (2,0) |
 | r = +1 | sheep/10 (-2,1) · wheat/5 (-1,1) · sheep/8 (0,1) · wheat/3 (1,1) |
 | r = +2 | brick/6 (-2,2) · ore/11 (-1,2) · wood/9 (0,2) |
@@ -162,7 +163,7 @@ Ports (each sits on the outer side of a hex; its two vertices get the port):
 | wood 2:1 | (-2, 2) | SE |
 | 3:1 | (-2, 1) | W |
 
-Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: 2 and 12 once each; 3-6 and 8-11 twice each. Ports: four 3:1 and one 2:1 per resource. Checked by script: no adjacent equal numbers, no adjacent 6/8, no two same terrains adjacent, 6s and 8s on four different resources, no two ports share a vertex. A Phase 2 test must confirm the same.
+Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 hex (2 and 12 share it); 9 three times; 3-6, 8, 10, 11 twice each. (Changed 2026-11-29: the 2 moved onto the 12's sheep hex, and the brick hex that had the 2 got a 9, chosen to keep the board rules and balance resources.) Ports: four 3:1 and one 2:1 per resource. Checked by script: no adjacent equal numbers, no adjacent 6/8, no two same terrains adjacent, 6s and 8s on four different resources, no two ports share a vertex. A Phase 2 test must confirm the same.
 
 ## Boats (Seafarers component, Later build)
 - Cost: 1 sheep + 1 wood. 15 per player. Island boards only.
