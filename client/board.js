@@ -18,9 +18,30 @@ export const TERRAIN = {
 
 export const ICON = { wood: '🌲', brick: '🧱', sheep: '🐑', wheat: '🌾', ore: '🪨' };
 
+// Okabe-Ito based: distinct with red-green color blindness. Older saves may use the
+// first set of names, so those still map to something.
 export const PLAYER_COLORS = {
-  red: '#d6402f', blue: '#2f6fd6', white: '#f4f1ea', orange: '#f08b24', green: '#2e9e55', brown: '#8a5a33',
+  blue: '#0072b2', orange: '#e69f00', white: '#f4f1ea', black: '#2b2b2e', pink: '#cc79a7', sky: '#56b4e9',
+  red: '#d55e00', green: '#009e73', brown: '#8a5a33',
 };
+export const COLOR_NAMES = { blue: 'Blue', orange: 'Orange', white: 'White', black: 'Black', pink: 'Pink', sky: 'Sky blue' };
+
+/** Text color that reads on top of a player color. */
+export function inkOn(colorName) {
+  return ['black', 'blue', 'red', 'green', 'brown'].includes(colorName) ? '#fff' : '#1f1b16';
+}
+
+/** Short labels so players never depend on color alone: first letter, or two if needed. */
+export function playerLabels(players) {
+  const out = {};
+  for (const p of players) {
+    const name = p.name.trim();
+    let len = 1;
+    while (len < 3 && players.some((o) => o.id !== p.id && o.name.trim().slice(0, len).toUpperCase() === name.slice(0, len).toUpperCase())) len++;
+    out[p.id] = name.slice(0, len).toUpperCase() || '?';
+  }
+  return out;
+}
 
 const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
 
@@ -66,16 +87,22 @@ export function boardBounds(board) {
   return { x: minX - m, y: minY - m, w: maxX - minX + 2 * m, h: maxY - minY + 2 * m };
 }
 
-function house(x, y, color, city) {
-  const k = city ? 1.25 : 0.9;
+function house(x, y, color, city, label, ink, dark) {
+  return houseShape(x, y, color, city, dark) +
+    `<text class="piece-label${city ? ' city' : ''}" x="${f(x + (city ? 0.3 : 0))}" y="${f(y + (city ? 0.7 : 0.55))}" fill="${ink}">${esc(label)}</text>`;
+}
+
+function houseShape(x, y, color, city, dark) {
+  const cls = dark ? 'piece dark' : 'piece';
+  const k = city ? 1.3 : 1.05;
   const w = 3.2 * k, h = 2.6 * k, roof = 2 * k;
   if (!city) {
     const pts = [[x - w / 2, y + h / 2], [x - w / 2, y - h / 2 + 0.3], [x, y - h / 2 - roof + 0.6], [x + w / 2, y - h / 2 + 0.3], [x + w / 2, y + h / 2]];
-    return `<polygon class="piece" points="${pts.map((p) => p.map(f).join(',')).join(' ')}" fill="${color}"/>`;
+    return `<polygon class="${cls}" points="${pts.map((p) => p.map(f).join(',')).join(' ')}" fill="${color}"/>`;
   }
   const pts = [[x - w / 2 - 0.8, y + h / 2], [x - w / 2 - 0.8, y - h / 2 + 0.2], [x - 0.6, y - h / 2 + 0.2], [x - 0.6, y - h / 2 - 1.2], [x + 0.6, y - h / 2 - 2.4],
     [x + w / 2 + 0.6, y - h / 2 - 1.2], [x + w / 2 + 0.6, y + h / 2]];
-  return `<polygon class="piece" points="${pts.map((p) => p.map(f).join(',')).join(' ')}" fill="${color}"/>`;
+  return `<polygon class="${cls}" points="${pts.map((p) => p.map(f).join(',')).join(' ')}" fill="${color}"/>`;
 }
 
 /**
@@ -86,7 +113,9 @@ export function renderBoard(game, hl = {}) {
   const board = game.board;
   const geo = getGeometry(board);
   const colorOf = {};
-  for (const p of game.players) colorOf[p.id] = PLAYER_COLORS[p.color] || '#888';
+  const labels = playerLabels(game.players);
+  const nameOfColor = {};
+  for (const p of game.players) { colorOf[p.id] = PLAYER_COLORS[p.color] || '#888'; nameOfColor[p.id] = p.color; }
   const out = [];
 
   // Sea backdrop
@@ -107,7 +136,7 @@ export function renderBoard(game, hl = {}) {
     }
     if (h.number != null) {
       const red = h.number === 6 || h.number === 8;
-      out.push(`<circle class="token" cx="${f(cx)}" cy="${f(cy + 1)}" r="3.6"/>`);
+      out.push(`<circle class="token${red ? ' red' : ''}" cx="${f(cx)}" cy="${f(cy + 1)}" r="3.6"/>`);
       out.push(`<text class="num${red ? ' red' : ''}" x="${f(cx)}" y="${f(cy + 1.2)}">${h.number}</text>`);
       const pips = PIPS[h.number] || 0;
       for (let i = 0; i < pips; i++) {
@@ -146,14 +175,15 @@ export function renderBoard(game, hl = {}) {
   for (const [eid, owner] of Object.entries(board.roads)) {
     const [[x1, y1], [x2, y2]] = edgeEnds(geo, eid);
     const sx = x1 + (x2 - x1) * 0.14, sy = y1 + (y2 - y1) * 0.14, ex = x2 - (x2 - x1) * 0.14, ey = y2 - (y2 - y1) * 0.14;
-    out.push(`<line class="road-outline" x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}"/>`);
+    const darkRoad = nameOfColor[owner] === 'black';
+    out.push(`<line class="road-outline${darkRoad ? ' dark' : ''}" x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}"/>`);
     out.push(`<line class="road" stroke="${colorOf[owner]}" x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}"/>`);
   }
 
   // Buildings
   for (const [vid, bld] of Object.entries(board.buildings)) {
     const [x, y] = vertexPos(vid);
-    out.push(house(x, y, colorOf[bld.owner], bld.type === 'city'));
+    out.push(house(x, y, colorOf[bld.owner], bld.type === 'city', labels[bld.owner], inkOn(nameOfColor[bld.owner]), nameOfColor[bld.owner] === 'black'));
   }
 
   // Highlights and tap targets (drawn last so they sit on top).

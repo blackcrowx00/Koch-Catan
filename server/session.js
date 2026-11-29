@@ -79,7 +79,9 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       const taken = s.seats.find((p) => p.name.toLowerCase() === clean.toLowerCase());
       if (taken) return fail('NAME_TAKEN', `Someone is already called ${taken.name}.`);
       if (s.seats.length >= baseConfig.maxPlayers) return fail('LOBBY_FULL', `The game is full (${baseConfig.maxPlayers} players).`);
-      const seat = { id: `p${s.nextId++}`, name: clean, token: newToken() };
+      const used = new Set(s.seats.map((p) => p.color));
+      const color = baseConfig.colors.find((c) => !used.has(c));
+      const seat = { id: `p${s.nextId++}`, name: clean, token: newToken(), color };
       s.seats.push(seat);
       bumpLobby();
       persist();
@@ -90,6 +92,20 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       if (s.game) return fail('GAME_STARTED', 'You cannot leave a game in progress.');
       if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
       s.seats = s.seats.filter((p) => p.id !== playerId);
+      bumpLobby();
+      persist();
+      return { ok: true };
+    },
+
+    /** Lobby only: pick a color nobody else has. */
+    setColor(playerId, color) {
+      if (s.game) return fail('GAME_STARTED', 'Colors are picked before the game starts.');
+      const seat = seatById(playerId);
+      if (!seat) return fail('NOT_JOINED', 'You have not joined.');
+      if (!baseConfig.colors.includes(color)) return fail('BAD_COLOR', 'Unknown color.');
+      const owner = s.seats.find((p) => p.color === color && p.id !== playerId);
+      if (owner) return fail('COLOR_TAKEN', `${owner.name} already has that color.`);
+      seat.color = color;
       bumpLobby();
       persist();
       return { ok: true };
@@ -190,7 +206,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
         return fail('PLAYER_COUNT', `Need ${baseConfig.minPlayers}-${baseConfig.maxPlayers} players (have ${n}).`);
       }
       const game = createGame({
-        players: s.seats.map(({ id, name }) => ({ id, name })),
+        players: s.seats.map(({ id, name, color }) => ({ id, name, color })),
         seed: seed ?? randomSeed(),
         rules: { vpTarget: s.settings.vpTarget, modules: s.settings.modules },
         board: s.settings.board,

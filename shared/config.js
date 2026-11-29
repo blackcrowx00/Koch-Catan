@@ -6,7 +6,9 @@ export const baseConfig = {
   minPlayers: 3,
   maxPlayers: 4,
   maxNameLength: 16,
-  colors: ['red', 'blue', 'white', 'orange', 'green', 'brown'],
+  // Player colors, picked in the lobby. Chosen to stay distinct with red-green color
+  // blindness (Okabe-Ito based); pieces also show the player's initial.
+  colors: ['blue', 'orange', 'white', 'black', 'pink', 'sky'],
 
   vpTarget: 8,
   vp: { settlement: 1, city: 2, longestRoad: 2 },

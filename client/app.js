@@ -1,7 +1,7 @@
 // Player client: lobby, reclaim, and the game screen. Plain ES module, no build step.
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
-import { createBoardView, ICON, PLAYER_COLORS } from './board.js';
+import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
 
@@ -115,7 +115,12 @@ const game = () => view && view.game;
 const youId = () => view && view.you && view.you.id;
 const me = () => game() && game().players.find((p) => p.id === youId());
 const nameOf = (id) => (game() ? game().players : view.lobby.players).find((p) => p.id === id)?.name || '?';
-const colorOf = (id) => PLAYER_COLORS[game()?.players.find((p) => p.id === id)?.color] || '#888';
+
+/** Color square with the player's initial, so color is never the only clue. */
+function swatch(p, all) {
+  const label = playerLabels(all)[p.id] || '?';
+  return el('span', { class: 'swatch', style: `background:${PLAYER_COLORS[p.color] || '#888'};color:${inkOn(p.color)}`, 'aria-hidden': 'true' }, label);
+}
 
 function send(type, fields) {
   if (!net.send(type, fields)) toast('Not connected. Trying again...');
@@ -198,7 +203,19 @@ function renderLobby() {
   $('joinCard').hidden = Boolean(meSeat) || inGame || (net.hasToken && !kicked);
   $('youCard').hidden = !meSeat || inGame;
   $('reclaimCard').hidden = !inGame || Boolean(view.you);
-  if (meSeat) $('youName').textContent = meSeat.name;
+  if (meSeat) {
+    $('youName').textContent = meSeat.name;
+    const picker = $('colorPicker');
+    picker.replaceChildren(...(lobby.colors || []).map((c) => {
+      const owner = lobby.players.find((p) => p.color === c && p.id !== meSeat.id);
+      return el('button', {
+        type: 'button', style: `background:${PLAYER_COLORS[c]};color:${inkOn(c)}`,
+        'aria-pressed': String(meSeat.color === c), disabled: Boolean(owner),
+        'aria-label': `${COLOR_NAMES[c] || c}${owner ? `, taken by ${owner.name}` : ''}`,
+        onclick: () => send('setColor', { color: c }),
+      }, meSeat.color === c ? `✓ ${COLOR_NAMES[c] || c}` : owner ? `${COLOR_NAMES[c] || c} (${owner.name})` : COLOR_NAMES[c] || c);
+    }));
+  }
 
   const full = lobby.players.length >= lobby.maxPlayers;
   $('joinBtn').disabled = (full && !meSeat) || pendingJoin;
@@ -209,7 +226,7 @@ function renderLobby() {
   if (!lobby.players.length) list.append(el('li', { class: 'muted' }, 'No one yet.'));
   for (const p of lobby.players) {
     list.append(el('li', { class: p.connected ? '' : 'away' },
-      el('span', { class: 'dot' }), el('span', { class: 'name' }, p.name),
+      el('span', { class: 'dot' }), swatch(p, lobby.players), el('span', { class: 'name' }, p.name),
       p.id === youId() ? el('span', { class: 'tag' }, 'you') : !p.connected ? el('span', { class: 'tag' }, 'away') : null));
   }
 
@@ -277,6 +294,23 @@ $('zoomOut').addEventListener('click', () => boardView.zoomBy(1 / 1.5));
 $('zoomFit').addEventListener('click', () => boardView.fit());
 window.addEventListener('resize', () => boardView.resize());
 
+// Full-screen board. iPhone Safari can't make a page truly full screen, so the board
+// expands to fill the window; where the browser allows it (iPad, Mac) it also goes full screen.
+function setFull(on) {
+  document.body.classList.toggle('board-full', on);
+  $('fullBtn').textContent = on ? '✕ Close' : '⛶ Full screen';
+  const root = document.documentElement;
+  try {
+    if (on && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch { /* not supported */ }
+  requestAnimationFrame(() => boardView.resize());
+}
+$('fullBtn').addEventListener('click', () => setFull(!document.body.classList.contains('board-full')));
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && document.body.classList.contains('board-full')) setFull(false);
+});
+
 function promptKey(g) {
   const p = g.prompt;
   return `${g.phase}|${p.kind}|${g.turn ? g.turn.number : ''}|${g.setup ? `${g.setup.index}${g.setup.step}` : ''}`;
@@ -342,7 +376,7 @@ function renderStrip(g) {
     if (!p) continue;
     const cls = ['chip', id === active ? 'active' : '', p.connected ? '' : 'away', p.kicked ? 'kicked' : ''].join(' ');
     strip.append(el('div', { class: cls },
-      el('span', { class: 'swatch', style: `background:${colorOf(id)}` }),
+      swatch(p, g.players),
       el('span', { class: 'chip-name' }, id === youId() ? `${p.name} (you)` : p.name),
       el('span', { class: 'chip-stats' },
         el('b', {}, `${p.vp}`), ' VP · ', `${p.handCount} 🂠`,
@@ -493,7 +527,7 @@ function renderWin(g) {
     el('div', { class: 'trophy' }, '🏆'),
     el('h2', {}, g.winner === youId() ? 'You win!' : `${nameOf(g.winner)} wins!`),
     el('ol', { class: 'scores' }, ranked.map((p) => el('li', {},
-      el('span', { class: 'swatch', style: `background:${colorOf(p.id)}` }), ` ${p.name}`, el('b', {}, `${p.vp} VP`)))),
+      swatch(p, g.players), ` ${p.name}`, el('b', {}, `${p.vp} VP`)))),
     view.you ? el('button', { type: 'button', class: 'big', onclick: () => send('playAgain') }, 'Play again') : null,
     el('button', { type: 'button', class: 'secondary', onclick: () => { ui.winDismissed = g.version; box.hidden = true; } }, 'Look at the board')));
   box.hidden = false;
@@ -552,7 +586,7 @@ function render() {
   renderBanner();
   if (!view) return;
   if (view.mode === 'game' && view.you && game()) renderGame();
-  else { closeSheet(); renderLobby(); }
+  else { closeSheet(); if (document.body.classList.contains('board-full')) setFull(false); renderLobby(); }
 }
 
 // Exposed for automated browser checks only.

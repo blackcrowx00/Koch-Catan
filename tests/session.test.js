@@ -263,3 +263,24 @@ test('reset and play again: back to the lobby with the same seats and tokens', (
   assert.ok(s.resetGame().ok);
   assert.equal(s.state.game, null);
 });
+
+test('colors: each player gets a different color; players can pick a free one before the start', () => {
+  const { s, seats } = lobbyOf(3);
+  const colors = s.state.seats.map((p) => p.color);
+  assert.equal(new Set(colors).size, 3);
+  assert.deepEqual(colors, baseConfig.colors.slice(0, 3));
+  assert.equal(s.setColor(seats[0].playerId, colors[1]).error.code, 'COLOR_TAKEN');
+  assert.equal(s.setColor(seats[0].playerId, 'plaid').error.code, 'BAD_COLOR');
+  assert.ok(s.setColor(seats[0].playerId, 'pink').ok);
+  s.startGame();
+  assert.equal(s.state.game.players.find((p) => p.id === seats[0].playerId).color, 'pink');
+  assert.equal(s.setColor(seats[1].playerId, 'sky').error.code, 'GAME_STARTED');
+});
+
+test('colors: a freed color goes to the next player who joins', () => {
+  const { s, seats } = lobbyOf(2);
+  const first = s.state.seats[0].color;
+  s.leave(seats[0].playerId);
+  s.join({ name: 'New' });
+  assert.equal(s.state.seats.find((p) => p.name === 'New').color, first);
+});

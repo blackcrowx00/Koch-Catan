@@ -64,7 +64,7 @@ export function startServer({
 
   function seatsView() {
     const online = connectedIds();
-    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, seat: i, connected: online.has(p.id) }));
+    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, color: p.color, seat: i, connected: online.has(p.id) }));
   }
 
   /** Everything one socket may see. */
@@ -80,6 +80,7 @@ export function startServer({
         players: seatsView(),
         settings: st.settings,
         minPlayers: baseConfig.minPlayers,
+        colors: baseConfig.colors,
         maxPlayers: baseConfig.maxPlayers,
       },
       game: st.game ? gameView(st.game, c.admin ? null : c.playerId, online) : null,
@@ -149,6 +150,14 @@ export function startServer({
         send(ws, { type: 'joined', playerId: res.playerId, token: res.token, clientActionId: msg.clientActionId });
         log(`join: ${res.playerId}`);
         return broadcast();
+      }
+
+      case 'setColor': {
+        if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'Join first.' } });
+        const res = session.setColor(c.playerId, msg.color);
+        reply(res);
+        if (!res.error) broadcast();
+        return undefined;
       }
 
       case 'leave': {

@@ -87,3 +87,10 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-28: **Builds and robber moves are two taps:** pick a glowing spot, then confirm. Reason: avoids mis-taps on a small phone board.
 - 2026-11-28: **"Play again"** is open to any player once the game ends; it returns everyone to the lobby with the same seats, and the admin starts the next game.
 - 2026-11-28: **No QR code.** The admin page shows the join URL in large text; players type it into Safari once and bookmark it. `client/vendor/` is gone, and the client has no dependencies. Reason: the small MIT QR library has web addresses in its comments and in an unused SVG helper, which the offline guard rejects; editing the vendored copy to slip past the guard isn't acceptable, and typing a short address once per session is fine for 3-4 people.
+
+## 2026-11-29: Playtest feedback (rounds 1-2)
+- 2026-11-29: **Playtest on real devices** (iPhone 18, iPhone 15, iPad, MacBook; two human games): everything worked. The pot roll and "turn ends after a 7" are the pot family rule, still scheduled for Phase 7 (kept there by choice).
+- 2026-11-29: **An offer closes once everyone it was sent to has declined** (RULES.md Trading). Reason: the proposer's offer stayed open with no one left to answer.
+- 2026-11-29: **Turn alert = 1 s full-screen yellow flash + short chime,** chime switchable per phone (🔔). iPhones don't allow websites to vibrate, and the chime is silent with the ringer switch off.
+- 2026-11-29: **Player colors changed for red-green color blindness:** blue, orange, white, black, pink, sky blue (Okabe-Ito based), picked in the lobby; every piece and chip shows the player's initial; 6/8 tokens get a heavy outline, not just red text. Config default `colors` changed at the user's request.
+- 2026-11-29: **Full-screen board** is a CSS overlay (iPhone Safari can't go truly full screen); real full screen is also requested where the browser allows it (iPad, Mac). **Landscape** puts the board left and the panels right. Neither can be forced: iPhone Safari can't lock orientation.
