@@ -9,7 +9,7 @@ import { renderOffers, openTradeSheet } from './trade.js';
 
 const $ = (id) => document.getElementById(id);
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
-const PIECE_LABEL = { road: 'Road', settlement: 'Settlement', city: 'City', wall: 'Wall' };
+const PIECE_LABEL = { road: 'Road', settlement: 'Settlement', city: 'City', wall: 'Wall', boat: 'Boat' };
 // Costs and limits come from the game's rules config (CLAUDE.md hard rule 5).
 const costOf = (piece) => (game() && game().rules.costs[piece]) || {};
 const hasModule = (g, name) => (g.rules.modules || []).includes(name);
@@ -327,7 +327,7 @@ function renderLobby() {
     : inGame ? 'A game is in progress.'
       : full && !meSeat ? 'The game is full.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
-          : 'Waiting for the host to start the game.';
+          : `Waiting for the host to start the game. Map: ${(lobby.maps || []).find((m) => m.id === lobby.settings.board)?.name || lobby.settings.board}.`;
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
@@ -414,11 +414,15 @@ function highlights(g) {
   const d = g.turn && g.turn.dice;
   if (!ui.rolling && d && d[0] + d[1] !== 7) hl.rolled = g.board.hexes.filter((h) => hexNumbers(h).includes(d[0] + d[1])).map((h) => h.id);
   if (p.kind === 'setupSettlement') hl.vertices = p.vertices;
-  else if (p.kind === 'setupRoad') hl.edges = p.edges;
+  else if (p.kind === 'setupRoad') hl.edges = [...new Set([...p.edges, ...(p.boatEdges || [])])];
   else if (p.kind === 'robber') hl.hexes = p.hexes.map((h) => h.hex);
-  else if (p.kind === 'main' && ui.piece) {
+  else if (p.kind === 'main' && ui.piece === 'moveBoat') {
+    // Two steps: pick one of your movable boats, then where it goes.
+    const moves = p.boatMoves || [];
+    hl.edges = ui.boatFrom ? (moves.find((m) => m.from === ui.boatFrom)?.to || []) : moves.map((m) => m.from);
+  } else if (p.kind === 'main' && ui.piece) {
     const spots = p.builds.filter((b) => b.piece === ui.piece).map((b) => b.at);
-    if (ui.piece === 'road') hl.edges = spots; else hl.vertices = spots; // settlement, city, wall
+    if (ui.piece === 'road' || ui.piece === 'boat') hl.edges = spots; else hl.vertices = spots; // settlement, city, wall
   }
   return hl;
 }
@@ -426,6 +430,12 @@ function highlights(g) {
 function onBoardTap(hit) {
   const id = hit.v || hit.e || hit.h;
   if (!id) return;
+  if (ui.piece === 'moveBoat' && !ui.boatFrom) {
+    ui.boatFrom = id;
+    ui.selected = null;
+    renderGame();
+    return;
+  }
   ui.selected = ui.selected === id ? null : id;
   ui.victim = null;
   renderGame();
@@ -441,7 +451,7 @@ function renderGame() {
     ui.promptKey = key;
     ui.selected = null;
     ui.victim = null;
-    if (g.prompt.kind !== 'main') ui.piece = null;
+    if (g.prompt.kind !== 'main') { ui.piece = null; ui.boatFrom = null; }
     if (g.prompt.kind !== 'discard') ui.discard = {};
   }
 
@@ -494,7 +504,9 @@ function statusText(g) {
     case 'discard': return `Too many cards: discard ${p.count}.`;
     case 'robber': return 'Move the robber: tap a glowing hex.';
     case 'potRoll': return 'Pot roll: even keeps the card, odd puts it in the pot. Then your turn ends.';
-    case 'main': return ui.piece ? `Tap a glowing spot for your ${ui.piece}.` : 'Trade, build, or end your turn.';
+    case 'main':
+      if (ui.piece === 'moveBoat') return ui.boatFrom ? 'Tap where the boat goes.' : 'Move a boat: tap one of your glowing boats.';
+      return ui.piece ? `Tap a glowing spot for your ${ui.piece}.` : 'Trade, build, or end your turn.';
     case 'kicked': return 'You were removed from this game.';
     case 'ended': return `${nameOf(g.winner)} won the game.`;
     default: break;
@@ -548,6 +560,20 @@ function renderControls(g) {
     if (rolls) box.append(el('p', { class: 'muted center' }, rolls));
     return;
   }
+  if (p.kind === 'setupRoad' && (p.boatEdges || []).length) {
+    // Boat maps: the setup road may be a boat instead.
+    const canRoad = ui.selected && p.edges.includes(ui.selected);
+    const canBoat = ui.selected && p.boatEdges.includes(ui.selected);
+    if (!ui.selected) {
+      box.append(el('button', { type: 'button', class: 'big', disabled: true }, 'Tap an edge for your road or boat'));
+      return;
+    }
+    const row = el('div', { class: 'row' });
+    if (canRoad) row.append(el('button', { type: 'button', class: 'big grow', onclick: () => send('placeSetup', { edge: ui.selected }) }, 'Place road'));
+    if (canBoat) row.append(el('button', { type: 'button', class: 'big grow', onclick: () => send('placeSetup', { edge: ui.selected, piece: 'boat' }) }, '⛵ Place boat'));
+    box.append(row);
+    return;
+  }
   if (p.kind === 'setupSettlement' || p.kind === 'setupRoad') {
     const isRoad = p.kind === 'setupRoad';
     box.append(el('button', {
@@ -584,6 +610,16 @@ function renderControls(g) {
     return;
   }
   if (p.kind === 'main') {
+    if (ui.piece === 'moveBoat') {
+      const row = el('div', { class: 'row' });
+      row.append(el('button', { type: 'button', class: 'secondary', onclick: () => { ui.piece = null; ui.boatFrom = null; ui.selected = null; renderGame(); } }, 'Cancel'));
+      row.append(el('button', {
+        type: 'button', class: 'grow', disabled: !ui.boatFrom || !ui.selected,
+        onclick: () => { send('moveBoat', { from: ui.boatFrom, to: ui.selected }); ui.piece = null; ui.boatFrom = null; ui.selected = null; },
+      }, !ui.boatFrom ? 'Tap the boat to move' : ui.selected ? 'Move the boat here' : 'Tap where it goes'));
+      box.append(row);
+      return;
+    }
     if (ui.piece) {
       const row = el('div', { class: 'row' });
       row.append(el('button', { type: 'button', class: 'secondary', onclick: () => { ui.piece = null; ui.selected = null; renderGame(); } }, 'Cancel'));
@@ -598,8 +634,8 @@ function renderControls(g) {
       box.append(row);
       return;
     }
-    const buildRow = el('div', { class: 'row build-row' });
-    const pieces = ['road', 'settlement', 'city'].concat(hasModule(g, 'walls') ? ['wall'] : []);
+    const buildRow = el('div', { class: 'row wrap build-row' });
+    const pieces = ['road', 'settlement', 'city'].concat(g.rules.boats ? ['boat'] : [], hasModule(g, 'walls') ? ['wall'] : []);
     for (const piece of pieces) {
       const spots = p.builds.filter((b) => b.piece === piece).length;
       const left = piecesLeftOf(g, piece);
@@ -612,6 +648,7 @@ function renderControls(g) {
     box.append(buildRow);
     box.append(el('div', { class: 'row' },
       el('button', { type: 'button', class: 'secondary grow', onclick: () => openTradeSheet(g, tradeCtx()) }, '🤝 Trade'),
+      (p.boatMoves || []).length ? el('button', { type: 'button', class: 'secondary grow', onclick: () => { ui.piece = 'moveBoat'; ui.boatFrom = null; ui.selected = null; renderGame(); } }, '⛵ Move boat') : null,
       el('button', { type: 'button', class: 'grow', onclick: () => send('endTurn') }, 'End turn')));
   }
 }
@@ -626,7 +663,7 @@ function renderHand(g) {
       el('span', { class: 'card-icon' }, ICON[r]), el('b', {}, mine.resources[r])));
   }
   box.append(el('div', { class: 'card pieces' },
-    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}${hasModule(g, 'walls') ? ` 🧱${piecesLeftOf(g, 'wall')}` : ''}`)));
+    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}${hasModule(g, 'walls') ? ` 🧱${piecesLeftOf(g, 'wall')}` : ''}${g.rules.boats ? ` ⛵${mine.piecesLeft.boat}` : ''}`)));
 }
 
 function renderLog(g) {

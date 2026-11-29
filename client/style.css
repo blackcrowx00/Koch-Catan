@@ -273,3 +273,6 @@ button.build:disabled { border-color: var(--line); }
 .version { font-size: 12px; margin-top: 16px; }
 
 .recap .legend { font-size: 13px; margin: 8px 0 0; }
+/* ---------- admin map choice ---------- */
+.map-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 8px 14px; line-height: 1.25; }
+.map-choice small { font-weight: 400; font-size: 13px; opacity: .9; }

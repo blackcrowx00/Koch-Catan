@@ -102,7 +102,8 @@ export function getGeometry(board) {
     const c = cornerIds(p.q, p.r);
     const pv = SIDE_CORNERS[p.side].map((k) => c[k]);
     for (const vid of pv) if (vertices[vid]) vertices[vid].port = p.type;
-    portList.push({ ...p, vertices: pv, outer: !hexById[hexId(...neighbor(p.q, p.r, p.side))] });
+    const facing = hexById[hexId(...neighbor(p.q, p.r, p.side))];
+    portList.push({ ...p, vertices: pv, outer: !facing || !isLand(facing.terrain) }); // faces sea or the board edge
   }
 
   // Only layout-level data goes in the cache (no terrain or numbers): boards with the

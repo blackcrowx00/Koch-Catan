@@ -1,7 +1,8 @@
 // Fixed base board, copied from docs/RULES.md ("Fixed base board"). Data, not code.
 export default {
   id: 'base',
-  name: 'Base board',
+  name: 'Classic',
+  description: 'The fixed starting board from the rules: 2/12 on the top sheep hex.',
   hexes: [
     { q: 0, r: -2, terrain: 'sheep', number: [2, 12] }, // 2 and 12 share a hex (family rule)
     { q: 1, r: -2, terrain: 'ore', number: 9 },

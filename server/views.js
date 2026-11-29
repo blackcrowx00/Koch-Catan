@@ -4,7 +4,7 @@
 // so it shows counts only. The rng is never sent (it would let a client predict dice).
 
 import {
-  getPlayer, victoryPoints, piecesLeft, legalBuilds, legalSetupVertices, legalSetupEdges,
+  getPlayer, victoryPoints, piecesLeft, legalBuilds, legalSetupVertices, legalSetupEdges, legalSetupBoatEdges, legalBoatMoves,
   legalRobberHexes, robberVictims, tradeRatio,
 } from '../shared/engine.js';
 import { longestRoadLength } from '../shared/longestRoad.js';
@@ -28,7 +28,7 @@ function promptFor(state, id) {
     if (state.setup.order[state.setup.index] !== id) return { kind: 'wait' };
     return state.setup.step === 'settlement'
       ? { kind: 'setupSettlement', vertices: legalSetupVertices(state) }
-      : { kind: 'setupRoad', edges: legalSetupEdges(state) };
+      : { kind: 'setupRoad', edges: legalSetupEdges(state), boatEdges: legalSetupBoatEdges(state) };
   }
   const t = state.turn;
   if (t.step === 'potRoll') return t.activePlayerId === id ? { kind: 'potRoll' } : { kind: 'wait' };
@@ -45,7 +45,7 @@ function promptFor(state, id) {
   }
   const ratios = {};
   for (const r of RESOURCES) ratios[r] = tradeRatio(state, id, r);
-  return { kind: 'main', builds: legalBuilds(state, id), ratios };
+  return { kind: 'main', builds: legalBuilds(state, id), ratios, boatMoves: legalBoatMoves(state, id) };
 }
 
 /**

@@ -3,7 +3,7 @@
 // any random choice from state.rng so it replays exactly.
 
 import {
-  applyAction, getPlayer, legalSetupVertices, legalSetupEdges, legalRobberHexes, robberVictims,
+  applyAction, getPlayer, legalSetupVertices, legalSetupEdges, legalSetupBoatEdges, legalRobberHexes, robberVictims,
   updateLongestRoad, finishOrderRoll, startMainPhase, newTurn, emit, commit,
 } from './engine.js';
 import { cardList } from './cards.js';
@@ -30,7 +30,9 @@ export function randomPromptAction(state, playerId) {
       return spots.length ? { type: 'placeSetup', playerId, vertex: pickFrom(state, spots) } : null;
     }
     const edges = legalSetupEdges(state);
-    return edges.length ? { type: 'placeSetup', playerId, edge: pickFrom(state, edges) } : null;
+    if (edges.length) return { type: 'placeSetup', playerId, edge: pickFrom(state, edges) };
+    const boats = legalSetupBoatEdges(state);
+    return boats.length ? { type: 'placeSetup', playerId, edge: pickFrom(state, boats), piece: 'boat' } : null;
   }
   if (state.phase !== 'main') return null;
   const t = state.turn;

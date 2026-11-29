@@ -124,6 +124,7 @@ Order: discards, then robber, then steal, then the pot roll (if the pot rule is 
 
 ## Board rules
 - Fixed base board first (below), then random boards, then island boards (Later).
+- Map catalog: the admin picks a map per game. Besides the fixed base board ("Classic") and random boards there are fixed alternatives, **Lake** (water in the middle, no desert; the robber starts off the board until the first 7) and **Highlands** (ore and wheat in the middle). Every fixed map follows the same board rules below, and ports always face the sea or the board's edge. Map data lives in `shared/boards/`.
 - Random boards:
   - 2 and 12 share one hex (family rule): it produces on a roll of either. So a board has one 2/12 token.
   - Adjacent hexes may not share the same number.
@@ -166,7 +167,7 @@ Ports (each sits on the outer side of a hex; its two vertices get the port):
 Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 hex (2 and 12 share it); 9 three times; 3-6, 8, 10, 11 twice each. (Changed 2026-11-29: the 2 moved onto the 12's sheep hex, and the brick hex that had the 2 got a 9, chosen to keep the board rules and balance resources.) Ports: four 3:1 and one 2:1 per resource. Checked by script: no adjacent equal numbers, no adjacent 6/8, no two same terrains adjacent, 6s and 8s on four different resources, no two ports share a vertex. A Phase 2 test must confirm the same.
 
 ## Boats (Seafarers component, Later build)
-- Cost: 1 sheep + 1 wood. 15 per player. Island boards only.
+- Cost: 1 sheep + 1 wood. 15 per player (but see Open items: the Pieces table and DECISIONS say 30). Island boards only.
 - **Placement:**
   - A boat goes on a sea or coast edge.
   - It must connect to your coastal settlement or city, or extend one of your boats.
@@ -197,3 +198,4 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 he
 1. Turn-order roll ties: re-roll among the tied players. (assumed)
 2. Boat moves happen after rolling. (assumed)
 3. Which Seafarers and Cities & Knights components come next after v1.
+4. Boats per player: the Boats section says 15, the Pieces table and DECISIONS (doubled pieces) say 30. The game uses 30 (config `pieces.boat`). Confirm.

@@ -15,11 +15,12 @@ export const baseConfig = {
   longestRoadMin: 5,
 
   // Double standard Catan (RULES.md "Pieces, costs, and bank").
-  pieces: { road: 30, settlement: 10, city: 8 },
+  pieces: { road: 30, settlement: 10, city: 8, boat: 30 },
   costs: {
     road: { brick: 1, wood: 1 },
     settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
     city: { ore: 3, wheat: 2 },
+    boat: { sheep: 1, wood: 1 },
   },
   production: { settlement: 1, city: 2 },
 
@@ -31,6 +32,11 @@ export const baseConfig = {
   // (assumed) RULES.md open item 1: players tied for the highest turn-order roll re-roll.
   // false: the tied player earliest in seat order goes first.
   orderRollTiesReroll: true,
+
+  // Boats (RULES.md "Boats"): only on maps that turn them on (the map sets this).
+  boats: false,
+  // (assumed) RULES.md open item 2: boats move only after rolling. false: also before.
+  boatMoveAfterRoll: true,
 
   maxOpenOffers: 10,
   logLimit: 100,

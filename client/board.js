@@ -179,6 +179,17 @@ export function renderBoard(game, hl = {}) {
     out.push(`<g class="robber"><ellipse cx="${f(x)}" cy="${f(y + 2.6)}" rx="2" ry="0.8"/><path d="M${f(x - 1.6)},${f(y + 2.6)} Q${f(x - 1.4)},${f(y - 1)} ${f(x)},${f(y - 1)} Q${f(x + 1.4)},${f(y - 1)} ${f(x + 1.6)},${f(y + 2.6)} Z"/><circle cx="${f(x)}" cy="${f(y - 2)}" r="1.3"/></g>`);
   }
 
+  // Boats: a small sailboat on the middle of the edge, in the owner's color.
+  for (const [eid, owner] of Object.entries(board.boats || {})) {
+    const [[x1, y1], [x2, y2]] = edgeEnds(geo, eid);
+    const x = (x1 + x2) / 2, y = (y1 + y2) / 2;
+    const ink = nameOfColor[owner] === 'black' ? '#f4f1ea' : '#1f1b16';
+    out.push(`<g class="boat" transform="translate(${f(x)} ${f(y)})">`
+      + `<path d="M-2.4,0.4 L2.4,0.4 L1.5,1.7 L-1.5,1.7 Z" fill="${colorOf[owner]}" stroke="${ink}" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<path d="M-0.1,0.3 L-0.1,-2.6 L1.9,0 Z" fill="${colorOf[owner]}" stroke="${ink}" stroke-width=".3" stroke-linejoin="round"/>`
+      + '</g>');
+  }
+
   // Roads
   for (const [eid, owner] of Object.entries(board.roads)) {
     const [[x1, y1], [x2, y2]] = edgeEnds(geo, eid);
