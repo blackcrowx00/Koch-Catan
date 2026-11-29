@@ -2,7 +2,7 @@
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
 import { hexNumbers } from './shared/board.js';
-import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels } from './board.js';
+import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels, playerColor } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
 
@@ -120,7 +120,7 @@ const nameOf = (id) => (game() ? game().players : view.lobby.players).find((p) =
 /** Color square with the player's initial, so color is never the only clue. */
 function swatch(p, all) {
   const label = playerLabels(all)[p.id] || '?';
-  return el('span', { class: 'swatch', style: `background:${PLAYER_COLORS[p.color] || '#888'};color:${inkOn(p.color)}`, 'aria-hidden': 'true' }, label);
+  return el('span', { class: 'swatch', style: `background:${playerColor(p, all.indexOf(p))};color:${inkOn(p.color)}`, 'aria-hidden': 'true' }, label);
 }
 
 function send(type, fields) {

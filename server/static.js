@@ -35,7 +35,8 @@ export function makeStaticHandler({ clientDir, sharedDir }) {
       try { stat = fs.statSync(file); } catch { return false; }
       if (!stat.isFile()) return false;
       const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+      // no-store: browsers never reuse an old copy, so a reload always gets the current version.
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
       if (req.method === 'HEAD') { res.end(); return true; }
       fs.createReadStream(file).pipe(res);
       return true;

@@ -24,6 +24,12 @@ export const PLAYER_COLORS = {
   blue: '#0072b2', orange: '#e69f00', white: '#f4f1ea', black: '#2b2b2e', pink: '#cc79a7', sky: '#56b4e9',
   red: '#d55e00', green: '#009e73', brown: '#8a5a33',
 };
+const FALLBACK = ['#0072b2', '#e69f00', '#f4f1ea', '#2b2b2e', '#cc79a7', '#56b4e9'];
+
+/** A player's color; an unknown name (e.g. from an older save) still gets a distinct color, never grey. */
+export function playerColor(p, index = 0) {
+  return PLAYER_COLORS[p.color] || FALLBACK[(p.seat ?? index) % FALLBACK.length];
+}
 export const COLOR_NAMES = { blue: 'Blue', orange: 'Orange', white: 'White', black: 'Black', pink: 'Pink', sky: 'Sky blue' };
 
 /** Text color that reads on top of a player color. */
@@ -115,7 +121,7 @@ export function renderBoard(game, hl = {}) {
   const colorOf = {};
   const labels = playerLabels(game.players);
   const nameOfColor = {};
-  for (const p of game.players) { colorOf[p.id] = PLAYER_COLORS[p.color] || '#888'; nameOfColor[p.id] = p.color; }
+  game.players.forEach((p, i) => { colorOf[p.id] = playerColor(p, i); nameOfColor[p.id] = p.color; });
   const out = [];
 
   // Sea backdrop

@@ -31,6 +31,8 @@ test('serves client/ at / and shared/ at /shared/', async () => {
 
   const app = await fetch(`${base}/app.js`);
   assert.match(app.headers.get('content-type'), /javascript/);
+  // Browsers must never reuse an old copy of the game code after an update.
+  assert.equal(app.headers.get('cache-control'), 'no-store');
 
   const shared = await fetch(`${base}/shared/config.js`);
   assert.equal(shared.status, 200);
