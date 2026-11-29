@@ -560,6 +560,66 @@ function renderLog(g) {
   $('logBox').querySelector('summary').textContent = last ? `Log: ${last}` : 'Game log';
 }
 
+// ---------------------------------------------------------------------------
+// End-of-game recap (all public numbers: roll totals, production, counts).
+
+const sumHand = (h) => (h ? Object.values(h).reduce((a, b) => a + b, 0) : 0);
+
+function recap(g) {
+  const st = g.stats;
+  const players = g.players.filter((p) => !p.kicked);
+  const n = (table, id) => (table && table[id]) || 0;
+
+  // Dice chart
+  const totals = Object.values(st.rolls).reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...Object.values(st.rolls));
+  const bars = [];
+  for (let k = 2; k <= 12; k++) {
+    const c = st.rolls[k] || 0;
+    bars.push(el('div', { class: `bar${k === 7 ? ' seven' : ''}` },
+      el('small', {}, c),
+      el('div', { class: 'bar-fill', style: `height:${Math.max(2, Math.round((c / max) * 96))}px` }),
+      el('b', {}, k)));
+  }
+  const chart = el('div', {
+    class: 'dice-chart', role: 'img',
+    'aria-label': `Rolls: ${Object.entries(st.rolls).map(([k, c]) => `${k} rolled ${c} times`).join(', ')}`,
+  }, bars);
+
+  // Highlights
+  const best = (label, icon, score) => {
+    const scored = players.map((p) => [p, score(p)]).filter(([, v]) => v > 0);
+    if (!scored.length) return null;
+    const top = Math.max(...scored.map(([, v]) => v));
+    const who = scored.filter(([, v]) => v === top).map(([p]) => p.name).join(' & ');
+    return el('li', {}, el('span', {}, `${icon} ${label}`), el('b', {}, `${who} (${top})`));
+  };
+  const highlights = el('ul', { class: 'highlights' }, [
+    best('Most cards from rolls', '🎲', (p) => sumHand(st.produced[p.id])),
+    best('Biggest thief', '🦹', (p) => n(st.stole, p.id)),
+    best('Robbed the most', '😩', (p) => n(st.robbed, p.id)),
+    best('Top trader', '🤝', (p) => n(st.trades, p.id) + n(st.bankTrades, p.id)),
+    best('Longest road', '🛣️', (p) => p.roadLength),
+    g.pot != null || Object.keys(st.potWon || {}).length ? best('Won the pot', '🍯', (p) => n(st.potWon, p.id)) : null,
+  ]);
+
+  // Per player
+  const head = el('tr', {}, ['', '🎲', '🦹', '😩', '🤝', '🛣️'].map((h, i) => el('th', { title: ['', 'Cards from rolls', 'Steals', 'Robbed', 'Trades (players + bank)', 'Longest road'][i] }, h)));
+  const rows = players.map((p) => el('tr', {},
+    el('td', {}, swatch(p, g.players), ` ${p.name}`),
+    el('td', {}, sumHand(st.produced[p.id])),
+    el('td', {}, n(st.stole, p.id)),
+    el('td', {}, n(st.robbed, p.id)),
+    el('td', {}, n(st.trades, p.id) + n(st.bankTrades, p.id)),
+    el('td', {}, p.roadLength)));
+
+  return el('div', { class: 'recap' },
+    el('h3', {}, `The dice (${totals} rolls)`), chart,
+    el('h3', {}, 'Highlights'), highlights,
+    el('h3', {}, 'By player'), el('table', { class: 'recap-table' }, el('thead', {}, head), el('tbody', {}, rows)),
+    el('p', { class: 'muted legend' }, '🎲 cards from rolls · 🦹 steals · 😩 robbed · 🤝 trades (players + bank) · 🛣️ longest road'));
+}
+
 function renderWin(g) {
   const box = $('winScreen');
   if (g.phase !== 'ended' || ui.winDismissed === g.version) { box.hidden = true; return; }
@@ -571,7 +631,8 @@ function renderWin(g) {
     el('ol', { class: 'scores' }, ranked.map((p) => el('li', {},
       swatch(p, g.players), ` ${p.name}`, el('b', {}, `${p.vp} VP`)))),
     view.you ? el('button', { type: 'button', class: 'big', onclick: () => send('playAgain') }, 'Play again') : null,
-    el('button', { type: 'button', class: 'secondary', onclick: () => { ui.winDismissed = g.version; box.hidden = true; } }, 'Look at the board')));
+    el('button', { type: 'button', class: 'secondary', onclick: () => { ui.winDismissed = g.version; box.hidden = true; } }, 'Look at the board'),
+    g.stats ? recap(g) : null));
   box.hidden = false;
   $('toast').hidden = true; // nothing pops up over the win screen
 }

@@ -111,3 +111,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 ## 2026-11-29: Stable build
 - 2026-11-29: **Tag `stable-2026-11-29` marks a known-good build** (Phases 1-5 and 7 done, version 2026-11-29.6, 269 tests, simulator clean). Enhancements happen on the branch `claude/enhancements`; `claude/peaceful-faraday-v0q1pg` stays at the stable build until something is ready to bring over. Reason: play with enhancements while waiting for the Pixel 2 without risking the working game.
+- 2026-11-30: **End-of-game recap.** The engine keeps `state.stats` (turn-roll totals, cards from production per player, and counts of discards, robber moves, steals, robbed, player and bank trades, pot won, cards lost to the pot). Only public information: no stolen or discarded card types. The win screen shows a dice chart, highlights, and a per-player table. Older saves get stats on first use.

@@ -229,7 +229,20 @@ button.build:disabled { border-color: var(--line); }
 
 /* ---------- win ---------- */
 .win { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.win-card { background: var(--card); border-radius: 18px; padding: 20px; width: 100%; max-width: 400px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.win-card { background: var(--card); border-radius: 18px; padding: 20px; width: 100%; max-width: 420px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.recap { text-align: left; }
+.recap h3 { margin: 14px 0 6px; }
+.dice-chart { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; align-items: end; height: 130px; }
+.dice-chart .bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 2px; }
+.dice-chart .bar small { font-size: 12px; color: var(--muted); }
+.dice-chart .bar-fill { flex: none; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.dice-chart .bar.seven .bar-fill { background: #1f1b16; }
+.dice-chart .bar b { font-size: 13px; }
+.highlights { list-style: none; margin: 0; padding: 0; }
+.highlights li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.recap-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.recap-table th, .recap-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+.recap-table th:first-child, .recap-table td:first-child { text-align: left; white-space: nowrap; }
 .trophy { font-size: 56px; }
 .scores { list-style: none; padding: 0; margin: 0; text-align: left; }
 .scores li { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--line); }
@@ -251,3 +264,5 @@ button.build:disabled { border-color: var(--line); }
 .players .swatch { margin-right: 2px; }
 
 .version { font-size: 12px; margin-top: 16px; }
+
+.recap .legend { font-size: 13px; margin: 8px 0 0; }
