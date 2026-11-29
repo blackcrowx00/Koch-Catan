@@ -64,6 +64,7 @@ class ViewBot {
       case 'setupSettlement': msg = { type: 'placeSetup', vertex: pick(pr.vertices) }; break;
       case 'setupRoad': msg = { type: 'placeSetup', edge: pick(pr.edges) }; break;
       case 'roll': msg = { type: 'rollDice' }; break;
+      case 'potRoll': msg = { type: 'potRoll' }; break;
       case 'discard': {
         const pool = [];
         for (const r of RESOURCES) for (let i = 0; i < me.resources[r]; i++) pool.push(r);
