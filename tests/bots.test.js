@@ -7,7 +7,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import { createSession } from '../server/session.js';
 import { botStep, decide, viewIsFair, BOT_NAMES } from '../server/bots.js';
-import { gameView } from '../server/views.js';
+import { gameView } from '../shared/views.js';
 import { startServer } from '../server/index.js';
 import { baseConfig } from '../shared/config.js';
 

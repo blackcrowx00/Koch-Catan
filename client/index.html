@@ -48,8 +48,48 @@
     <div id="colorPicker" class="color-picker"></div>
     <button id="leaveBtn" type="button" class="secondary">Leave lobby</button>
   </section>
+  <p class="center"><a class="pass-link" href="?pass">📱 Play on one phone (pass and play)</a></p>
   <p class="muted center version" id="versionLine"></p>
 </main>
+
+<!-- Pass and play: setup (one phone, no server needed while playing) -->
+<main id="localScreen" class="lobby" hidden>
+  <h1>Pass and play</h1>
+  <p class="muted">One phone for everyone. Pass it round; your cards stay hidden until you tap your name.</p>
+  <section class="card">
+    <div class="card-head"><h2>Players</h2><span class="muted" id="seatCount"></span></div>
+    <ol id="seatList" class="seat-list"></ol>
+    <button id="addSeat" type="button" class="secondary wide">+ Add a player</button>
+  </section>
+  <section class="card">
+    <h2>Map</h2>
+    <div id="localMaps" class="stack"></div>
+  </section>
+  <section class="card">
+    <h2>Rules</h2>
+    <div class="row vp-row"><span class="grow">Points to win</span>
+      <button id="localVpDown" type="button" class="secondary" aria-label="Fewer points to win">−</button>
+      <b id="localVp" class="vp-n"></b>
+      <button id="localVpUp" type="button" class="secondary" aria-label="More points to win">+</button>
+    </div>
+    <div id="localModules" class="stack"></div>
+  </section>
+  <p class="error" id="localError" role="alert"></p>
+  <button id="localStart" type="button" class="big wide">Start game</button>
+  <p class="center"><a class="pass-link" href="./">🌐 Back to playing on everyone's phones</a></p>
+  <p class="muted center version" id="versionLine3"></p>
+</main>
+
+<!-- Pass and play: covers the screen until the right person has the phone -->
+<div id="passScreen" class="pass-screen" hidden>
+  <div class="pass-card">
+    <p class="muted">Pass the phone to</p>
+    <div id="passWho" class="pass-who"></div>
+    <p id="passWhy" class="pass-why"></p>
+    <button id="passBtn" type="button" class="big wide"></button>
+    <button id="passUndo" type="button" class="secondary wide">↶ Undo the last move</button>
+  </div>
+</div>
 
 <!-- Game -->
 <div id="gameScreen" class="game" hidden>
@@ -58,6 +98,7 @@
     <div class="status-row">
       <div id="statusLine" class="status-line" aria-live="polite"></div>
       <button type="button" id="soundBtn" class="icon-btn" aria-label="Turn chime off">🔔</button>
+      <button type="button" id="menuBtn" class="icon-btn" aria-label="Menu" hidden>☰</button>
     </div>
   </div>
   <div class="board-wrap" id="boardWrap">

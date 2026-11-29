@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pendingActors, handLimit } from '../../shared/engine.js';
 import { skipTurn, resolvePrompt } from '../../shared/admin.js';
 import { handSize } from '../../shared/cards.js';
-import { gameView } from '../../server/views.js';
+import { gameView } from '../../shared/views.js';
 import { mainGame, act, actEvents, rejects, forceDice, hand, put, setHand, V } from './helpers.js';
 
 const POT = { rules: { modules: ['pot'] } };

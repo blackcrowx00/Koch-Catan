@@ -12,7 +12,7 @@ import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
-import { gameView, filterEvent } from './views.js';
+import { gameView, filterEvent } from '../shared/views.js';
 import { botStep, BOT_NAMES } from './bots.js';
 import { VERSION } from '../shared/version.js';
 

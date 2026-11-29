@@ -1,4 +1,5 @@
-// Per-player views (CLAUDE.md hard rule 2). Each player sees their own hand in full and
+// Per-player views (CLAUDE.md hard rule 2). Pure: used by the server and by
+// pass-and-play on a single phone. Each player sees their own hand in full and
 // only card counts for everyone else. Event and log entries lose their `private` part
 // unless the viewer is listed in private.to. The admin view is built with no viewer,
 // so it shows counts only. The rng is never sent (it would let a client predict dice).
@@ -6,9 +7,9 @@
 import {
   getPlayer, victoryPoints, piecesLeft, legalBuilds, legalSetupVertices, legalSetupEdges, legalSetupBoatEdges, legalBoatMoves,
   legalRobberHexes, robberVictims, tradeRatio,
-} from '../shared/engine.js';
-import { longestRoadLength } from '../shared/longestRoad.js';
-import { RESOURCES, handSize } from '../shared/cards.js';
+} from './engine.js';
+import { longestRoadLength } from './longestRoad.js';
+import { RESOURCES, handSize } from './cards.js';
 
 export function filterEvent(event, viewerId) {
   if (!event.private) return event;

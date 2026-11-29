@@ -129,7 +129,7 @@ Result: pot, walls, and random-board tests green (269 total). Simulator with pot
 - [ ] Choose the map in the lobby (water islands and others), asked for in the 2026-11-29 playtest
 - [ ] Boats and the hand-designed island board (rules are in RULES.md)
 - [ ] Random island layouts
-- [ ] Local single-phone (pass-and-play) mode
+- [x] Local single-phone (pass-and-play) mode (branch `claude/feat-pass-play`, merged into `claude/enhancements`; not in the stable build)
 - [ ] 5-6 players and extended boards
 - [ ] Event die
 - [ ] Metropolis, markets/abbey/town hall, commodities

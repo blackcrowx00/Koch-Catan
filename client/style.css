@@ -276,3 +276,20 @@ button.build:disabled { border-color: var(--line); }
 /* ---------- admin map choice ---------- */
 .map-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 8px 14px; line-height: 1.25; }
 .map-choice small { font-weight: 400; font-size: 13px; opacity: .9; }
+
+/* ---------- pass and play ---------- */
+.pass-link { display: inline-block; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 600; }
+.seat-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.seat-list li { display: flex; gap: 6px; align-items: center; }
+.seat-list input { flex: 1; min-width: 0; min-height: 44px; }
+.seat-list .seat-color { width: 68px; min-height: 44px; padding: 0 2px; border: 2px solid #1f1b16; font-weight: 700; font-size: 13px; line-height: 1.1; flex: none; }
+.seat-list .seat-kind { min-height: 44px; padding: 0 10px; flex: none; }
+.seat-list .seat-x { width: 44px; min-height: 44px; padding: 0; flex: none; }
+.vp-row { align-items: center; margin-bottom: 10px; }
+.vp-row button { width: 48px; }
+.vp-n { min-width: 2.2em; text-align: center; font-size: 20px; }
+.pass-screen { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pass-card { width: 100%; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+.pass-who { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 34px; font-weight: 800; }
+.pass-who .swatch { width: 48px; height: 48px; font-size: 24px; line-height: 48px; }
+.pass-why { font-size: 18px; margin: 0 0 8px; }
