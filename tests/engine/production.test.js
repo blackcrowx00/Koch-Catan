@@ -82,15 +82,15 @@ test('end turn passes to the next player clockwise in turn order', () => {
 test('production: the shared 2/12 hex produces on a 2 and on a 12 (family rule)', () => {
   for (const dice of [[1, 1], [6, 6]]) {
     const s = mainGame(3);
-    put(s, V(0, -2, 'S'), 'p1', 'city'); // sheep 2/12 at (0,-2)
+    put(s, V(-1, 2, 'S'), 'p1', 'city'); // ore 2/12 at (-1,2)
     forceDice(s, dice);
-    assert.equal(hand(act(s, { type: 'rollDice', playerId: 'p1' }), 'p1').sheep, 2, `roll ${dice}`);
+    assert.equal(hand(act(s, { type: 'rollDice', playerId: 'p1' }), 'p1').ore, 2, `roll ${dice}`);
   }
 });
 
 test('production: the 2/12 hex does not produce on other numbers', () => {
   const s = mainGame(3);
-  put(s, V(0, -2, 'N'), 'p1');
+  put(s, V(-1, 2, 'S'), 'p1');
   forceDice(s, [1, 2]);
-  assert.equal(hand(act(s, { type: 'rollDice', playerId: 'p1' }), 'p1').sheep, 0);
+  assert.equal(hand(act(s, { type: 'rollDice', playerId: 'p1' }), 'p1').ore, 0);
 });

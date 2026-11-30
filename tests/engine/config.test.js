@@ -6,7 +6,7 @@ import { makeConfig } from '../../shared/engine.js';
 test('config defaults match docs/RULES.md', () => {
   assert.equal(baseConfig.vpTarget, 8);
   assert.equal(baseConfig.handLimit, 9);
-  assert.deepEqual(baseConfig.pieces, { road: 30, settlement: 10, city: 8, boat: 15 });
+  assert.deepEqual(baseConfig.pieces, { road: 30, settlement: 10, city: 8, boat: 20 });
   assert.deepEqual(baseConfig.costs, {
     road: { brick: 1, wood: 1 },
     settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
@@ -27,6 +27,6 @@ test('turn-order tie re-roll is behind a flag, on by default (assumed)', () => {
 test('overrides merge deeply without touching the defaults', () => {
   const c = makeConfig({ vpTarget: 10, pieces: { road: 15 } });
   assert.equal(c.vpTarget, 10);
-  assert.deepEqual(c.pieces, { road: 15, settlement: 10, city: 8, boat: 15 });
+  assert.deepEqual(c.pieces, { road: 15, settlement: 10, city: 8, boat: 20 });
   assert.equal(baseConfig.pieces.road, 30);
 });

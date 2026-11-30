@@ -32,7 +32,7 @@ export function createLocalConnection(handlers) {
   const memos = {};
   let counter = 0;
 
-  const save = () => store({ local, seats });
+  const save = () => store({ local, seats, setup: saved.setup });
 
   function lobby() {
     const players = (seats || []).map((s, i) => ({ id: s.id, name: s.name, color: s.color, seat: i, connected: true, bot: Boolean(s.bot) }));

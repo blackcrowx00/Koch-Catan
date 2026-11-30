@@ -334,7 +334,11 @@ function renderLobby() {
     : inGame ? 'A game is in progress.'
       : full && !meSeat ? 'The game is full.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
-          : `Waiting for the host to start the game. Map: ${(lobby.maps || []).find((m) => m.id === lobby.settings.board)?.name || lobby.settings.board}.`;
+          : 'Waiting for the host to start the game.';
+  // The chosen map, in bold with its emoji (asked for in the 2026-11-30 test notes).
+  const map = (lobby.maps || []).find((m) => m.id === lobby.settings.board);
+  $('mapLine').hidden = inGame || !lobby.settings.board;
+  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`));
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
@@ -672,8 +676,23 @@ function renderHand(g) {
     box.append(el('div', { class: `card res-${r}${mine.resources[r] ? '' : ' zero'}` },
       el('span', { class: 'card-icon' }, ICON[r]), el('b', {}, mine.resources[r])));
   }
-  box.append(el('div', { class: 'card pieces' },
-    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}${hasModule(g, 'walls') ? ` 🧱${piecesLeftOf(g, 'wall')}` : ''}${g.rules.boats ? ` ⛵${mine.piecesLeft.boat}` : ''}`)));
+  // Pieces left: a small button that opens a pop-up, to save space (2026-11-30 test notes).
+  box.append(el('button', { type: 'button', class: 'card pieces', 'aria-label': 'Pieces left', onclick: () => openPiecesSheet(g) },
+    el('span', { class: 'card-icon' }, '🏠'), el('small', {}, 'Pieces')));
+}
+
+function openPiecesSheet(g) {
+  const mine = me();
+  const rows = [['road', '🛣️'], ['settlement', '🏠'], ['city', '🏰']]
+    .concat(hasModule(g, 'walls') ? [['wall', '🧱']] : [], g.rules.boats ? [['boat', '⛵']] : []);
+  openSheet('pieces', () => [
+    el('h2', {}, 'Your pieces left'),
+    el('ul', { class: 'pieces-list' }, rows.map(([piece, icon]) => el('li', {},
+      el('span', {}, `${icon} ${PIECE_LABEL[piece]}`),
+      el('small', { class: 'muted' }, cardsText(costOf(piece))),
+      el('b', {}, piece === 'wall' ? piecesLeftOf(g, 'wall') : mine.piecesLeft[piece])))),
+    el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Close'),
+  ]);
 }
 
 function renderLog(g) {
@@ -815,6 +834,8 @@ function render() {
   $('passScreen').hidden = !view.pass;
   $('localScreen').hidden = view.mode !== 'local-setup';
   $('menuBtn').hidden = !view.local;
+  const screen = view.mode === 'local-setup' ? 'local' : view.pass ? 'pass' : view.mode;
+  if (screen !== render.screen) { render.screen = screen; window.scrollTo(0, 0); }
   if (view.mode === 'local-setup') { leaveGame(); $('lobbyScreen').hidden = true; renderLocalSetup(); return; }
   if (view.pass) { leaveGame(); $('lobbyScreen').hidden = true; renderPass(); return; }
   if (view.mode === 'game' && view.you && game()) renderGame();
@@ -850,6 +871,8 @@ function renderPass() {
   $('passWhy').textContent = (PASS_WHY[view.pass.reason] || PASS_WHY.turn)(g);
   $('passBtn').textContent = `I'm ${p.name}`;
   $('passUndo').hidden = !view.canUndo;
+  delete $('passUndo').dataset.armed;
+  $('passUndo').textContent = '↶ Undo the last move';
   // Pop-ups about the last person's cards must not show to the next one.
   $('toast').replaceChildren();
   $('toast').hidden = true;
@@ -860,14 +883,31 @@ $('passBtn').addEventListener('click', () => {
   $('toast').hidden = true;
   send('localPass');
 });
-$('passUndo').addEventListener('click', () => { if (window.confirm('Undo the last move?')) send('localUndo'); });
+// On-page confirm: iPhone Safari can silently block window.confirm, which made buttons
+// look dead (2026-11-30 test notes).
+function confirmSheet(title, okLabel, fn) {
+  openSheet('confirm', () => [
+    el('h2', {}, title),
+    el('button', { type: 'button', class: 'big', onclick: () => { closeSheet(); fn(); } }, okLabel),
+    el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Cancel'),
+  ]);
+}
+// The cover sits above the sheets, so its undo asks for a second tap instead.
+$('passUndo').addEventListener('click', () => {
+  const b = $('passUndo');
+  if (b.dataset.armed) { delete b.dataset.armed; send('localUndo'); return; }
+  b.dataset.armed = '1';
+  b.textContent = 'Tap again to undo';
+  clearTimeout(b.timer);
+  b.timer = setTimeout(() => { delete b.dataset.armed; b.textContent = '↶ Undo the last move'; }, 3000);
+});
 
 $('menuBtn').addEventListener('click', () => openSheet('menu', () => [
   el('h2', {}, 'Menu'),
   el('button', { type: 'button', class: 'big', disabled: !view.canUndo, onclick: () => { closeSheet(); send('localUndo'); } }, '↶ Undo the last move'),
   el('button', {
     type: 'button', class: 'secondary wide',
-    onclick: () => { if (window.confirm('End this game and go back to the setup screen?')) { closeSheet(); send('localQuit'); } },
+    onclick: () => confirmSheet('End this game and go back to the setup screen?', 'End game', () => send('localQuit')),
   }, 'End game'),
   el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Close'),
 ]));
@@ -917,7 +957,7 @@ function renderLocalSetup() {
   $('localMaps').replaceChildren(...lobby.maps.map((m) => el('button', {
     type: 'button', class: `map-choice ${d.board === m.id ? '' : 'secondary'}`, 'aria-pressed': String(d.board === m.id),
     onclick: () => { d.board = m.id; renderLocalSetup(); },
-  }, el('b', {}, `${d.board === m.id ? '✓ ' : ''}${m.name}${m.boats ? ' ⛵' : ''}`), m.description ? el('small', {}, m.description) : null)));
+  }, el('b', {}, `${d.board === m.id ? '✓ ' : ''}${m.icon} ${m.name}${m.boats ? ' ⛵' : ''}`), m.description ? el('small', {}, m.description) : null)));
   $('localVp').textContent = d.vpTarget;
   $('localVpDown').disabled = d.vpTarget <= 3;
   $('localVpUp').disabled = d.vpTarget >= 20;

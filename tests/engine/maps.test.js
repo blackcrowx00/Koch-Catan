@@ -12,12 +12,15 @@ const red = (n) => n === 6 || n === 8;
 const fixed = Object.entries(BOARDS).filter(([, def]) => !def.random);
 const tokens = (hexes) => hexes.flatMap((h) => (Array.isArray(h.number) ? [h.number.join('/')] : h.number == null ? [] : [String(h.number)])).sort();
 
-test('catalog: every map has a name and description', () => {
+test('catalog: every map has a name, its own emoji, and a description', () => {
   assert.ok(mapList().length >= 4);
   for (const m of mapList()) {
     assert.ok(m.name, `${m.id} has no name`);
     assert.ok(m.description, `${m.id} has no description`);
   }
+  const icons = mapList().map((m) => m.icon);
+  assert.ok(icons.every(Boolean));
+  assert.equal(new Set(icons).size, icons.length, 'two maps share an emoji');
 });
 
 for (const [id, def] of fixed) {

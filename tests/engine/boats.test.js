@@ -33,6 +33,7 @@ const XY = E(1, -1, 'SE');   // sea edge
 const YZ = E(1, -1, 'E');    // coast edge (sea | island)
 const LAND_EDGE = E(0, 0, 'SW'); // between (0,0) and (-1,1): land edge
 const COAST_XN = E(0, 0, 'NE');  // (0,0) | (1,-1): coast edge at X
+const PIVOT = E(1, 0, 'NE');     // (1,0) sea | island: the other free edge at Y
 const RICH = { wood: 20, brick: 20, sheep: 20, wheat: 20, ore: 20 };
 
 function game(opts = {}) {
@@ -45,14 +46,14 @@ function game(opts = {}) {
 }
 const build = (s, at) => act(s, { type: 'build', playerId: 'p1', piece: 'boat', at });
 
-test('boats: cost 1 sheep + 1 wood; 15 per player', () => {
+test('boats: cost 1 sheep + 1 wood; 20 per player', () => {
   assert.deepEqual(baseConfig.costs.boat, { sheep: 1, wood: 1 });
-  assert.equal(baseConfig.pieces.boat, 15);
+  assert.equal(baseConfig.pieces.boat, 20);
   let s = put(game(), X, 'p1');
   s = build(s, XY);
   assert.equal(s.players[0].resources.sheep, 19);
   assert.equal(s.players[0].resources.wood, 19);
-  assert.equal(piecesLeft(s, 'p1').boat, 14);
+  assert.equal(piecesLeft(s, 'p1').boat, 19);
 });
 
 test('boats: only on maps with boats', () => {
@@ -142,50 +143,69 @@ test('move boat: only the boat at the open end of a chain', () => {
   const s = withChain();
   const moves = legalBoatMoves(s, 'p1');
   assert.deepEqual(moves.map((m) => m.from), [YZ]);
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: XY, to: COAST_XN }, 'NOT_OPEN_END');
-  const after = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN });
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: XY, to: PIVOT }, 'NOT_OPEN_END');
+  const after = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT });
   assert.equal(after.board.boats[YZ], undefined);
-  assert.equal(after.board.boats[COAST_XN], 'p1');
+  assert.equal(after.board.boats[PIVOT], 'p1');
 });
 
 test('move boat: a chain closed at both ends by your settlements/cities cannot move', () => {
   const s = withChain();
   put(s, Z, 'p1');
   assert.deepEqual(legalBoatMoves(s, 'p1'), []);
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN }, 'NOT_OPEN_END');
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT }, 'NOT_OPEN_END');
 });
 
 test('move boat: once per turn', () => {
   let s = withChain();
-  s = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN });
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: COAST_XN, to: YZ }, 'ALREADY_MOVED');
+  s = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT });
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: PIVOT, to: YZ }, 'ALREADY_MOVED');
 });
 
 test('move boat: not a boat built this turn', () => {
   let s = put(game(), X, 'p1');
   s = build(s, XY);
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: XY, to: COAST_XN }, 'BUILT_THIS_TURN');
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: XY, to: PIVOT }, 'BUILT_THIS_TURN');
 });
 
 test('move boat: after rolling (assumed)', () => {
   const s = withChain();
   s.turn.step = 'roll';
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN }, 'WRONG_STEP');
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT }, 'WRONG_STEP');
 });
 
 test('move boat: the new spot is judged after removing the boat', () => {
   const s = withChain();
   // YZ's only support is XY; moving it to an edge that hangs off its own old spot fails.
   const z2 = E(2, -1, 'NW'); // island coast edge at Z, connected only through YZ
+  s.rules.boatMoveStaysAttached = false; // check the connection rule on its own
   rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: z2 }, 'NOT_CONNECTED');
   rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: YZ }, 'OCCUPIED');
 });
 
 test('move boat: only the active player, and only their own boat', () => {
   const s = withChain();
-  rejects(s, { type: 'moveBoat', playerId: 'p2', from: YZ, to: COAST_XN }, 'NOT_YOUR_TURN');
+  rejects(s, { type: 'moveBoat', playerId: 'p2', from: YZ, to: PIVOT }, 'NOT_YOUR_TURN');
   s.board.boats[YZ] = 'p2';
-  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN }, 'NOT_YOUR_BOAT');
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT }, 'NOT_YOUR_BOAT');
+});
+
+test('move boat: it stays attached where it was, swinging round its fixed end (family rule)', () => {
+  const s = withChain();
+  // YZ hangs off Y (its fixed end, held by XY). It may swing to the other edge at Y, not jump to X.
+  assert.deepEqual(legalBoatMoves(s, 'p1'), [{ from: YZ, to: [PIVOT] }]);
+  rejects(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN }, 'MUST_STAY_ATTACHED');
+  const after = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT });
+  assert.equal(after.board.boats[PIVOT], 'p1');
+});
+
+test('move boat: with boatMoveStaysAttached off, a boat may move to any legal spot', () => {
+  const s = withChain();
+  s.rules.boatMoveStaysAttached = false;
+  const to = legalBoatMoves(s, 'p1')[0].to;
+  assert.ok(to.includes(COAST_XN) && to.includes(PIVOT) && to.length > 2, to.join(' '));
+  const after = act(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN });
+  assert.equal(after.board.boats[COAST_XN], 'p1');
 });
 
 // --- Longest Road -------------------------------------------------------------------
@@ -201,7 +221,7 @@ test('longest road: boats count, switching between roads and boats only at your 
 test('move boat: Longest Road is recomputed after a move', () => {
   let s = withChain();
   s.awards.longestRoad = null;
-  const { state, events } = applyAction(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: COAST_XN });
+  const { state, events } = applyAction(s, { type: 'moveBoat', playerId: 'p1', from: YZ, to: PIVOT });
   assert.ok(state);
   assert.ok(Array.isArray(events));
 });

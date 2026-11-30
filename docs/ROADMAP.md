@@ -4,7 +4,8 @@ Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core 
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 **Current focus:** Phase 6 online playtest when everyone is apart (steps in `docs/ONLINE_PLAYTEST.md`); Phase 0 (Pixel 2 hotspot test) as soon as the Pixel is available, go/no-go by Thu 12-3. Phases 1-5 and 7 done.
-**Stable build:** branch `claude/stable-2026-11-29` (frozen; never pushed to). Download it from GitHub: branch menu → `claude/stable-2026-11-29` → Code → Download ZIP. Enhancement work goes on the branch `claude/enhancements`.
+**Stable build:** branch `claude/stable-2026-11-30` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). The previous one, `claude/stable-2026-11-29`, stays frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
 **Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
 
 ## Key dates

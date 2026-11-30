@@ -25,7 +25,10 @@ export const BOARDS = {
   },
 };
 
-/** Name and description of every map, for menus. */
+// One emoji per map, shown next to its name in the lobby and menus.
+export const MAP_ICONS = { base: '🗺️', random: '🎲', lake: '💧', highlands: '⛰️', islands: '🏝️', 'random-islands': '🌊', 'two-coasts': '🏖️' };
+
+/** Name, emoji, and description of every map, for menus. */
 export function mapList() {
-  return Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name || id, description: b.description || '', boats: Boolean(b.boats) }));
+  return Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name || id, icon: MAP_ICONS[id] || '🗺️', description: b.description || '', boats: Boolean(b.boats) }));
 }

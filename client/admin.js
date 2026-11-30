@@ -116,7 +116,7 @@ function renderSetup() {
   }));
   $('boards').replaceChildren(el('h3', {}, 'Map'), ...view.admin.options.boards.map((b) => el('button', {
     type: 'button', class: `map-choice ${s.board === b.id ? '' : 'secondary'}`, onclick: () => send('setRules', { board: b.id }),
-  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.name}`), el('small', {}, b.description))));
+  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.icon || ''} ${b.name}${b.boats ? ' ⛵' : ''}`), el('small', {}, b.description))));
 
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;
