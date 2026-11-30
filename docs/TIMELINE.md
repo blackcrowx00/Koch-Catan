@@ -22,15 +22,15 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 | 3 | Mon 11-30 | **Phase 2b:** turn-order roll; setup in snake order with starting resources; two dice, production, robber blocking. | Setup and production tests | [x] done early, 11-28 |
 | 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [x] done early, 11-28 |
 | 5 | Wed 12-2 | **Phase 2d:** bank/port and player trades; Longest Road (breaks and ties); victory check; rule-module hook interface with an empty family module; random-bot simulator. **Phase 2 done.** | Every base rule tested; 1,000 simulated games, 0 stuck | [x] done early, 11-28 |
-| 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [!] |
-| 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [ ] |
-| 8 | Sat 12-5 | **Phase 4a:** SVG board that fits the screen, zoom buttons, legal-spot highlights; hand, build menu, dice, end turn. | Board and turn controls in a browser | [ ] |
-| 9 | Sun 12-6 | **Phase 4b:** player panels, discard/robber/victim prompts, filtered log, "Reconnecting..." banner; test on a real iPhone. **Phase 4 done.** **Kill date:** if not playable on phones, cut the random board. | Full game on 3 browsers incl. one iPhone | [ ] |
-| 10 | Mon 12-7 | **Phase 5a:** trade composer with several open offers; incoming-offer prompts (accept, decline, counter). | Player trades in the UI | [ ] |
-| 11 | Tue 12-8 | **Phase 5b:** bank/port shortcut with best ratio; win screen and play again. **Phase 5 done.** | Every trade flow works on an iPhone | [ ] |
-| 12 | Wed 12-9 | **Phase 6:** laptop behind a tunnel (wss confirmed); **online playtest** with mom and sister. Log bugs; rule questions go in RULES.md "Open items". | One full online game; bug list | [ ] |
-| 13 | Thu 12-10 | Playtest fixes (or a second playtest). Start **Phase 7:** pot rule module. | Fixes merged; pot tests | [ ] |
-| 14 | Fri 12-11 | **Phase 7:** city walls; random board with number rules and a fallback. Start **Phase 8:** move to the Pixel 2 (or Pi); `npm ci` and `npm test` on the host. | Walls and random board tested; server running on host | [ ] |
+| 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Phases 3-5 and 7 were done early (11-28 to 11-29); the rest of this table shows the original plan for them. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [!] Pixel arrives 12/2 at the earliest |
+| 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [x] done early, 11-28 |
+| 8 | Sat 12-5 | **Phase 4a:** SVG board that fits the screen, zoom buttons, legal-spot highlights; hand, build menu, dice, end turn. | Board and turn controls in a browser | [x] done early, 11-29 |
+| 9 | Sun 12-6 | **Phase 4b:** player panels, discard/robber/victim prompts, filtered log, "Reconnecting..." banner; test on a real iPhone. **Phase 4 done.** **Kill date:** if not playable on phones, cut the random board. | Full game on 3 browsers incl. one iPhone | [x] done early, 11-29 |
+| 10 | Mon 12-7 | **Phase 5a:** trade composer with several open offers; incoming-offer prompts (accept, decline, counter). | Player trades in the UI | [x] done early, 11-29 |
+| 11 | Tue 12-8 | **Phase 5b:** bank/port shortcut with best ratio; win screen and play again. **Phase 5 done.** | Every trade flow works on an iPhone | [x] done early, 11-29 |
+| 12 | Wed 12-9 | **Phase 6:** laptop behind a tunnel (wss confirmed); **online playtest** with mom and sister. Log bugs; rule questions go in RULES.md "Open items". | One full online game; bug list | [~] ready; waits for everyone to be apart |
+| 13 | Thu 12-10 | Playtest fixes (or a second playtest). Start **Phase 7:** pot rule module. | Fixes merged; pot tests | [x] pot done early, 11-29 |
+| 14 | Fri 12-11 | **Phase 7:** city walls; random board with number rules and a fallback. Start **Phase 8:** move to the Pixel 2 (or Pi); `npm ci` and `npm test` on the host. | Walls and random board tested; server running on host | [~] walls and random board done 11-29; host waits on Phase 0 |
 | 15 | Sat 12-12 | **Family rules done or cut** (kill date). Simulator passes with all family rules on. Phase 8: crash-resume test; reconnect test with screens locking. | Phase 7 closed; host tests pass | [ ] |
 | 16 | Sun 12-13 | **Code freeze.** Phase 8: 2+ hour soak test on a power bank; join by URL; iPhone settings checked. | Frozen build; soak notes | [ ] |
 | 17 | Mon 12-14 | **Dress rehearsal:** full game, everyone in airplane mode. Needs everyone in one place; plan when and where. Run the pre-flight checklist. | Rehearsal notes; bug fixes only | [ ] |
@@ -56,7 +56,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 Protect: Phase 0 result, base game, trading, admin fixes, and the dress rehearsal.
 
-Already moved to Later (not before the flight): boats and island boards, pass-and-play mode, 5-6 players.
+Done early as enhancements (stable-2026-11-30, see `docs/WHATS_NEW.md`): map choice, boats and island boards, pass-and-play mode, computer players. Still later: 5-6 players.
 
 ## Before the flight
 The full list is the pre-flight checklist in `ROADMAP.md`. Short version:
@@ -65,7 +65,7 @@ The full list is the pre-flight checklist in `ROADMAP.md`. Short version:
 - [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
 - [ ] Server started; `/admin` open on the Pixel; join URL checked
 - [ ] All iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi", game opened in Safari from the join URL (bookmark, not Add to Home Screen)
-- [ ] No in-app fallback in v1; bring a physical game if you want a backup
+- [ ] Backup if the hotspot fails: pass and play on one phone (`?pass`); a physical game too if you like
 - [ ] Headphones; follow crew instructions if asked to turn anything off
 
 ## Audit log
@@ -78,9 +78,10 @@ Record what was checked and when, so progress is verifiable.
 | 2026-11-28 | Phase 1 reviewed and merged | Phase 1 done on branch; not merged yet | |
 | 2026-11-28 | Phase 2 tests passing; simulator clean | 178 tests green; simulator 2,000 games, 0 stuck | |
 | | Phase 0 hotspot test | | |
-| | Phase 3 scripted game + crash-resume | | |
-| | Full game on 3 browsers incl. iPhone | | |
+| 2026-11-28 | Phase 3 scripted game + crash-resume | Done | |
+| 2026-11-29 | Full game on 3 browsers incl. iPhone | Done (iPhones, iPad, MacBook; two human games) | |
 | | Online playtest | | |
-| | Family rules: done or cut | | |
+| 2026-11-29 | Family rules: done or cut | Done (pot, walls, random board) | |
+| 2026-11-30 | Enhancements tested by the user; stable-2026-11-30 made | Done (all but Themes) | |
 | | Soak test on host | | |
 | | Dress rehearsal | | |

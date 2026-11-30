@@ -20,8 +20,8 @@ Do these while the Pixel still has normal Wi-Fi. The test itself needs no intern
    ```
    Write down the Node version.
 3. Get this folder onto the phone. The repo is private, so pick one:
-   - **Git:** `git clone` the repo, then `git checkout claude/peaceful-faraday-v0q1pg` (or `main` once it's merged). You need a GitHub personal access token as the password.
-   - **Zip:** in Chrome on the Pixel, sign in to GitHub and download the branch as a ZIP. Then in Termux run `termux-setup-storage` and `cd ~ && unzip ~/storage/downloads/<file>.zip`.
+   - **Zip (easiest):** in Chrome on the Pixel, sign in to GitHub and download the branch `claude/stable-2026-11-30` as a ZIP (it has this kit and the real game). Then in Termux run `termux-setup-storage` and `cd ~ && unzip ~/storage/downloads/<file>.zip`.
+   - **Git:** `git clone` the repo, then `git checkout claude/stable-2026-11-30`. You need a GitHub personal access token as the password.
 4. In Termux:
    ```
    cd <repo>/phase0

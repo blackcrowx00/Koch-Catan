@@ -3,10 +3,11 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 6 online playtest when everyone is apart (steps in `docs/ONLINE_PLAYTEST.md`); Phase 0 (Pixel 2 hotspot test) as soon as the Pixel is available, go/no-go by Thu 12-3. Phases 1-5 and 7 done.
+**Current focus:** Phase 0 (Pixel 2 hotspot test) as soon as the Pixel arrives (12/2 at the earliest), go/no-go by Thu 12-3; Phase 6 online playtest when everyone is apart; then Phase 8. Phases 1-5 and 7 done, plus the enhancements in stable-2026-11-30. All three remaining phases are mostly the user's hands-on work.
+**Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 **Stable build:** branch `claude/stable-2026-11-30` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). The previous one, `claude/stable-2026-11-29`, stays frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
-**Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
+**Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
 ## Key dates
 | Date | Milestone |
@@ -26,6 +27,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 Phase 0 runs out of order because it waits on the Pixel 2. Start it the day the Pixel is available.
 
 ## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
+Step-by-step: [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW).
 Test kit ready in `phase0/` (server, phone page, host status page, 6 tests, step-by-step README). Still needs the Pixel.
 
 - [ ] Install Termux (F-Droid) and `pkg install nodejs-lts`; hotspot on with no SIM; "turn off hotspot automatically" disabled
@@ -99,6 +101,7 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 Done when: every trade flow works on an iPhone.
 
 ## Phase 6: Online playtest (moved before family rules)  [~] ready to run
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-11-30`.
 - [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
 
@@ -118,7 +121,8 @@ Done when: module tests pass and the simulator passes with all family rules on.
 
 Result: pot, walls, and random-board tests green (269 total). Simulator with pot + walls: 1,000 games each for 3 and 4 players on the fixed board and on random boards, 0 stuck. Family rules are switched on per game on the admin page (off by default). Not yet played by people.
 
-## Phase 8: Offline hardening
+## Phase 8: Offline hardening  [ ] waits on Phase 0
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 - [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host
 - [ ] Crash-resume test; reconnect test with screens locking
 - [ ] 2+ hour soak test on a power bank
@@ -127,10 +131,17 @@ Result: pot, walls, and random-board tests green (269 total). Simulator with pot
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
 ## Later (not before the flight)
-- [ ] Choose the map in the lobby (water islands and others), asked for in the 2026-11-29 playtest
-- [ ] Boats and the hand-designed island board (rules are in RULES.md)
-- [ ] Random island layouts
-- [x] Local single-phone (pass-and-play) mode (branch `claude/feat-pass-play`, merged into `claude/enhancements`; not in the stable build)
+Done early, in the stable build `claude/stable-2026-11-30` (details in `docs/WHATS_NEW.md`):
+- [x] Choose the map (admin page; the lobby shows it): Classic, Random, Lake, Highlands, Islands, Random Islands, Two Coasts
+- [x] Boats and island boards (20 boats per player; a moved boat stays attached)
+- [x] Random island layouts (Random Islands) and the family-table layout (Two Coasts)
+- [x] Local single-phone (pass-and-play) mode
+- [x] Computer players, dice animation, end-of-game recap, family rules and Random map on by default
+
+Still later:
+- [ ] Lake map with more water (waiting for the user's example)
+- [ ] Themes: admin picks the look for every phone (built on `claude/feat-themes`; not in stable until the user decides)
+- [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards
 - [ ] Event die
 - [ ] Metropolis, markets/abbey/town hall, commodities
@@ -148,5 +159,5 @@ Protect: Phase 0 result, base game, trading, admin fixes, and the dress rehearsa
 - [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
 - [ ] Server started; `/admin` open on the Pixel; join URL checked
 - [ ] All iPhones: charged, Auto-Lock Never, Low Power Mode off, airplane mode on with Wi-Fi on, Auto-Join off for "SouthwestWiFi", joined "CatanGame", game opened in Safari from the join URL (bookmarked)
-- [ ] No in-app fallback in v1; bring a physical game if you want a backup
+- [ ] Backup if the hotspot fails: pass and play on one phone (`http://localhost:3000/?pass` in Chrome on the Pixel); a physical game too if you like
 - [ ] Headphones; follow crew instructions if asked to turn anything off

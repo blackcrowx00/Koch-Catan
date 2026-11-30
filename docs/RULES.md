@@ -188,8 +188,8 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 he
 - No pirate, gold hexes, fog, or island bonus VP in v1.
 
 ## Deferred (separate later builds)
-- Boats and island boards (rules above).
-- Local single-phone (pass-and-play) mode.
+- Boats and island boards (rules above): built 2026-11-30, in the stable build.
+- Local single-phone (pass-and-play) mode: built 2026-11-30, in the stable build.
 - Event die (black-die robber move) and the third die for commodity development.
 - Metropolis piece (3 VP).
 - Market, abbey, town hall, and commodity cards (rock/coin, wood/paper, sheep/cloth).
