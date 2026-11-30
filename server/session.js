@@ -8,6 +8,7 @@ import { createGame, applyAction } from '../shared/engine.js';
 import { kickPlayer, skipTurn, resolvePrompt } from '../shared/admin.js';
 import { BOARDS } from '../shared/boards/index.js';
 import { MODULES } from '../shared/modules/index.js';
+import { THEMES, DEFAULT_THEME } from '../shared/themes.js';
 
 const fail = (code, message) => ({ error: { code, message } });
 
@@ -29,7 +30,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     lobbyVersion: 0,
     nextId: 1,
     seats: [],               // [{ id, name, token }] in seat order
-    settings: { vpTarget: baseConfig.vpTarget, modules: [...baseConfig.lobbyDefaults.modules], board: baseConfig.lobbyDefaults.board },
+    settings: { vpTarget: baseConfig.vpTarget, modules: [...baseConfig.lobbyDefaults.modules], board: baseConfig.lobbyDefaults.board, theme: DEFAULT_THEME },
     game: null,
     seen: {},                // playerId -> recent clientActionIds
     reclaims: [],            // [{ id, playerId, at }]
@@ -200,6 +201,15 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
         if (!Object.hasOwn(BOARDS, board)) return fail('BAD_BOARD', 'Unknown board.');
         s.settings.board = board;
       }
+      bumpLobby();
+      persist();
+      return { ok: true };
+    },
+
+    /** The look for every phone; allowed any time, even mid-game. */
+    setTheme(theme) {
+      if (!THEMES.some((t) => t.id === theme)) return fail('BAD_THEME', 'Unknown theme.');
+      s.settings.theme = theme;
       bumpLobby();
       persist();
       return { ok: true };

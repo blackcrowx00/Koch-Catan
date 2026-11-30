@@ -45,7 +45,7 @@ export function createGame({ players, seed = 1, rules = {}, board = 'base' }) {
   if (!def) throw new Error(`Unknown board: ${board}`);
   if (def.boats) config = { ...config, boats: true }; // island maps turn boats on
   // A random board is drawn from the game's own seed, so the game replays exactly.
-  if (def.random) def = generateRandomBoard(rng);
+  if (def.random) def = (def.generate || generateRandomBoard)(rng);
   return {
     schemaVersion: SCHEMA_VERSION,
     version: 0,
@@ -204,6 +204,26 @@ function boatIsOpenEnd(state, playerId, eid) {
   });
 }
 
+/**
+ * The fixed end(s) of a boat: corners where it touches your own settlement/city or another
+ * of your boats. With boatMoveStaysAttached a moved boat must keep touching one of them.
+ */
+function boatAnchors(state, playerId, eid) {
+  const geo = getGeometry(state.board);
+  const boats = state.board.boats || {};
+  return geo.edges[eid].v.filter((vid) => {
+    const b = state.board.buildings[vid];
+    if (b && b.owner === playerId) return true;
+    return geo.vertices[vid].edges.some((x) => x !== eid && boats[x] === playerId);
+  });
+}
+
+function staysAttached(state, playerId, from, to) {
+  if (!state.rules.boatMoveStaysAttached) return true;
+  const anchors = boatAnchors(state, playerId, from);
+  return !anchors.length || getGeometry(state.board).edges[to].v.some((v) => anchors.includes(v));
+}
+
 /** Boats the player may move now, each with the spots it may move to: [{ from, to: [eid] }]. */
 export function legalBoatMoves(state, playerId) {
   if (!state.rules.boats || state.phase !== 'main' || state.turn.activePlayerId !== playerId) return [];
@@ -216,7 +236,8 @@ export function legalBoatMoves(state, playerId) {
     if (owner !== playerId || (state.turn.boatsBuilt || []).includes(from) || !boatIsOpenEnd(state, playerId, from)) continue;
     const without = { ...boats };
     delete without[from];
-    const to = Object.keys(geo.edges).filter((e) => e !== from && !boatEdgeError(state, e, without) && boatConnects(state, playerId, e, without));
+    const to = Object.keys(geo.edges).filter((e) => e !== from && staysAttached(state, playerId, from, e)
+      && !boatEdgeError(state, e, without) && boatConnects(state, playerId, e, without));
     if (to.length) out.push({ from, to });
   }
   return out;
@@ -615,6 +636,9 @@ const handlers = {
     if ((state.turn.boatsBuilt || []).includes(a.from)) return err('BUILT_THIS_TURN', "You can't move a boat you built this turn.");
     if (!boatIsOpenEnd(state, a.playerId, a.from)) return err('NOT_OPEN_END', 'Only a boat at the open end of a chain can move.');
     if (a.to === a.from) return err('OCCUPIED', 'Pick a different spot.');
+    if (typeof a.to === 'string' && getGeometry(state.board).edges[a.to] && !staysAttached(state, a.playerId, a.from, a.to)) {
+      return err('MUST_STAY_ATTACHED', 'A moved boat stays attached where it was: pick another edge at its fixed end.');
+    }
     const without = { ...boats };
     delete without[a.from];
     const be = typeof a.to === 'string' ? boatEdgeError(state, a.to, without) : err('BAD_SPOT', 'Pick a spot.');

@@ -9,7 +9,7 @@ Rules for v1. Items marked **(assumed)** are defaults still to confirm: build ea
 | Settlement | 10 | 1 brick + 1 wood + 1 sheep + 1 wheat | 1 |
 | City | 8 | 3 ore + 2 wheat | 2 |
 | City wall (family module) | 3 | 2 brick | 0 |
-| Boat (Later build) | 30 | 1 sheep + 1 wood | 0 |
+| Boat | 20 | 1 sheep + 1 wood | 0 |
 
 - **Pieces per player are double standard Catan** (standard: 15 roads, 5 settlements, 4 cities, 15 boats). Costs are standard.
 - Upgrading a settlement to a city returns the settlement to the player's supply.
@@ -125,6 +125,7 @@ Order: discards, then robber, then steal, then the pot roll (if the pot rule is 
 ## Board rules
 - Fixed base board first (below), then random boards, then island boards (Later).
 - Map catalog: the admin picks a map per game. Besides the fixed base board ("Classic") and random boards there are fixed alternatives, **Lake** (water in the middle, no desert; the robber starts off the board until the first 7) and **Highlands** (ore and wheat in the middle). Every fixed map follows the same board rules below, and ports always face the sea or the board's edge. Map data lives in `shared/boards/`.
+- Island maps (boats on): **Islands** (fixed), **Random Islands** (a new archipelago every game: a main island with the desert and 2-3 small islands that never touch, from the classic 19 land hexes and tokens, 9 ports with at least one on each small island), and **Two Coasts** (the family table layout from 2026-11-30: two big coasts, a sea channel, and a small middle island; 64 land hexes, tiles shuffled every game). Two Coasts scales the classic mix up (13 wood/sheep/wheat, 11 brick/ore, 3 deserts; three shared 2/12 hexes; 11 ports). All of them follow the number rules: no matching numbers and no 6/8 on neighbouring hexes.
 - Random boards:
   - 2 and 12 share one hex (family rule): it produces on a roll of either. So a board has one 2/12 token.
   - Adjacent hexes may not share the same number.
@@ -144,11 +145,11 @@ Rows from top (r = -2) to bottom (r = +2); each cell is terrain / number (q, r):
 
 | Row | Hexes, left to right |
 |---|---|
-| r = -2 | sheep/2·12 (0,-2) · ore/9 (1,-2) · wood/4 (2,-2) |
+| r = -2 | sheep/11 (0,-2) · ore/9 (1,-2) · wood/4 (2,-2) |
 | r = -1 | brick/9 (-1,-1) · wood/3 (0,-1) · sheep/10 (1,-1) · wheat/5 (2,-1) |
 | r = 0 | wheat/11 (-2,0) · ore/6 (-1,0) · desert (0,0) · brick/4 (1,0) · wood/8 (2,0) |
 | r = +1 | sheep/10 (-2,1) · wheat/5 (-1,1) · sheep/8 (0,1) · wheat/3 (1,1) |
-| r = +2 | brick/6 (-2,2) · ore/11 (-1,2) · wood/9 (0,2) |
+| r = +2 | brick/6 (-2,2) · ore/2·12 (-1,2) · wood/9 (0,2) |
 
 Ports (each sits on the outer side of a hex; its two vertices get the port):
 
@@ -164,10 +165,10 @@ Ports (each sits on the outer side of a hex; its two vertices get the port):
 | wood 2:1 | (-2, 2) | SE |
 | 3:1 | (-2, 1) | W |
 
-Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 hex (2 and 12 share it); 9 three times; 3-6, 8, 10, 11 twice each. (Changed 2026-11-29: the 2 moved onto the 12's sheep hex, and the brick hex that had the 2 got a 9, chosen to keep the board rules and balance resources.) Ports: four 3:1 and one 2:1 per resource. Checked by script: no adjacent equal numbers, no adjacent 6/8, no two same terrains adjacent, 6s and 8s on four different resources, no two ports share a vertex. A Phase 2 test must confirm the same.
+Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 hex (2 and 12 share it); 9 three times; 3-6, 8, 10, 11 twice each. (Changed 2026-11-29: the 2 moved onto the 12's sheep hex, and the brick hex that had the 2 got a 9, chosen to keep the board rules and balance resources. Changed 2026-11-30 after testing: the 2/12 token swapped with the bottom ore hex's 11, so the 2/12 is no longer on the top sheep hex; every resource keeps the same pips.) Ports: four 3:1 and one 2:1 per resource. Checked by script: no adjacent equal numbers, no adjacent 6/8, no two same terrains adjacent, 6s and 8s on four different resources, no two ports share a vertex. A Phase 2 test must confirm the same.
 
 ## Boats (Seafarers component, Later build)
-- Cost: 1 sheep + 1 wood. 15 per player (but see Open items: the Pieces table and DECISIONS say 30). Island boards only.
+- Cost: 1 sheep + 1 wood. 20 per player (decided 2026-11-30 after testing; was 15). Island boards only.
 - **Placement:**
   - A boat goes on a sea or coast edge.
   - It must connect to your coastal settlement or city, or extend one of your boats.
@@ -180,7 +181,8 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 he
   - Not a boat built this turn.
   - Only a boat at the open end of a chain: one of its two ends touches neither your settlement/city nor another of your boats.
   - A chain closed at both ends by your settlements/cities can't move.
-  - Move it to any legal boat spot, judged after removing it from its old spot.
+  - **Family rule:** the boat stays attached where it was. Its fixed end is the corner that touches your settlement, city, or another of your boats; the boat swings to another edge at that corner. (Config `boatMoveStaysAttached`; off = Seafarers, any legal boat spot.)
+  - The new spot must be a legal boat spot, judged after removing the boat from its old spot.
   - Recompute Longest Road after every move.
 - **Longest Road:** a route may switch between roads and boats only at a vertex with your own settlement or city.
 - No pirate, gold hexes, fog, or island bonus VP in v1.
@@ -198,4 +200,3 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 he
 1. Turn-order roll ties: re-roll among the tied players. (assumed)
 2. Boat moves happen after rolling. (assumed)
 3. Which Seafarers and Cities & Knights components come next after v1.
-4. Boats per player: the Boats section says 15, the Pieces table and DECISIONS (doubled pieces) say 30. The game uses 30 (config `pieces.boat`). Confirm.

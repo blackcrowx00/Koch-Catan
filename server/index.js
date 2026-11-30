@@ -12,7 +12,7 @@ import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
-import { gameView, filterEvent } from './views.js';
+import { gameView, filterEvent } from '../shared/views.js';
 import { botStep, BOT_NAMES } from './bots.js';
 import { VERSION } from '../shared/version.js';
 
@@ -20,7 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const ADMIN_OPS = new Set([
   'setRules', 'setSeats', 'startGame', 'resolvePrompt', 'skipTurn', 'kickPlayer', 'undo',
-  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot',
+  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot', 'setTheme',
 ]);
 
 export function startServer({
@@ -238,6 +238,7 @@ export function startServer({
       let res;
       switch (msg.type) {
         case 'setRules': res = session.setRules(msg); break;
+        case 'setTheme': res = session.setTheme(msg.theme); break;
         case 'setSeats': res = session.setSeats(msg.order); break;
         case 'startGame': res = session.startGame(); break;
         case 'resolvePrompt': res = session.resolvePrompt(msg.playerId); break;

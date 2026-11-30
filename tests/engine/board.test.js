@@ -67,7 +67,8 @@ test('edge types: land, coast, and sea next to a sea hex', () => {
 
 test('base board matches the RULES.md table', () => {
   const t = (q, r) => byId[`${q},${r}`];
-  assert.deepEqual([t(0, -2).terrain, t(0, -2).number], ['sheep', [2, 12]]);
+  assert.deepEqual([t(0, -2).terrain, t(0, -2).number], ['sheep', 11]);
+  assert.deepEqual([t(-1, 2).terrain, t(-1, 2).number], ['ore', [2, 12]]);
   assert.deepEqual([t(-1, -1).terrain, t(-1, -1).number], ['brick', 9]);
   assert.deepEqual([t(0, 0).terrain, t(0, 0).number], ['desert', null]);
   assert.deepEqual([t(2, 0).terrain, t(2, 0).number], ['wood', 8]);

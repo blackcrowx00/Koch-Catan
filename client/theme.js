@@ -1,26 +1,25 @@
-// Themes: the look of the game. Each phone picks its own (saved on that phone);
-// ?theme=NAME in the address overrides it (handy for trying one out).
-export const THEMES = [
-  { id: 'classic', name: 'Classic', description: 'Warm and simple: the original look.' },
-  { id: 'retro', name: 'Retro Pixel', description: 'Chunky pixel board and bold panels, like an old handheld game.' },
-  { id: 'sleek', name: 'Sleek', description: 'Dark, glassy, and minimal.' },
-  { id: 'neon', name: '80s Neon', description: 'Synthwave grid, glowing magenta and cyan.' },
-  { id: 'tabletop', name: 'Tabletop', description: 'Wooden table, parchment cards, like the real board game.' },
-];
-const KEY = 'catan.theme';
+// Themes: the look of the game. The admin picks one for everyone; each phone remembers the
+// last one it was sent (pass and play uses it). ?theme=NAME in the address overrides it.
+import { THEMES, DEFAULT_THEME } from './shared/themes.js';
 
-export function currentTheme() {
-  const fromUrl = new URLSearchParams(location.search).get('theme');
-  if (fromUrl && THEMES.some((t) => t.id === fromUrl)) return fromUrl;
-  try { return localStorage.getItem(KEY) || 'classic'; } catch { return 'classic'; }
+export { THEMES };
+const KEY = 'catan.theme';
+const known = (id) => THEMES.some((t) => t.id === id);
+
+function saved() {
+  try { return localStorage.getItem(KEY); } catch { return null; }
 }
 
-export function applyTheme(id = currentTheme()) {
+/**
+ * Show a theme. `fromServer` is the admin's choice (remembered on this phone); without it the
+ * phone's last remembered theme is used. A ?theme= in the address always wins.
+ */
+export function applyTheme(fromServer) {
+  if (known(fromServer) && fromServer !== saved()) {
+    try { localStorage.setItem(KEY, fromServer); } catch { /* private mode */ }
+  }
+  const fromUrl = new URLSearchParams(location.search).get('theme');
+  const id = known(fromUrl) ? fromUrl : known(fromServer) ? fromServer : known(saved()) ? saved() : DEFAULT_THEME;
   document.documentElement.dataset.theme = id;
   return id;
-}
-
-export function saveTheme(id) {
-  try { localStorage.setItem(KEY, id); } catch { /* private mode */ }
-  applyTheme(id);
 }

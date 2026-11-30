@@ -2,9 +2,9 @@
 export default {
   id: 'base',
   name: 'Classic',
-  description: 'The fixed starting board from the rules: 2/12 on the top sheep hex.',
+  description: 'The same board every game, from the rules: 2/12 on the bottom ore hex.',
   hexes: [
-    { q: 0, r: -2, terrain: 'sheep', number: [2, 12] }, // 2 and 12 share a hex (family rule)
+    { q: 0, r: -2, terrain: 'sheep', number: 11 },
     { q: 1, r: -2, terrain: 'ore', number: 9 },
     { q: 2, r: -2, terrain: 'wood', number: 4 },
 
@@ -25,7 +25,7 @@ export default {
     { q: 1, r: 1, terrain: 'wheat', number: 3 },
 
     { q: -2, r: 2, terrain: 'brick', number: 6 },
-    { q: -1, r: 2, terrain: 'ore', number: 11 },
+    { q: -1, r: 2, terrain: 'ore', number: [2, 12] }, // 2 and 12 share a hex (family rule)
     { q: 0, r: 2, terrain: 'wood', number: 9 },
   ],
   // type: '3:1' or the resource of a 2:1 port.

@@ -15,16 +15,21 @@ npm run simulate
 
 | Branch | Purpose |
 |---|---|
-| `claude/stable-2026-11-29` | **The stable build.** A frozen snapshot of the game tested on 2026-11-29 (version 2026-11-29.6, Phases 1-5 and 7). Nothing gets pushed to it. Use this one for real games. |
-| `claude/enhancements` | **All enhancements together, for playing.** Each feature is also on its own `claude/feat-…` branch started from stable, so any one can be promoted to a new stable build on its own. |
+| `claude/stable-2026-11-30` | **The stable build.** Frozen snapshot of everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`. |
+| `claude/stable-2026-11-29` | The previous stable build (version 2026-11-29.6, Phases 1-5 and 7), kept frozen so you can always go back to it. |
+| `claude/enhancements` | **Work in progress, for playing.** New work lands here first and is promoted to a new stable build after testing. |
+| `claude/feat-playtest-2` | Fixes from the 2026-11-30 enhancements test (merged into enhancements and stable-2026-11-30). |
 | `claude/feat-family-defaults` | Feature: family rules (pot, walls) and the random board on by default. |
 | `claude/feat-dice-anim` | Feature: dice roll animation and rattle. |
 | `claude/feat-recap` | Feature: end-of-game recap (dice chart, highlights, per-player stats). |
 | `claude/feat-bots` | Feature: computer players (add them on the admin page). |
 | `claude/feat-maps` | Feature: map catalog (Classic, Random, Lake, Highlands). |
 | `claude/feat-boats` | Feature: boats and the Islands map. Built on `claude/feat-maps`, so promoting it brings the map catalog too. |
+| `claude/feat-island-maps` | Feature: Random Islands and Two Coasts maps; 15 boats per player. Built on `claude/feat-boats`. |
+| `claude/feat-pass-play` | Feature: pass and play, one phone for everyone (open the page with `?pass`, or tap the link under the lobby). Built on `claude/enhancements`. |
+| `claude/feat-themes` | Themes: everything in stable-2026-11-30 plus a Look switch on the admin page (Classic, Retro Pixel, Sleek, Tabletop) that changes every phone. Not in stable yet. |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
-The tag **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as the frozen branch (`a012dbe`). The branch exists because Claude's environment can push branches but not tags. To make another tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type `stable-2026-11-29` ("Create new tag on publish") → **Target**: `claude/stable-2026-11-29` → **Publish release**.
+Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`** is to be made the same way for `claude/stable-2026-11-30`. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-11-30` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
 
 To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.

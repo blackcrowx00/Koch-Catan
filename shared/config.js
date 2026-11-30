@@ -15,7 +15,7 @@ export const baseConfig = {
   longestRoadMin: 5,
 
   // Double standard Catan (RULES.md "Pieces, costs, and bank").
-  pieces: { road: 30, settlement: 10, city: 8, boat: 30 },
+  pieces: { road: 30, settlement: 10, city: 8, boat: 20 },
   costs: {
     road: { brick: 1, wood: 1 },
     settlement: { brick: 1, wood: 1, sheep: 1, wheat: 1 },
@@ -37,6 +37,10 @@ export const baseConfig = {
   boats: false,
   // (assumed) RULES.md open item 2: boats move only after rolling. false: also before.
   boatMoveAfterRoll: true,
+  // Family rule (2026-11-30): a moved boat stays attached at its fixed end (the corner with
+  // your settlement, city, or other boat) and swings to another edge there.
+  // false: it may move to any legal boat spot (Seafarers).
+  boatMoveStaysAttached: true,
 
   maxOpenOffers: 10,
   logLimit: 100,

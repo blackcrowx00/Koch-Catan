@@ -92,7 +92,7 @@ test('admin: VP target, family modules, board, and seat order before the start',
 
 test('lobby defaults: family rules (pot, walls) on and a random board', () => {
   const s = createSession();
-  assert.deepEqual(s.state.settings, { vpTarget: 8, modules: ['pot', 'walls'], board: 'random' });
+  assert.deepEqual(s.state.settings, { vpTarget: 8, modules: ['pot', 'walls'], board: 'random', theme: 'classic' });
   s.join({ name: 'A' }); s.join({ name: 'B' }); s.join({ name: 'C' });
   s.startGame();
   assert.deepEqual(s.state.game.rules.modules, ['pot', 'walls']);
@@ -103,8 +103,9 @@ test('lobby settings are kept for the next game and across a restart', () => {
   const store = tmpStore();
   const s = createSession({ store });
   s.setRules({ modules: ['walls'], board: 'base', vpTarget: 10 });
+  s.setTheme('sleek');
   const resumed = createSession({ store });
-  assert.deepEqual(resumed.state.settings, { vpTarget: 10, modules: ['walls'], board: 'base' });
+  assert.deepEqual(resumed.state.settings, { vpTarget: 10, modules: ['walls'], board: 'base', theme: 'sleek' });
 });
 
 test('admin: VP target defaults to 8', () => {
@@ -300,4 +301,14 @@ test('colors: a freed color goes to the next player who joins', () => {
   s.leave(seats[0].playerId);
   s.join({ name: 'New' });
   assert.equal(s.state.seats.find((p) => p.name === 'New').color, first);
+});
+
+test('theme: the admin picks one look for everyone, any time, and it is saved', () => {
+  const { s } = lobbyOf(3);
+  assert.equal(s.state.settings.theme, 'classic');
+  assert.equal(s.setTheme('neon').error.code, 'BAD_THEME');
+  assert.ok(s.setTheme('retro').ok);
+  assert.ok(s.startGame().ok);
+  assert.ok(s.setTheme('tabletop').ok, 'can change during a game');
+  assert.equal(s.state.settings.theme, 'tabletop');
 });

@@ -1,7 +1,7 @@
 // Game stats for the end-of-game recap. Public information only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gameView } from '../../server/views.js';
+import { gameView } from '../../shared/views.js';
 import { mainGame, rolledGame, act, forceDice, put, setHand, V } from './helpers.js';
 
 test('stats: every new game starts with empty stats', () => {

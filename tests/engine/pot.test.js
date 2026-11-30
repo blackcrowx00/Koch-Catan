@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pendingActors, handLimit } from '../../shared/engine.js';
 import { skipTurn, resolvePrompt } from '../../shared/admin.js';
 import { handSize } from '../../shared/cards.js';
-import { gameView } from '../../server/views.js';
+import { gameView } from '../../shared/views.js';
 import { mainGame, act, actEvents, rejects, forceDice, hand, put, setHand, V } from './helpers.js';
 
 const POT = { rules: { modules: ['pot'] } };
@@ -98,10 +98,10 @@ test('pot: discards still come before the robber, and the 7 still ends the turn'
 test('pot: snake eyes on a regular turn roll takes the whole pot; 2s still produce', () => {
   let s = mainGame(3, POT);
   s.pot = { wood: 1, brick: 0, sheep: 2, wheat: 0, ore: 1 };
-  put(s, V(0, -2, 'S'), 'p1'); // sheep 2/12 hex
+  put(s, V(-1, 2, 'S'), 'p1'); // ore 2/12 hex
   forceDice(s, [1, 1]);
   const { state, events } = actEvents(s, { type: 'rollDice', playerId: 'p1' });
-  assert.deepEqual(hand(state, 'p1'), { wood: 1, brick: 0, sheep: 3, wheat: 0, ore: 1 });
+  assert.deepEqual(hand(state, 'p1'), { wood: 1, brick: 0, sheep: 2, wheat: 0, ore: 2 });
   assert.equal(handSize(state.pot), 0);
   const paid = events.find((e) => e.type === 'potPaid');
   assert.equal(paid.count, 4);

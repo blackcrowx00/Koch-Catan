@@ -2,15 +2,19 @@
 // The server is authoritative; this page only sends intents and draws the view it gets.
 import { createConnection } from './net.js';
 import { applyTheme } from './theme.js';
-
-applyTheme();
+import { createLocalConnection } from './local-net.js';
+import { BOT_NAMES } from './shared/bots.js';
 import { hexNumbers } from './shared/board.js';
 import { VERSION } from './shared/version.js';
 import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels, playerColor } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
 
+applyTheme();
+
 const $ = (id) => document.getElementById(id);
+// Pass and play: open the page with ?pass and the whole game runs on this phone.
+const LOCAL = new URLSearchParams(location.search).has('pass');
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
 const PIECE_LABEL = { road: 'Road', settlement: 'Settlement', city: 'City', wall: 'Wall', boat: 'Boat' };
 // Costs and limits come from the game's rules config (CLAUDE.md hard rule 5).
@@ -192,16 +196,20 @@ function send(type, fields) {
 // ---------------------------------------------------------------------------
 // Connection
 
-const net = createConnection({
+const net = (LOCAL ? createLocalConnection : createConnection)({
   onState(state) {
+    // Pass and play: a short chime when the phone has to go to someone else.
+    if (state.pass && (!view || !view.pass || view.pass.to !== state.pass.to)) chime();
     const before = view && view.game && view.you ? view.game.prompt.kind : null;
     const prevTurn = view && view.game && view.game.turn;
     view = state;
+    // The admin's theme for everyone; pass and play keeps this phone's last one.
+    applyTheme(state.lobby && state.lobby.settings ? state.lobby.settings.theme : undefined);
     // A new regular roll: tumble the dice before showing the result.
     const t = state.game && state.game.turn;
     if (prevTurn && t && t.dice && (!prevTurn.dice || prevTurn.number !== t.number)) startRoll(t.dice);
     const after = state.game && state.you ? state.game.prompt.kind : null;
-    if (before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
+    if (!state.local && before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
     if (state.you) kicked = false;
     render();
   },
@@ -265,6 +273,7 @@ function renderBanner() {
   b.replaceChildren();
   $('versionLine').textContent = `Game version ${VERSION}`;
   $('versionLine2').textContent = `Game version ${VERSION}`;
+  $('versionLine3').textContent = `Game version ${VERSION}`;
   if (view && view.serverVersion && view.serverVersion !== VERSION) {
     // This page is older (or newer) than the server: everything must reload.
     b.append(`This page is out of date (${VERSION}, server ${view.serverVersion}). `,
@@ -330,7 +339,11 @@ function renderLobby() {
     : inGame ? 'A game is in progress.'
       : full && !meSeat ? 'The game is full.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
-          : `Waiting for the host to start the game. Map: ${(lobby.maps || []).find((m) => m.id === lobby.settings.board)?.name || lobby.settings.board}.`;
+          : 'Waiting for the host to start the game.';
+  // The chosen map, in bold with its emoji (asked for in the 2026-11-30 test notes).
+  const map = (lobby.maps || []).find((m) => m.id === lobby.settings.board);
+  $('mapLine').hidden = inGame || !lobby.settings.board;
+  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`));
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
@@ -445,6 +458,9 @@ function onBoardTap(hit) {
 }
 
 function renderGame() {
+  // Pass and play: nothing of the game draws while the phone is covered (timers from the
+  // dice animation or the robber flash call this directly).
+  if (view.pass || view.mode !== 'game' || !view.you) return;
   const g = game();
   $('lobbyScreen').hidden = true;
   $('gameScreen').hidden = false;
@@ -665,8 +681,23 @@ function renderHand(g) {
     box.append(el('div', { class: `card res-${r}${mine.resources[r] ? '' : ' zero'}` },
       el('span', { class: 'card-icon' }, ICON[r]), el('b', {}, mine.resources[r])));
   }
-  box.append(el('div', { class: 'card pieces' },
-    el('small', {}, `🛣️${mine.piecesLeft.road} 🏠${mine.piecesLeft.settlement} 🏰${mine.piecesLeft.city}${hasModule(g, 'walls') ? ` 🧱${piecesLeftOf(g, 'wall')}` : ''}${g.rules.boats ? ` ⛵${mine.piecesLeft.boat}` : ''}`)));
+  // Pieces left: a small button that opens a pop-up, to save space (2026-11-30 test notes).
+  box.append(el('button', { type: 'button', class: 'card pieces', 'aria-label': 'Pieces left', onclick: () => openPiecesSheet(g) },
+    el('span', { class: 'card-icon' }, '🏠'), el('small', {}, 'Pieces')));
+}
+
+function openPiecesSheet(g) {
+  const mine = me();
+  const rows = [['road', '🛣️'], ['settlement', '🏠'], ['city', '🏰']]
+    .concat(hasModule(g, 'walls') ? [['wall', '🧱']] : [], g.rules.boats ? [['boat', '⛵']] : []);
+  openSheet('pieces', () => [
+    el('h2', {}, 'Your pieces left'),
+    el('ul', { class: 'pieces-list' }, rows.map(([piece, icon]) => el('li', {},
+      el('span', {}, `${icon} ${PIECE_LABEL[piece]}`),
+      el('small', { class: 'muted' }, cardsText(costOf(piece))),
+      el('b', {}, piece === 'wall' ? piecesLeftOf(g, 'wall') : mine.piecesLeft[piece])))),
+    el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Close'),
+  ]);
 }
 
 function renderLog(g) {
@@ -805,9 +836,165 @@ function openDiscardSheet(g) {
 function render() {
   renderBanner();
   if (!view) return;
+  $('passScreen').hidden = !view.pass;
+  $('localScreen').hidden = view.mode !== 'local-setup';
+  $('menuBtn').hidden = !view.local;
+  const screen = view.mode === 'local-setup' ? 'local' : view.pass ? 'pass' : view.mode;
+  if (screen !== render.screen) { render.screen = screen; window.scrollTo(0, 0); }
+  if (view.mode === 'local-setup') { leaveGame(); $('lobbyScreen').hidden = true; renderLocalSetup(); return; }
+  if (view.pass) { leaveGame(); $('lobbyScreen').hidden = true; renderPass(); return; }
   if (view.mode === 'game' && view.you && game()) renderGame();
-  else { closeSheet(); if (document.body.classList.contains('board-full')) setFull(false); renderLobby(); }
+  else { leaveGame(); renderLobby(); }
 }
+
+function leaveGame() {
+  closeSheet();
+  if (document.body.classList.contains('board-full')) setFull(false);
+  $('gameScreen').hidden = true;
+  $('winScreen').hidden = true;
+}
+
+// ---------------------------------------------------------------------------
+// Pass and play
+
+const PASS_WHY = {
+  orderRoll: () => 'Roll for turn order.',
+  setup: () => 'Place a settlement and a road.',
+  turn: () => 'Your turn.',
+  main: () => 'Carry on with your turn.',
+  robber: () => 'Move the robber.',
+  potRoll: () => 'Make the pot roll.',
+  discard: () => 'Too many cards: discard some.',
+  trade: (g) => `${nameOf(g.turn.activePlayerId)} is offering a trade.`,
+  counter: () => 'Someone answered your trade with a counter-offer.',
+};
+
+function renderPass() {
+  const g = game();
+  const p = g.players.find((x) => x.id === view.pass.to);
+  $('passWho').replaceChildren(swatch(p, g.players), el('span', {}, p.name));
+  $('passWhy').textContent = (PASS_WHY[view.pass.reason] || PASS_WHY.turn)(g);
+  $('passBtn').textContent = `I'm ${p.name}`;
+  $('passUndo').hidden = !view.canUndo;
+  delete $('passUndo').dataset.armed;
+  $('passUndo').textContent = '↶ Undo the last move';
+  // Pop-ups about the last person's cards must not show to the next one.
+  $('toast').replaceChildren();
+  $('toast').hidden = true;
+}
+$('passBtn').addEventListener('click', () => {
+  unlockAudio();
+  $('toast').replaceChildren();
+  $('toast').hidden = true;
+  send('localPass');
+});
+// On-page confirm: iPhone Safari can silently block window.confirm, which made buttons
+// look dead (2026-11-30 test notes).
+function confirmSheet(title, okLabel, fn) {
+  openSheet('confirm', () => [
+    el('h2', {}, title),
+    el('button', { type: 'button', class: 'big', onclick: () => { closeSheet(); fn(); } }, okLabel),
+    el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Cancel'),
+  ]);
+}
+// The cover sits above the sheets, so its undo asks for a second tap instead.
+$('passUndo').addEventListener('click', () => {
+  const b = $('passUndo');
+  if (b.dataset.armed) { delete b.dataset.armed; send('localUndo'); return; }
+  b.dataset.armed = '1';
+  b.textContent = 'Tap again to undo';
+  clearTimeout(b.timer);
+  b.timer = setTimeout(() => { delete b.dataset.armed; b.textContent = '↶ Undo the last move'; }, 3000);
+});
+
+$('menuBtn').addEventListener('click', () => openSheet('menu', () => [
+  el('h2', {}, 'Menu'),
+  el('button', { type: 'button', class: 'big', disabled: !view.canUndo, onclick: () => { closeSheet(); send('localUndo'); } }, '↶ Undo the last move'),
+  el('button', {
+    type: 'button', class: 'secondary wide',
+    onclick: () => confirmSheet('End this game and go back to the setup screen?', 'End game', () => send('localQuit')),
+  }, 'End game'),
+  el('button', { type: 'button', class: 'secondary wide', onclick: closeSheet }, 'Close'),
+]));
+
+const MODULE_LABEL = {
+  pot: 'Pot rule (pot roll after a steal; a 7 ends the turn; snake eyes takes the pot)',
+  walls: 'City walls (2 brick, +2 hand limit each, max 3)',
+};
+const local = { draft: null };
+
+function defaultDraft() {
+  const last = view.lastSetup || {};
+  const lobby = view.lobby;
+  const prev = view.seats && view.seats.length ? view.seats : null;
+  return {
+    seats: prev ? prev.map((x) => ({ ...x })) : lobby.colors.slice(0, lobby.minPlayers).map((color) => ({ name: '', color, bot: false })),
+    board: last.board || 'random',
+    modules: last.modules || ['pot', 'walls'],
+    vpTarget: last.vpTarget || 8,
+  };
+}
+
+function renderLocalSetup() {
+  const lobby = view.lobby;
+  const d = (local.draft ||= defaultDraft());
+  const list = $('seatList');
+  list.replaceChildren(...d.seats.map((seat, i) => {
+    const input = el('input', { value: seat.name, placeholder: seat.bot ? BOT_NAMES[i] : `Player ${i + 1}`, maxlength: '16', autocapitalize: 'words', 'aria-label': `Player ${i + 1} name` });
+    input.addEventListener('input', () => { seat.name = input.value; });
+    const nextColor = () => {
+      const used = new Set(d.seats.map((x) => x.color));
+      const order = lobby.colors;
+      for (let k = 1; k <= order.length; k++) {
+        const c = order[(order.indexOf(seat.color) + k) % order.length];
+        if (!used.has(c)) { seat.color = c; break; }
+      }
+      renderLocalSetup();
+    };
+    return el('li', {},
+      el('button', { type: 'button', class: 'seat-color', style: `background:${PLAYER_COLORS[seat.color]};color:${inkOn(seat.color)}`, 'aria-label': `Color: ${COLOR_NAMES[seat.color] || seat.color}. Tap to change.`, onclick: nextColor }, COLOR_NAMES[seat.color] || seat.color),
+      input,
+      el('button', { type: 'button', class: `seat-kind${seat.bot ? '' : ' secondary'}`, 'aria-pressed': String(seat.bot), onclick: () => { seat.bot = !seat.bot; renderLocalSetup(); } }, seat.bot ? '🤖 Computer' : '👤 Person'),
+      d.seats.length > lobby.minPlayers ? el('button', { type: 'button', class: 'seat-x secondary', 'aria-label': `Remove player ${i + 1}`, onclick: () => { d.seats.splice(i, 1); renderLocalSetup(); } }, '✕') : null);
+  }));
+  $('seatCount').textContent = `${d.seats.length} of ${lobby.maxPlayers}`;
+  $('addSeat').disabled = d.seats.length >= lobby.maxPlayers;
+  $('localMaps').replaceChildren(...lobby.maps.map((m) => el('button', {
+    type: 'button', class: `map-choice ${d.board === m.id ? '' : 'secondary'}`, 'aria-pressed': String(d.board === m.id),
+    onclick: () => { d.board = m.id; renderLocalSetup(); },
+  }, el('b', {}, `${d.board === m.id ? '✓ ' : ''}${m.icon} ${m.name}${m.boats ? ' ⛵' : ''}`), m.description ? el('small', {}, m.description) : null)));
+  $('localVp').textContent = d.vpTarget;
+  $('localVpDown').disabled = d.vpTarget <= 3;
+  $('localVpUp').disabled = d.vpTarget >= 20;
+  $('localModules').replaceChildren(...Object.keys(MODULE_LABEL).map((m) => {
+    const on = d.modules.includes(m);
+    return el('button', { type: 'button', class: on ? '' : 'secondary', 'aria-pressed': String(on), onclick: () => { d.modules = on ? d.modules.filter((x) => x !== m) : [...d.modules, m]; renderLocalSetup(); } },
+      `${on ? '✓ ' : ''}${MODULE_LABEL[m]}`);
+  }));
+}
+
+$('addSeat').addEventListener('click', () => {
+  const d = local.draft;
+  const used = new Set(d.seats.map((x) => x.color));
+  d.seats.push({ name: '', color: view.lobby.colors.find((c) => !used.has(c)), bot: false });
+  renderLocalSetup();
+});
+$('localVpDown').addEventListener('click', () => { local.draft.vpTarget -= 1; renderLocalSetup(); });
+$('localVpUp').addEventListener('click', () => { local.draft.vpTarget += 1; renderLocalSetup(); });
+$('localStart').addEventListener('click', () => {
+  const d = local.draft;
+  const seats = d.seats.map((x, i) => ({ ...x, name: x.name.trim() || (x.bot ? BOT_NAMES[i] : '') }));
+  const names = seats.map((x) => x.name.toLowerCase());
+  let problem = '';
+  if (seats.some((x) => !x.name)) problem = 'Every person needs a name.';
+  else if (new Set(names).size !== names.length) problem = 'Two players have the same name.';
+  else if (!seats.some((x) => !x.bot)) problem = 'At least one player must be a person.';
+  $('localError').textContent = problem;
+  if (problem) return;
+  unlockAudio();
+  send('localStart', { seats, board: d.board, modules: d.modules, vpTarget: d.vpTarget });
+  local.draft = null;
+});
 
 // Exposed for automated browser checks only.
 window.__catan = { get view() { return view; }, ui };

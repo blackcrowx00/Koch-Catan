@@ -1,6 +1,6 @@
 // Host / admin page (docs/SPEC.md "Admin page"). Card counts only, never hands.
 import { createConnection } from './net.js';
-import { applyTheme } from './theme.js';
+import { applyTheme, THEMES } from './theme.js';
 
 applyTheme();
 import { describe } from './format.js';
@@ -86,6 +86,13 @@ function render() {
     el('button', { type: 'button', onclick: () => send('approveReclaim', { requestId: r.id }) }, 'Approve'),
     el('button', { type: 'button', class: 'secondary', onclick: () => send('denyReclaim', { requestId: r.id }) }, 'Deny'))));
 
+  // Theme for everyone (the admin page shows it too).
+  const theme = applyTheme(view.lobby.settings.theme);
+  $('themes').replaceChildren(...THEMES.map((t) => el('button', {
+    type: 'button', class: `map-choice ${theme === t.id ? '' : 'secondary'}`, 'aria-pressed': String(theme === t.id),
+    onclick: () => send('setTheme', { theme: t.id }),
+  }, el('b', {}, `${theme === t.id ? '✓ ' : ''}${t.name}`), el('small', {}, t.description))));
+
   const inGame = view.mode === 'game';
   $('setupCard').hidden = inGame;
   $('gameCard').hidden = !inGame;
@@ -119,7 +126,7 @@ function renderSetup() {
   }));
   $('boards').replaceChildren(el('h3', {}, 'Map'), ...view.admin.options.boards.map((b) => el('button', {
     type: 'button', class: `map-choice ${s.board === b.id ? '' : 'secondary'}`, onclick: () => send('setRules', { board: b.id }),
-  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.name}`), el('small', {}, b.description))));
+  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.icon || ''} ${b.name}${b.boats ? ' ⛵' : ''}`), el('small', {}, b.description))));
 
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;

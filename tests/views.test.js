@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, applyAction } from '../shared/engine.js';
-import { gameView, filterEvent } from '../server/views.js';
+import { gameView, filterEvent } from '../shared/views.js';
 import { chooseAction, makeRand } from './sim/bot.js';
 import { RESOURCES } from '../shared/cards.js';
 
