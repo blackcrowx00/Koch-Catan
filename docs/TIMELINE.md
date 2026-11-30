@@ -83,5 +83,6 @@ Record what was checked and when, so progress is verifiable.
 | | Online playtest | | |
 | 2026-11-29 | Family rules: done or cut | Done (pot, walls, random board) | |
 | 2026-11-30 | Enhancements tested by the user; stable-2026-11-30 made | Done (all but Themes) | |
+| 2026-11-30 | Docs tidied; stable-2026-11-30b made (same game) | Done | |
 | | Soak test on host | | |
 | | Dress rehearsal | | |

@@ -5,7 +5,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 **Current focus:** Phase 0 (Pixel 2 hotspot test) as soon as the Pixel arrives (12/2 at the earliest), go/no-go by Thu 12-3; Phase 6 online playtest when everyone is apart; then Phase 8. Phases 1-5 and 7 done, plus the enhancements in stable-2026-11-30. All three remaining phases are mostly the user's hands-on work.
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
-**Stable build:** branch `claude/stable-2026-11-30` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). The previous one, `claude/stable-2026-11-29`, stays frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Stable build:** branch `claude/stable-2026-11-30b` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). Older ones, `claude/stable-2026-11-30` and `claude/stable-2026-11-29`, stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
 **Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
@@ -101,7 +101,7 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 Done when: every trade flow works on an iPhone.
 
 ## Phase 6: Online playtest (moved before family rules)  [~] ready to run
-Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-11-30`.
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-11-30b`.
 - [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
 

@@ -2,6 +2,14 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## stable-2026-11-30b (version 2026-11-30.5)
+
+Branch `claude/stable-2026-11-30b`. The same game as stable-2026-11-30; only the docs changed, so phones don't need to reload.
+
+- Roadmap and timeline show where the project is: Phases 0, 6, and 8 left, with links to their checklists.
+- The online playtest guide and the Phase 0 kit's README point at this build's download and folder name.
+- Pass and play is listed as the backup if the hotspot fails.
+
 ## stable-2026-11-30 (version 2026-11-30.5)
 
 Branch `claude/stable-2026-11-30`. Everything from the enhancements test, except Themes.

@@ -15,7 +15,8 @@ npm run simulate
 
 | Branch | Purpose |
 |---|---|
-| `claude/stable-2026-11-30` | **The stable build.** Frozen snapshot of everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`. |
+| `claude/stable-2026-11-30b` | **The stable build.** Same game as `claude/stable-2026-11-30` (version 2026-11-30.5) with the docs brought up to date (roadmap, timeline, setup guides). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`. |
+| `claude/stable-2026-11-30` | Previous stable build: everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Kept frozen. |
 | `claude/stable-2026-11-29` | The previous stable build (version 2026-11-29.6, Phases 1-5 and 7), kept frozen so you can always go back to it. |
 | `claude/enhancements` | **Work in progress, for playing.** New work lands here first and is promoted to a new stable build after testing. |
 | `claude/feat-playtest-2` | Fixes from the 2026-11-30 enhancements test (merged into enhancements and stable-2026-11-30). |
@@ -30,6 +31,6 @@ npm run simulate
 | `claude/feat-themes` | Try-out only: look-and-feel themes (not merged into enhancements yet). |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
-Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`** is to be made the same way for `claude/stable-2026-11-30`. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-11-30` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
+Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`** and **`stable-2026-11-30b`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-11-30b` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
 
 To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.
