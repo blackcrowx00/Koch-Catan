@@ -14,11 +14,11 @@ Do these while the Pixel still has normal Wi-Fi. The test itself needs no intern
 1. Install **Termux from F-Droid** (the Play Store version is outdated).
 2. In Termux:
    ```
-   pkg update
+   pkg upgrade
    pkg install nodejs-lts git
    node -v
    ```
-   Write down the Node version.
+   Write down the Node version. Use `pkg upgrade`, not just `pkg update`: if Termux's other packages are older than Node, `node -v` fails with "CANNOT LINK EXECUTABLE node: cannot locate ...". The fix is `pkg upgrade`, then `pkg install nodejs-lts` again (and if that fails, `termux-change-repo` to pick another mirror and repeat).
 3. Get this folder onto the phone. The repo is private, so pick one:
    - **Zip (easiest):** in Chrome on the Pixel, sign in to GitHub and download the branch `claude/stable-2026-11-30b` as a ZIP (it has this kit and the real game). Then in Termux run `termux-setup-storage` and `cd ~ && unzip ~/storage/downloads/<file>.zip`.
    - **Git:** `git clone` the repo, then `git checkout claude/stable-2026-11-30b`. You need a GitHub personal access token as the password.
