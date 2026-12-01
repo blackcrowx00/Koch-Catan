@@ -124,10 +124,11 @@ Result: pot, walls, and random-board tests green (269 total). Simulator with pot
 ## Phase 8: Offline hardening  [~] started 2026-12-01
 Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 - [x] Move to the Pixel 2 host; `npm ci` on the host; a real game played on the hotspot with a reconnect, no issues (2026-12-01)
-- [ ] One-tap seat recovery after the hotspot address changes (proposed; waiting on the user's OK)
+- [~] Game-day shortcuts and catan.local (branch `claude/feat-gameday`, in enhancements): Start/Stop Catan home-screen buttons (Termux:Widget) and http://catan.local:3000 so phones keep one bookmark and their seats when the IP changes. Steps in `docs/GAME_DAY.md`. Needs a test on the Pixel: does catan.local open on the iPhones?
+- [ ] One-tap seat recovery after an address change: only needed if catan.local doesn't work on the Pixel
 - [ ] Crash-resume test; reconnect test with screens locking
 - [ ] 2+ hour soak test on a power bank
-- [ ] Join by URL each session (the address changes every hotspot or Pixel restart, so no fixed bookmark); not Add to Home Screen
+- [ ] Join from a Safari bookmark of http://catan.local:3000 (if catan.local works; otherwise by the IP address each session); not Add to Home Screen
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 

@@ -1,5 +1,6 @@
 // One Node service: static files + WebSocket on the same port.
-//   npm start      PORT (default 3000), ADMIN_PIN (random if unset), SAVE_DIR (default saves/)
+//   npm start      PORT (default 3000), ADMIN_PIN (random if unset), SAVE_DIR (default saves/),
+//                  MDNS_NAME (default catan: phones join at http://catan.local:PORT; "off" to skip)
 import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -10,6 +11,7 @@ import { mapList } from '../shared/boards/index.js';
 import { MODULES } from '../shared/modules/index.js';
 import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
+import { startMdns } from './mdns.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
 import { gameView, filterEvent } from '../shared/views.js';
@@ -36,6 +38,9 @@ export function startServer({
   // Pause between computer-player moves so people can follow along.
   botDelayMs = process.env.BOT_DELAY_MS !== undefined ? Number(process.env.BOT_DELAY_MS) : 900,
   botOfferWaitMs = 8000,
+  // catan.local: answer multicast DNS for this name (null = off; the command line turns it on).
+  mdnsName = null,
+  mdnsPort = undefined, // tests only; the standard port is 5353
 } = {}) {
   const startedAt = Date.now();
   const store = saveDir ? createStore(saveDir) : null;
@@ -52,7 +57,7 @@ export function startServer({
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
+      res.end(JSON.stringify({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000), localName: localUrl() }));
       return;
     }
     if (pathname === '/admin') return serveStatic(req, res, '/admin.html') || notFound(res);
@@ -127,6 +132,7 @@ export function startServer({
         snapshots: session.snapshots().reverse(),
         options: { boards: mapList(), modules: Object.keys(MODULES) },
         urls: joinUrls(),
+        localUrl: localUrl(),
         publicUrl: publicUrl ? publicUrl.replace(/\/?$/, '/') : null,
       };
     }
@@ -322,18 +328,30 @@ export function startServer({
   }, pingMs);
 
   let boundPort = null;
+  let mdns = null;
+  let mdnsOk = false;
+  /** http://catan.local:PORT/ while the name responder runs, else null. */
+  function localUrl() {
+    return mdns && mdnsOk ? `http://${mdns.hostname}:${boundPort}/` : null;
+  }
   function joinUrls() {
     const p = boundPort;
     const pub = publicUrl ? [publicUrl.replace(/\/?$/, '/')] : [];
-    return [...pub, ...lanAddresses().map((a) => `http://${a.address}:${p}/`), `http://localhost:${p}/`];
+    const local = localUrl() ? [localUrl()] : [];
+    return [...pub, ...local, ...lanAddresses().map((a) => `http://${a.address}:${p}/`), `http://localhost:${p}/`];
   }
 
   const ready = new Promise((resolve) => {
-    server.listen(port, host, () => {
+    server.listen(port, host, async () => {
       boundPort = server.address().port;
+      if (mdnsName) {
+        mdns = startMdns({ name: mdnsName, log, ...(mdnsPort !== undefined ? { port: mdnsPort } : {}) });
+        mdnsOk = (await mdns.ready).ok;
+      }
       log(`Server listening on ${host}:${boundPort} (Node ${process.version}), game version ${VERSION}`);
       log('Join URLs:');
       for (const u of joinUrls()) log(`  ${u}`);
+      if (localUrl()) log(`Phones on the hotspot can bookmark ${localUrl()} (it stays the same when the IP address changes).`);
       log(`Admin page: http://localhost:${boundPort}/admin   PIN: ${adminPin}`);
       if (store) log(`Saves: ${store.dir}${session.state.game ? ' (resumed a game in progress)' : ''}`);
       resolve(boundPort);
@@ -341,6 +359,7 @@ export function startServer({
   });
 
   async function close() {
+    if (mdns) await mdns.close();
     clearTimeout(botTimer);
     clearInterval(pingTimer);
     for (const ws of wss.clients) ws.terminate();
@@ -352,7 +371,8 @@ export function startServer({
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { close } = startServer();
+  const name = process.env.MDNS_NAME === undefined ? 'catan' : process.env.MDNS_NAME;
+  const { close } = startServer({ mdnsName: name && name !== 'off' ? name : null });
   const stop = () => close().then(() => process.exit(0));
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);

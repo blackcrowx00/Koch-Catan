@@ -118,3 +118,15 @@ test('bad messages get error codes, not crashes', async () => {
   c.send('ping', { t: 7 });
   assert.equal((await c.next('pong')).t, 7);
 });
+
+test('catan.local: with a name set, the server answers for it and lists http://catan.local:PORT/ first', async () => {
+  const other = startServer({ port: 0, host: '127.0.0.1', quiet: true, saveDir: null, mdnsName: 'catan', mdnsPort: 0 });
+  const port = await other.ready;
+  try {
+    const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
+    assert.equal(health.localName, `http://catan.local:${port}/`);
+  } finally { await other.close(); }
+  // Off by default (tests, and MDNS_NAME=off on the command line).
+  const body = await (await fetch(`${base}/health`)).json();
+  assert.equal(body.localName, null);
+});
