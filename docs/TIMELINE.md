@@ -22,7 +22,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 | 3 | Mon 11-30 | **Phase 2b:** turn-order roll; setup in snake order with starting resources; two dice, production, robber blocking. | Setup and production tests | [x] done early, 11-28 |
 | 4 | Tue 12-1 | **Phase 2c:** rolling a 7 (discard at hand limit 9, robber targets, blind steal); building legality (distance rule, connectivity, doubled piece limits, city returns settlement). | Robber, discard, and building tests | [x] done early, 11-28 |
 | 5 | Wed 12-2 | **Phase 2d:** bank/port and player trades; Longest Road (breaks and ties); victory check; rule-module hook interface with an empty family module; random-bot simulator. **Phase 2 done.** | Every base rule tested; 1,000 simulated games, 0 stuck | [x] done early, 11-28 |
-| 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Phases 3-5 and 7 were done early (11-28 to 11-29); the rest of this table shows the original plan for them. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [!] Pixel arrives 12/2 at the earliest |
+| 6 | Thu 12-3 | **Phase 0 go/no-go** (Pixel 2 or Pi), if not already done. Phases 3-5 and 7 were done early (11-28 to 11-29); the rest of this table shows the original plan for them. Start **Phase 3:** message protocol with `clientActionId` + `expectedVersion`; per-player views and leak test; join, reconnect, reclaim seat. | Go/no-go note in `DECISIONS.md` | [x] Go, done early 12-1 |
 | 7 | Fri 12-4 | **Phase 3 done:** heartbeats and auto-reconnect; atomic saves with 20 snapshots; admin page (PIN, pre-game settings, resolve prompt, skip, kick, undo, load); join URLs; scripted full-game integration test. | Scripted game passes; kill-and-restart resumes | [x] done early, 11-28 |
 | 8 | Sat 12-5 | **Phase 4a:** SVG board that fits the screen, zoom buttons, legal-spot highlights; hand, build menu, dice, end turn. | Board and turn controls in a browser | [x] done early, 11-29 |
 | 9 | Sun 12-6 | **Phase 4b:** player panels, discard/robber/victim prompts, filtered log, "Reconnecting..." banner; test on a real iPhone. **Phase 4 done.** **Kill date:** if not playable on phones, cut the random board. | Full game on 3 browsers incl. one iPhone | [x] done early, 11-29 |
@@ -77,7 +77,7 @@ Record what was checked and when, so progress is verifiable.
 | | Pi Zero 2 W ordered | | |
 | 2026-11-28 | Phase 1 reviewed and merged | Phase 1 done on branch; not merged yet | |
 | 2026-11-28 | Phase 2 tests passing; simulator clean | 178 tests green; simulator 2,000 games, 0 stuck | |
-| | Phase 0 hotspot test | | |
+| 2026-12-01 | Phase 0 hotspot test | Go: 3 devices, 26 min, reconnects automatic; address changes on hotspot or Pixel restart; real game played on the Pixel | |
 | 2026-11-28 | Phase 3 scripted game + crash-resume | Done | |
 | 2026-11-29 | Full game on 3 browsers incl. iPhone | Done (iPhones, iPad, MacBook; two human games) | |
 | | Online playtest | | |

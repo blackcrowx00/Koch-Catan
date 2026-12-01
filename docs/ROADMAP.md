@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 0 (Pixel 2 hotspot test) as soon as the Pixel arrives (12/2 at the earliest), go/no-go by Thu 12-3; Phase 6 online playtest when everyone is apart; then Phase 8. Phases 1-5 and 7 done, plus the enhancements in stable-2026-11-30. All three remaining phases are mostly the user's hands-on work.
+**Current focus:** Phase 8 on the Pixel (Phase 0 was Go on 2026-12-01; the real game already ran on the Pixel's hotspot), and Phase 6 online playtest when everyone is apart. Phases 0-5 and 7 done, plus the enhancements in stable-2026-11-30b. Both remaining phases are mostly the user's hands-on work.
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 **Stable build:** branch `claude/stable-2026-11-30b` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). Older ones, `claude/stable-2026-11-30` and `claude/stable-2026-11-29`, stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
@@ -26,17 +26,17 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 Phase 0 runs out of order because it waits on the Pixel 2. Start it the day the Pixel is available.
 
-## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
+## Phase 0: Offline network test  [x] done 2026-12-01: Go
 Step-by-step: [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW).
-Test kit ready in `phase0/` (server, phone page, host status page, 6 tests, step-by-step README). Still needs the Pixel.
+Test kit in `phase0/`. Result in DECISIONS.md (2026-12-01).
 
-- [ ] Install Termux (F-Droid) and `pkg install nodejs-lts`; hotspot on with no SIM; "turn off hotspot automatically" disabled
-- [ ] Battery Unrestricted; `termux-wake-lock`
-- [~] Hello-world HTTP + WebSocket server listening on `0.0.0.0` (written and tested in the cloud; not yet run on the Pixel)
-- [ ] 4+ phones in airplane mode (Wi-Fi on) exchange messages for 30+ minutes, with screens locking and unlocking
-- [ ] Check the hotspot address: is it the same after turning the hotspot off and on? After a reboot? Write it down.
-- [ ] Chrome on the Pixel opens a localhost page while Termux keeps running
-- [ ] Go/no-go by Thu 12-3: if unreliable, switch to the Pi Zero 2 W
+- [x] Install Termux (F-Droid) and `pkg install nodejs-lts` (Node v24.22.3, Android 10); hotspot on with no SIM; "turn off hotspot automatically" disabled
+- [x] Battery Unrestricted; `termux-wake-lock`
+- [x] Hello-world HTTP + WebSocket server listening on `0.0.0.0`, run on the Pixel
+- [~] Phones in airplane mode (Wi-Fi on) exchange messages with screens locking and unlocking: 3 devices for 26 minutes, every reconnect automatic (the 4-phone, 30+ minute bar is covered by the Phase 8 soak test)
+- [x] Hotspot address: **changes** after hotspot off/on and after a reboot (.65, .34, .74 on 192.168.43.x)
+- [x] Chrome on the Pixel opens a localhost page while Termux keeps running
+- [x] Go/no-go: **Go** (2026-12-01), two days early
 
 Done when: the result and notes are in DECISIONS.md.
 
@@ -121,12 +121,13 @@ Done when: module tests pass and the simulator passes with all family rules on.
 
 Result: pot, walls, and random-board tests green (269 total). Simulator with pot + walls: 1,000 games each for 3 and 4 players on the fixed board and on random boards, 0 stuck. Family rules are switched on per game on the admin page (off by default). Not yet played by people.
 
-## Phase 8: Offline hardening  [ ] waits on Phase 0
+## Phase 8: Offline hardening  [~] started 2026-12-01
 Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
-- [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host
+- [x] Move to the Pixel 2 host; `npm ci` on the host; a real game played on the hotspot with a reconnect, no issues (2026-12-01)
+- [ ] One-tap seat recovery after the hotspot address changes (proposed; waiting on the user's OK)
 - [ ] Crash-resume test; reconnect test with screens locking
 - [ ] 2+ hour soak test on a power bank
-- [ ] Join by URL each session; Safari bookmarks, not Add to Home Screen
+- [ ] Join by URL each session (the address changes every hotspot or Pixel restart, so no fixed bookmark); not Add to Home Screen
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 

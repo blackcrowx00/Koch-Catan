@@ -137,3 +137,14 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-11-30: **Pass and play asks on the page instead of with the browser's confirm box** (End game, Undo). A tester's End game did nothing on an iPhone; Safari can block `window.confirm`. The cover's Undo asks for a second tap. The page also scrolls to the top when the screen changes.
 - 2026-11-30: **New stable build `claude/stable-2026-11-30`** (version 2026-11-30.5): everything on `claude/enhancements` after the test fixes; Themes stay out (user decision). `claude/stable-2026-11-29` and its tag stay frozen as the way back. `docs/WHATS_NEW.md` lists what each stable build added, for the GitHub release notes. Lake gets more water later from the user's example.
 - 2026-11-30: **Stable build `claude/stable-2026-11-30b`:** the same game as stable-2026-11-30 (version unchanged, 2026-11-30.5) with the docs tidied, so the downloaded build's guides match the checklists. A docs-only build keeps the version number because phones don't need to reload.
+
+## 2026-12-01: Phase 0 result
+- 2026-12-01: **Phase 0 result: GO (Pixel 2).**
+  - Host: Pixel 2, Android 10, Termux from F-Droid, Node v24.22.3 (nodejs-lts). Install needed `pkg upgrade` first (`pkg update` alone left Node unable to start: "CANNOT LINK EXECUTABLE"), and every install needs home Wi-Fi with the hotspot off.
+  - Hotspot with no SIM: works. Auto-off disabled: yes.
+  - Phones: 3 devices (2 iPhones and an iPad in Chrome), airplane mode + Wi-Fi, 26 minutes.
+  - Drops: 10 in total (4, 4, 2), all from the lock tests and a hotspot restart; every reconnect after lock/unlock was automatic.
+  - Termux kept running while Chrome showed /status: yes.
+  - Address: 192.168.43.65 at start; 192.168.43.34 after hotspot off/on; 192.168.43.74 after a reboot. It changes every time, and a phone that opens a new address counts as a new player (browser storage is per address).
+  - The real game (stable-2026-11-30b) also ran on the Pixel's hotspot with no issues, including a reconnect.
+  - Reason: every reconnect was automatic and Termux survived in the background. The 4-phone, 30+ minute bar was not quite met (3 devices, 26 minutes); the Phase 8 soak test (2+ hours with phones) covers it. Plan for the flight: start the hotspot once and don't restart it mid-game; read the join address off Termux or the admin page each session.
