@@ -13,7 +13,8 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
    ```
    It asks for an admin PIN (4 to 8 digits) and installs two shortcuts. Run `bash termux/setup.sh` again whenever you download a new build, so the shortcuts use the new folder. To change the PIN: `CATAN_PIN=123456 bash termux/setup.sh`.
 3. **Widget:** long-press an empty spot on the home screen > **Widgets** > **Termux:Widget**, and drag it onto the home screen. It lists **Start Catan** and **Stop Catan**.
-4. **Each iPhone, once:** on the hotspot, open **http://catan.local:3000** in Safari and bookmark it (Share > Add Bookmark). Not Add to Home Screen.
+4. **Permission:** Settings > Apps > Termux > Advanced > **Display over other apps**: Allow. Without it, tapping Start Catan shows "Termux requires Display over other apps permission" and nothing starts. ("Stop Catan" shows as "tasks/Stop Catan" because it runs in the background.)
+5. **Each iPhone, once:** on the hotspot, open **http://catan.local:3000** in Safari and bookmark it (Share > Add Bookmark). Not Add to Home Screen.
 
 ## Game day
 
