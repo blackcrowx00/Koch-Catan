@@ -32,15 +32,7 @@ cloudflared --version
 ## Each game night
 Use the stable build: download the ZIP of `claude/stable-2026-12-01` from GitHub, unzip it in Downloads, and run `npm ci` in it once.
 
-### 1. Start the game server (Terminal window 1)
-Pick a 6-digit host PIN (the admin page is reachable through the link, so don't use 1234):
-```
-cd ~/Downloads/Koch-Catan-claude-stable-2026-12-01
-ADMIN_PIN=482913 caffeinate -i npm start
-```
-
-### 2. Start the tunnel (Terminal window 2)
-Press **⌘N** for a second Terminal window, then:
+### 1. Start the tunnel (Terminal window 1)
 ```
 cloudflared tunnel --url http://localhost:3000
 ```
@@ -48,14 +40,18 @@ After a few seconds it prints a box with a link like:
 ```
 https://maple-river-tiger-plaza.trycloudflare.com
 ```
-That is the join link. Keep **both** windows open all game.
+That is the join link. Copy it. (The tunnel can start before the game; it connects once the game is running.)
 
-### 3. (Optional) Show the link on the admin page
-So the admin page shows the tunnel link in big text: in window 1 press **Control + C**, then restart with the link:
+### 2. Start the game with the link (Terminal window 2)
+Press **⌘N** for a second Terminal window. Pick a 6-digit host PIN (the admin page is reachable through the link, so don't use 1234), and put your link after `PUBLIC_URL=`:
 ```
-PUBLIC_URL=https://maple-river-tiger-plaza.trycloudflare.com ADMIN_PIN=482913 caffeinate -i npm start
+cd ~/Downloads/Koch-Catan-claude-stable-2026-12-01
+PUBLIC_URL=https://maple-river-tiger-plaza.trycloudflare.com MDNS_NAME=off ADMIN_PIN=482913 caffeinate -i npm start
 ```
-(The game in progress is saved, so restarting is safe.)
+`PUBLIC_URL` makes the admin page show the tunnel link as the join link. `MDNS_NAME=off` turns off catan.local, which only works on the Pixel's hotspot, not for people in other homes. Keep **both** windows open all game.
+
+### 3. Check the admin page
+The big join link on the admin page must be the `trycloudflare.com` link. If it shows `catan.local` or a `192.168…` address, stop window 2 with **Control + C** and start it again with `PUBLIC_URL=` as above (the game is saved, so restarting is safe).
 
 ### 4. Host and join
 - On the Mac, open **http://localhost:3000/admin** and enter your PIN.
@@ -64,7 +60,7 @@ PUBLIC_URL=https://maple-river-tiger-plaza.trycloudflare.com ADMIN_PIN=482913 ca
 - On the admin page: set VP to win, check the seat order, tap **Start game**.
 
 ### 5. Afterwards
-- Stop the tunnel (window 2) and the server (window 1) with **Control + C**.
+- Stop the game (window 2) and the tunnel (window 1) with **Control + C**.
 - The link stops working once the tunnel stops. Next time you get a new link.
 
 ## Keep it running smoothly
