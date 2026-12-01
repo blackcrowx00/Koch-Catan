@@ -5,9 +5,11 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 ## One-time setup (home Wi-Fi on, hotspot off)
 
 1. **Termux:Widget:** in F-Droid, search **Termux:Widget** and install it (it must come from F-Droid, like Termux).
-2. **Game folder:** download and unzip the build as in the Phase 0 steps, then in Termux:
+2. **Game folder:** in Chrome on the Pixel, download the ZIP of the stable branch (`claude/stable-2026-12-01`), then in Termux:
    ```
-   cd ~/<game folder>
+   cd ~
+   unzip ~/storage/downloads/*12-01.zip
+   cd ~/*12-01
    npm ci
    bash termux/setup.sh
    ```

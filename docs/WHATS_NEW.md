@@ -2,6 +2,17 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## stable-2026-12-01 (version 2026-12-01.1)
+
+Branch `claude/stable-2026-12-01`. Game day on the Pixel, tested on the Pixel on 2026-12-01. Steps: `docs/GAME_DAY.md`.
+
+**New**
+- **Join at http://catan.local:3000** from any phone on the hotspot. It stays the same when the hotspot hands the Pixel a new IP address, so everyone keeps one Safari bookmark, and keeps their seat after a hotspot or server restart. The admin page shows it as the join link, with the IP address under it as a backup.
+- **Start Catan and Stop Catan buttons** on the Pixel's home screen (Termux:Widget). Start keeps the phone awake, starts the game, and opens the admin page; Stop ends it (the game is saved). One-time setup: `bash termux/setup.sh`.
+- Phase 0 result (Go) and the updated roadmap.
+
+**Pages need a reload** (version 2026-12-01.1).
+
 ## stable-2026-11-30b (version 2026-11-30.5)
 
 Branch `claude/stable-2026-11-30b`. The same game as stable-2026-11-30; only the docs changed, so phones don't need to reload.

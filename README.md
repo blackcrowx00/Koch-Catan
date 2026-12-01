@@ -15,7 +15,8 @@ npm run simulate
 
 | Branch | Purpose |
 |---|---|
-| `claude/stable-2026-11-30b` | **The stable build.** Same game as `claude/stable-2026-11-30` (version 2026-11-30.5) with the docs brought up to date (roadmap, timeline, setup guides). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`. |
+| `claude/stable-2026-12-01` | **The stable build.** Everything in stable-2026-11-30b plus game day on the Pixel: Start/Stop Catan home-screen buttons and http://catan.local:3000 (version 2026-12-01.1; tested on the Pixel). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`; how to run it: `docs/GAME_DAY.md`. |
+| `claude/stable-2026-11-30b` | Previous stable build: same game as stable-2026-11-30 with tidied docs (version 2026-11-30.5). Kept frozen. |
 | `claude/stable-2026-11-30` | Previous stable build: everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Kept frozen. |
 | `claude/stable-2026-11-29` | The previous stable build (version 2026-11-29.6, Phases 1-5 and 7), kept frozen so you can always go back to it. |
 | `claude/enhancements` | **Work in progress, for playing.** New work lands here first and is promoted to a new stable build after testing. |
@@ -28,10 +29,10 @@ npm run simulate
 | `claude/feat-boats` | Feature: boats and the Islands map. Built on `claude/feat-maps`, so promoting it brings the map catalog too. |
 | `claude/feat-island-maps` | Feature: Random Islands and Two Coasts maps; 15 boats per player. Built on `claude/feat-boats`. |
 | `claude/feat-pass-play` | Feature: pass and play, one phone for everyone (open the page with `?pass`, or tap the link under the lobby). Built on `claude/enhancements`. |
-| `claude/feat-gameday` | Game day on the Pixel: Start/Stop Catan home-screen shortcuts and http://catan.local:3000 (see `docs/GAME_DAY.md`). Merged into enhancements; not in stable yet. |
+| `claude/feat-gameday` | Game day on the Pixel: Start/Stop Catan home-screen shortcuts and http://catan.local:3000 (see `docs/GAME_DAY.md`). In stable-2026-12-01. |
 | `claude/feat-themes` | Try-out only: look-and-feel themes (not merged into enhancements yet). |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
-Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`** and **`stable-2026-11-30b`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-11-30b` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
+Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`**, **`stable-2026-11-30b`**, and **`stable-2026-12-01`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-12-01` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
 
 To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.

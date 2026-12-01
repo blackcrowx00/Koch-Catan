@@ -30,12 +30,12 @@ cloudflared --version
 ```
 
 ## Each game night
-Use the stable build: download the ZIP of `claude/stable-2026-11-30b` from GitHub, unzip it in Downloads, and run `npm ci` in it once.
+Use the stable build: download the ZIP of `claude/stable-2026-12-01` from GitHub, unzip it in Downloads, and run `npm ci` in it once.
 
 ### 1. Start the game server (Terminal window 1)
 Pick a 6-digit host PIN (the admin page is reachable through the link, so don't use 1234):
 ```
-cd ~/Downloads/Koch-Catan-claude-stable-2026-11-30b
+cd ~/Downloads/Koch-Catan-claude-stable-2026-12-01
 ADMIN_PIN=482913 caffeinate -i npm start
 ```
 

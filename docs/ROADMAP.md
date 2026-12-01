@@ -3,9 +3,9 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 8 on the Pixel (Phase 0 was Go on 2026-12-01; the real game already ran on the Pixel's hotspot), and Phase 6 online playtest when everyone is apart. Phases 0-5 and 7 done, plus the enhancements in stable-2026-11-30b. Both remaining phases are mostly the user's hands-on work.
+**Current focus:** Phase 8 on the Pixel (Phase 0 was Go on 2026-12-01; the real game already ran on the Pixel's hotspot), and Phase 6 online playtest when everyone is apart. Phases 0-5 and 7 done, plus the enhancements and game-day setup in stable-2026-12-01. Both remaining phases are mostly the user's hands-on work.
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
-**Stable build:** branch `claude/stable-2026-11-30b` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). Older ones, `claude/stable-2026-11-30` and `claude/stable-2026-11-29`, stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Stable build:** branch `claude/stable-2026-12-01` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
 **Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
@@ -101,7 +101,7 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 Done when: every trade flow works on an iPhone.
 
 ## Phase 6: Online playtest (moved before family rules)  [~] ready to run
-Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-11-30b`.
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-01`.
 - [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
 
@@ -124,11 +124,11 @@ Result: pot, walls, and random-board tests green (269 total). Simulator with pot
 ## Phase 8: Offline hardening  [~] started 2026-12-01
 Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 - [x] Move to the Pixel 2 host; `npm ci` on the host; a real game played on the hotspot with a reconnect, no issues (2026-12-01)
-- [~] Game-day shortcuts and catan.local (branch `claude/feat-gameday`, in enhancements): Start/Stop Catan home-screen buttons (Termux:Widget) and http://catan.local:3000 so phones keep one bookmark and their seats when the IP changes. Steps in `docs/GAME_DAY.md`. Needs a test on the Pixel: does catan.local open on the iPhones?
-- [ ] One-tap seat recovery after an address change: only needed if catan.local doesn't work on the Pixel
+- [x] Game-day shortcuts and catan.local (2026-12-01, in stable-2026-12-01): Start/Stop Catan home-screen buttons (Termux:Widget) and http://catan.local:3000. Tested on the Pixel: catan.local opened on an iPhone, and the seat was kept after a hotspot restart and after a server stop and start. Steps in `docs/GAME_DAY.md`.
+- [x] Seat after an address change: solved by catan.local (one-tap seat recovery not needed)
 - [ ] Crash-resume test; reconnect test with screens locking
 - [ ] 2+ hour soak test on a power bank
-- [ ] Join from a Safari bookmark of http://catan.local:3000 (if catan.local works; otherwise by the IP address each session); not Add to Home Screen
+- [ ] Every iPhone: Safari bookmark of http://catan.local:3000 (not Add to Home Screen)
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
