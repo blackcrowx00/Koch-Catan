@@ -6,7 +6,9 @@ PORT="${PORT:-3000}"
 GAME_DIR="$(cat "$CONF/game-dir" 2>/dev/null)"
 PIN="$(cat "$CONF/pin" 2>/dev/null)"
 PIDFILE="$CONF/server.pid"
-open_admin() { command -v termux-open-url >/dev/null && termux-open-url "http://localhost:$PORT/admin"; }
+# 127.0.0.1 rather than localhost: Chrome may hold a stale offline copy of the localhost page
+# (saved via "Download page later") and show it instead of asking the server.
+open_admin() { command -v termux-open-url >/dev/null && termux-open-url "http://127.0.0.1:$PORT/admin"; }
 
 command -v termux-wake-lock >/dev/null && termux-wake-lock
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then

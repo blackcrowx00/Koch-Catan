@@ -87,7 +87,7 @@ node -e "fetch('http://127.0.0.1:${port}/health').then((r) => require('fs').writ
   try {
     assert.ok(await waitFor(() => fs.existsSync(seen), 20000), 'admin page never opened');
     await waitFor(() => fs.readFileSync(seen, 'utf8').length > 4, 3000);
-    assert.equal(fs.readFileSync(seen, 'utf8'), `up http://localhost:${port}/admin`);
+    assert.equal(fs.readFileSync(seen, 'utf8'), `up http://127.0.0.1:${port}/admin`);
   } finally {
     spawnSync('bash', [path.join(home, '.shortcuts/tasks/Stop Catan')], { env });
     start.kill();
