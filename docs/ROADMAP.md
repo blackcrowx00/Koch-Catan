@@ -127,7 +127,7 @@ Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF
 - [x] Game-day shortcuts and catan.local (2026-12-01, in stable-2026-12-01): Start/Stop Catan home-screen buttons (Termux:Widget) and http://catan.local:3000. Tested on the Pixel: catan.local opened on an iPhone, and the seat was kept after a hotspot restart and after a server stop and start. Steps in `docs/GAME_DAY.md`.
 - [x] Seat after an address change: solved by catan.local (one-tap seat recovery not needed)
 - [ ] Crash-resume test; reconnect test with screens locking
-- [ ] 2+ hour soak test on a power bank
+- [x] 2+ hour soak test (2026-12-02): almost 3 hours of all-computer games on the Pixel's hotspot, screen off, not plugged in; battery 50% at the end; several games finished. The power bank (25,600 mAh) is plenty for the flights.
 - [ ] Every iPhone: Safari bookmark of http://catan.local:3000 (not Add to Home Screen)
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
