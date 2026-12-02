@@ -22,6 +22,14 @@ if [ ! -f "$GAME_DIR/server/index.js" ]; then
 fi
 cd "$GAME_DIR" || exit 1
 echo $$ > "$PIDFILE"
-( sleep 3; open_admin ) &
+# Open the admin page only once the server answers: on the Pixel 2 it can take several
+# seconds to start, and opening Chrome too early shows a stale offline copy of the page.
+(
+  for _ in $(seq 1 60); do
+    node -e "fetch('http://127.0.0.1:$PORT/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" 2>/dev/null && break
+    sleep 1
+  done
+  open_admin
+) &
 echo "Starting Catan. To stop: tap Stop Catan on the home screen, or press Ctrl+C here."
 ADMIN_PIN="$PIN" PORT="$PORT" exec node server/index.js

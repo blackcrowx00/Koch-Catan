@@ -71,3 +71,25 @@ test('Start Catan starts the server once; Stop Catan stops it', async () => {
     start.kill();
   }
 });
+
+test('Start Catan opens the admin page only once the server answers (no stale offline copy)', async () => {
+  const { home } = setup({ CATAN_PIN: '4826' });
+  const port = await freePort();
+  // A stand-in for termux-open-url that records whether the server was up when it was called.
+  const bin = path.join(home, 'bin');
+  fs.mkdirSync(bin);
+  const seen = path.join(home, 'opened.txt');
+  fs.writeFileSync(path.join(bin, 'termux-open-url'), `#!/usr/bin/env bash
+node -e "fetch('http://127.0.0.1:${port}/health').then((r) => require('fs').writeFileSync('${seen}', (r.ok ? 'up ' : 'down ') + process.argv[1]), () => require('fs').writeFileSync('${seen}', 'down'))" "$1"
+`, { mode: 0o755 });
+  const env = { ...process.env, HOME: home, PORT: String(port), MDNS_NAME: 'off', SAVE_DIR: path.join(home, 'saves'), PATH: `${bin}:${process.env.PATH}` };
+  const start = spawn('bash', [path.join(home, '.shortcuts/Start Catan')], { env, stdio: 'ignore' });
+  try {
+    assert.ok(await waitFor(() => fs.existsSync(seen), 20000), 'admin page never opened');
+    await waitFor(() => fs.readFileSync(seen, 'utf8').length > 4, 3000);
+    assert.equal(fs.readFileSync(seen, 'utf8'), `up http://localhost:${port}/admin`);
+  } finally {
+    spawnSync('bash', [path.join(home, '.shortcuts/tasks/Stop Catan')], { env });
+    start.kill();
+  }
+});

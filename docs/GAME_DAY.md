@@ -28,6 +28,8 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 
 Tapping **Start Catan** while the game is running just opens the admin page again.
 
+If Chrome's address bar says **Offline** on the admin page, it's showing an old saved copy, and no buttons work. Reload the page (⋮ > reload) once Termux shows "Server listening". To stop Chrome keeping such copies: ⋮ > Downloads, delete saved "Game host" pages. (Fixed in builds after 2026-12-02: Start Catan now waits for the server before opening Chrome.)
+
 ## If catan.local doesn't open
 
 Android may block the name announcements on some phones. Then:
