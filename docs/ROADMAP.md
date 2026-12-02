@@ -5,7 +5,7 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 **Current focus:** Phase 8 on the Pixel (Phase 0 was Go on 2026-12-01; the real game already ran on the Pixel's hotspot), and Phase 6 online playtest when everyone is apart. Phases 0-5 and 7 done, plus the enhancements and game-day setup in stable-2026-12-01. Both remaining phases are mostly the user's hands-on work.
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
-**Stable build:** branch `claude/stable-2026-12-01` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Stable build:** branch `claude/stable-2026-12-02` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
 **Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
@@ -101,7 +101,7 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 Done when: every trade flow works on an iPhone.
 
 ## Phase 6: Online playtest (moved before family rules)  [~] ready to run
-Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-01`.
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-02`.
 - [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
 

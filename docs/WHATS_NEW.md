@@ -2,6 +2,14 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## stable-2026-12-02 (version 2026-12-01.1)
+
+Branch `claude/stable-2026-12-02`. Same game as stable-2026-12-01; phones don't need to reload.
+
+- **Fix:** Start Catan waits until the server answers before opening Chrome. On the Pixel 2 the server can take more than 3 seconds to start, and Chrome then showed an old saved copy of the admin page (marked "Offline") where no button worked.
+- Online playtest steps for a Windows PC (`docs/ONLINE_PLAYTEST.md`); start the tunnel first, then the game with `PUBLIC_URL` and `MDNS_NAME=off`.
+- Architecture diagrams: `docs/ARCHITECTURE.md`.
+
 ## stable-2026-12-01 (version 2026-12-01.1)
 
 Branch `claude/stable-2026-12-01`. Game day on the Pixel, tested on the Pixel on 2026-12-01. Steps: `docs/GAME_DAY.md`.

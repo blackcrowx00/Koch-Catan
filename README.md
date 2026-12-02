@@ -15,7 +15,8 @@ npm run simulate
 
 | Branch | Purpose |
 |---|---|
-| `claude/stable-2026-12-01` | **The stable build.** Everything in stable-2026-11-30b plus game day on the Pixel: Start/Stop Catan home-screen buttons and http://catan.local:3000 (version 2026-12-01.1; tested on the Pixel). Nothing gets pushed to it. Use this one for real games. What changed: `docs/WHATS_NEW.md`; how to run it: `docs/GAME_DAY.md`. |
+| `claude/stable-2026-12-02` | **The stable build.** Same as stable-2026-12-01 plus one fix: Start Catan waits for the server before opening Chrome (no stale "Offline" admin page), and the architecture diagrams (`docs/ARCHITECTURE.md`) and Windows online-playtest steps. Version 2026-12-01.1. Use this one for real games. What changed: `docs/WHATS_NEW.md`; how to run it: `docs/GAME_DAY.md`. |
+| `claude/stable-2026-12-01` | Previous stable build: everything in stable-2026-11-30b plus game day on the Pixel: Start/Stop Catan home-screen buttons and http://catan.local:3000 (version 2026-12-01.1; tested on the Pixel). Kept frozen. |
 | `claude/stable-2026-11-30b` | Previous stable build: same game as stable-2026-11-30 with tidied docs (version 2026-11-30.5). Kept frozen. |
 | `claude/stable-2026-11-30` | Previous stable build: everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Kept frozen. |
 | `claude/stable-2026-11-29` | The previous stable build (version 2026-11-29.6, Phases 1-5 and 7), kept frozen so you can always go back to it. |
@@ -33,6 +34,6 @@ npm run simulate
 | `claude/feat-themes` | Try-out only: look-and-feel themes (not merged into enhancements yet). |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
-Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`**, **`stable-2026-11-30b`**, and **`stable-2026-12-01`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-12-01` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
+Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`**, **`stable-2026-11-30b`**, **`stable-2026-12-01`**, and **`stable-2026-12-02`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-12-02` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
 
 To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.
