@@ -3,9 +3,9 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** finish Phase 8: the final stable build before the Sun 12-13 code freeze, installed on the Pixel; every iPhone set up with the catan.local bookmark; dress rehearsal Mon 12-14. Phases 0-7 done (online playtest passed with no bugs; Pixel soak test passed).
+**Current focus:** finish Phase 8: install the flight build `claude/stable-2026-12-10` on the Pixel (code frozen for the flight); every iPhone set up with the catan.local bookmark; dress rehearsal Mon 12-14. Phases 0-7 done (online playtest passed with no bugs; Pixel soak test passed).
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
-**Stable build:** branch `claude/stable-2026-12-02` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Stable build:** branch `claude/stable-2026-12-10` (the flight build) (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-12-02`, `-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
 **Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
@@ -101,7 +101,7 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 Done when: every trade flow works on an iPhone.
 
 ## Phase 6: Online playtest (moved before family rules)  [x] done by 2026-12-10
-Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-02`.
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-10`.
 - [x] Run on the Windows PC behind a Cloudflare quick tunnel; wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
 - [x] Played with Mom and Sis online: no issues, no bugs reported.
 

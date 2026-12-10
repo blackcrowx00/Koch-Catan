@@ -2,6 +2,13 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## stable-2026-12-10 (version 2026-12-01.1): the flight build
+
+Branch `claude/stable-2026-12-10`. Same game as stable-2026-12-02; phones don't need to reload. Frozen for the flight.
+
+- **Fix:** Start Catan opens `http://127.0.0.1:3000/admin` instead of localhost, so Chrome can never show a stale saved copy of the admin page.
+- Phase 6 (online playtest, no bugs) and the Phase 8 battery test (almost 3 hours on the Pixel, screen off, 50% battery left) recorded.
+
 ## stable-2026-12-02 (version 2026-12-01.1)
 
 Branch `claude/stable-2026-12-02`. Same game as stable-2026-12-01; phones don't need to reload.

@@ -5,11 +5,11 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 ## One-time setup (home Wi-Fi on, hotspot off)
 
 1. **Termux:Widget:** in F-Droid, search **Termux:Widget** and install it (it must come from F-Droid, like Termux).
-2. **Game folder:** in Chrome on the Pixel, download the ZIP of the stable branch (`claude/stable-2026-12-02`), then in Termux:
+2. **Game folder:** in Chrome on the Pixel, download the ZIP of the stable branch (`claude/stable-2026-12-10`), then in Termux:
    ```
    cd ~
-   unzip ~/storage/downloads/*12-02.zip
-   cd ~/*12-02
+   unzip ~/storage/downloads/*12-10.zip
+   cd ~/*12-10
    npm ci
    bash termux/setup.sh
    ```
@@ -28,7 +28,7 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 
 Tapping **Start Catan** while the game is running just opens the admin page again.
 
-If Chrome's address bar says **Offline** on the admin page, it's showing an old saved copy, and no buttons work (it may even show players from an earlier session). Fix: Chrome ⋮ > **Downloads**, delete any saved "Game host" or localhost pages, then open `http://127.0.0.1:3000/admin`. If Chrome ever says "You're offline", tap reload; never tap "Download page later". Builds from stable-2026-12-02 wait for the server before opening Chrome, and later builds open the 127.0.0.1 address, which Chrome has no saved copy of.
+If Chrome's address bar says **Offline** on the admin page, it's showing an old saved copy, and no buttons work (it may even show players from an earlier session). Fix: Chrome ⋮ > **Downloads**, delete any saved "Game host" or localhost pages, then open `http://127.0.0.1:3000/admin`. If Chrome ever says "You're offline", tap reload; never tap "Download page later". Builds from stable-2026-12-02 wait for the server before opening Chrome, and from stable-2026-12-10 they open the 127.0.0.1 address, which Chrome has no saved copy of.
 
 ## If catan.local doesn't open
 
