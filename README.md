@@ -32,6 +32,7 @@ npm run simulate
 | `claude/feat-island-maps` | Feature: Random Islands and Two Coasts maps; 15 boats per player. Built on `claude/feat-boats`. |
 | `claude/feat-pass-play` | Feature: pass and play, one phone for everyone (open the page with `?pass`, or tap the link under the lobby). Built on `claude/enhancements`. |
 | `claude/feat-gameday` | Game day on the Pixel: Start/Stop Catan home-screen shortcuts and http://catan.local:3000 (see `docs/GAME_DAY.md`). In stable-2026-12-01. |
+| `claude/feat-maps-2` | Test maps from photos of family games: Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago (marked "Test map"). In enhancements; not in stable. |
 | `claude/feat-themes` | Try-out only: look-and-feel themes (not merged into enhancements yet). |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 

@@ -141,7 +141,7 @@ Done early, in the stable build `claude/stable-2026-11-30` (details in `docs/WHA
 - [x] Computer players, dice animation, end-of-game recap, family rules and Random map on by default
 
 Still later:
-- [ ] Lake map with more water (waiting for the user's example)
+- [~] Test maps from the user's photos (2026-12-10, branch `claude/feat-maps-2`, in enhancements, not in stable): Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago, marked "Test map". Promote after playing. Open question: should Triangle Lake replace Lake (the "more water" request)?
 - [ ] Themes: admin picks the look for every phone (built on `claude/feat-themes`; not in stable until the user decides)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards
