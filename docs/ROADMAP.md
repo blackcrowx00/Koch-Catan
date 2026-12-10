@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 8 on the Pixel (Phase 0 was Go on 2026-12-01; the real game already ran on the Pixel's hotspot), and Phase 6 online playtest when everyone is apart. Phases 0-5 and 7 done, plus the enhancements and game-day setup in stable-2026-12-01. Both remaining phases are mostly the user's hands-on work.
+**Current focus:** finish Phase 8: the final stable build before the Sun 12-13 code freeze, installed on the Pixel; every iPhone set up with the catan.local bookmark; dress rehearsal Mon 12-14. Phases 0-7 done (online playtest passed with no bugs; Pixel soak test passed).
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 **Stable build:** branch `claude/stable-2026-12-02` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
@@ -100,10 +100,10 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 
 Done when: every trade flow works on an iPhone.
 
-## Phase 6: Online playtest (moved before family rules)  [~] ready to run
+## Phase 6: Online playtest (moved before family rules)  [x] done by 2026-12-10
 Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-02`.
-- [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
-- [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
+- [x] Run on the Windows PC behind a Cloudflare quick tunnel; wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
+- [x] Played with Mom and Sis online: no issues, no bugs reported.
 
 Done when: one full game is played online.
 

@@ -80,7 +80,7 @@ Record what was checked and when, so progress is verifiable.
 | 2026-12-01 | Phase 0 hotspot test | Go: 3 devices, 26 min, reconnects automatic; address changes on hotspot or Pixel restart; real game played on the Pixel | |
 | 2026-11-28 | Phase 3 scripted game + crash-resume | Done | |
 | 2026-11-29 | Full game on 3 browsers incl. iPhone | Done (iPhones, iPad, MacBook; two human games) | |
-| | Online playtest | | |
+| by 2026-12-10 | Online playtest | Done: Windows PC + Cloudflare tunnel, Mom and Sis, no bugs | |
 | 2026-11-29 | Family rules: done or cut | Done (pot, walls, random board) | |
 | 2026-11-30 | Enhancements tested by the user; stable-2026-11-30 made | Done (all but Themes) | |
 | 2026-11-30 | Docs tidied; stable-2026-11-30b made (same game) | Done | |
