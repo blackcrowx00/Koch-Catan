@@ -1,6 +1,6 @@
 # Koch-Catan
 
-A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.3** (branch `claude/enhancements`; `main` is 2026-12-15.2).
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.3** (branch `main`). Previous main: 2026-12-15.2 (commit `efbad62`), to go back if needed.
 
 Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
 
