@@ -15,6 +15,7 @@ npm run simulate
 
 | Branch | Purpose |
 |---|---|
+| `main` | GitHub's default branch: the same as `claude/enhancements` as of 2026-12-15 (the flight build plus the four test maps), after the family test. |
 | `claude/stable-2026-12-10` | **The stable build for the flight** (code freeze Sun 12-13). Everything in stable-2026-12-02, plus Start Catan opening `http://127.0.0.1:3000/admin` so Chrome can't show a stale offline copy. Online playtest and the 3-hour Pixel test passed. Version 2026-12-01.1. Nothing gets pushed to it. What changed: `docs/WHATS_NEW.md`; how to run it: `docs/GAME_DAY.md`. |
 | `claude/stable-2026-12-02` | Previous stable build: stable-2026-12-01 plus one fix: Start Catan waits for the server before opening Chrome (no stale "Offline" admin page), and the architecture diagrams (`docs/ARCHITECTURE.md`) and Windows online-playtest steps. Version 2026-12-01.1. Kept frozen. |
 | `claude/stable-2026-12-01` | Previous stable build: everything in stable-2026-11-30b plus game day on the Pixel: Start/Stop Catan home-screen buttons and http://catan.local:3000 (version 2026-12-01.1; tested on the Pixel). Kept frozen. |
