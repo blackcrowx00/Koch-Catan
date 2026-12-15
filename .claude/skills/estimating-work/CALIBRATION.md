@@ -13,3 +13,4 @@ One line per task: estimate vs actual. Claude's side from git commit times; the 
 | 2026-12-15 | Private chat feature with tests and a two-phone browser check | "quick" | ~25 min |
 | 2026-12-15 | First-time Windows setup | — | ~30 min incl. nested-folder and test-on-Windows snags |
 | 2026-12-15 | Phone update to a new build | 10-20 min | ~30 min (renamed download, cleanup run after download) |
+| 2026-12-15 | Lobby chat + waiting list (live request, with tests and a 4-phone browser check) | build ~30 min | ~35 min incl. one bug found by the browser check |
