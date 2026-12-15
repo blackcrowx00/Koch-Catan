@@ -1,6 +1,6 @@
 # TIMELINE
 
-Day-by-day plan to the flight, built from the key dates in `ROADMAP.md`. If the two disagree, `ROADMAP.md` wins; update this file to match.
+Day-by-day plan to the flight, built from the key dates in `ROADMAP.md`. If the two disagree, `ROADMAP.md` wins. Kept as a record: every phase finished early (see the audit log at the end); current status is in `ROADMAP.md`.
 
 Day 1 = Sat 2026-11-28. **Flight: Tue 2026-12-15 (Day 18).** Rough effort for the core game: ~45-70 hours.
 
@@ -82,6 +82,9 @@ Record what was checked and when, so progress is verifiable.
 | 2026-11-29 | Full game on 3 browsers incl. iPhone | Done (iPhones, iPad, MacBook; two human games) | |
 | by 2026-12-10 | Online playtest | Done: Windows PC + Cloudflare tunnel, Mom and Sis, no bugs | |
 | 2026-12-10 | Final stable build for the flight: stable-2026-12-10 | Done | |
+| 2026-12-10 | Test maps from photos (Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago) | Built; tagged "Test map" | |
+| 2026-12-14/15 | In-person family tests (Random, Big Island) | Done: dice checked fair; pot rule off in one game; stale Offline admin page fixed | |
+| 2026-12-15 | Themes and private chat tested on the PC; `main` updated (version 2026-12-15.2) and installed on the Pixel | Done | |
 | 2026-11-29 | Family rules: done or cut | Done (pot, walls, random board) | |
 | 2026-11-30 | Enhancements tested by the user; stable-2026-11-30 made | Done (all but Themes) | |
 | 2026-11-30 | Docs tidied; stable-2026-11-30b made (same game) | Done | |

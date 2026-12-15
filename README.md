@@ -1,43 +1,73 @@
 # Koch-Catan
 
-Private, offline Catan-style family game for phones on a local hotspot. Start with `CLAUDE.md` and `docs/`.
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.2** (branch `main`).
+
+Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
+
+## What's in the game
+
+- **Base game for 3-4 players:** turn-order roll, snake setup, dice and production, robber and discards, building, bank/port and player trades (several offers, counters), Longest Road, win screen.
+- **Family rules** (on by default, switchable per game): the **pot rule** (pot roll after a steal; a 7 ends the turn; snake eyes takes the pot), **city walls** (+2 hand limit each), and 2 and 12 sharing one hex.
+- **11 maps:** Classic, Random, Lake, Highlands; with boats: Islands, Random Islands, Two Coasts; and four **test maps** from family-game photos, tagged "Test map": Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago.
+- **Boats** on island maps (20 per player; a moved boat stays attached to its corner).
+- **Computer players** to fill seats (admin page).
+- **Pass and play:** one phone for everyone (`?pass`, or the link under the lobby), with a "pass the phone to..." cover so nobody sees another hand.
+- **Private chat:** tap a player's name to message them; they get a pop-up and a dot.
+- **Themes:** the admin picks the look for every phone: Classic, Retro Pixel, Sleek, Tabletop.
+- **Extras:** dice animation and rattle, turn chime, end-of-game recap (dice chart, highlights), pieces pop-up, color-blind-friendly player colors.
+- **Built to survive real life:** the server checks every move; hidden cards never leave the server; the game is saved after every move and resumes after a crash; phones reconnect on their own after the screen locks; admin page with undo, skip turn, resolve prompt, kick, and load save.
+
+## Ways to run it
+
+| Where | Guide | In short |
+|---|---|---|
+| **Pixel 2 hotspot, no internet** (the plane) | `docs/GAME_DAY.md` | Hotspot on, tap **Start Catan**; phones open **http://catan.local:3000** |
+| **PC at home** (Windows) | `docs/ONLINE_PLAYTEST.md` ("Windows PC") | `npm ci`, `set ADMIN_PIN=...`, `npm start`; phones on the Wi-Fi open the link on the admin page |
+| **Online, everyone at home** | `docs/ONLINE_PLAYTEST.md` | Cloudflare quick tunnel + `PUBLIC_URL`; text the link |
+| **One phone** | open `/?pass` | Pass and play, no network needed after the page loads |
+
+Admin page: `http://localhost:3000/admin` on the host (on the Pixel: `http://127.0.0.1:3000/admin`), with the PIN.
+
+## Commands
 
 ```
-npm ci          # install (ws only)
-npm test        # all tests
-npm start       # server on 0.0.0.0, PORT defaults to 3000; prints join URLs
-npm run simulate
+npm ci            # install (one runtime dependency: ws)
+npm test          # all tests (424); the Pixel-script tests are skipped on Windows
+npm start         # server on 0.0.0.0, PORT 3000; prints join links and the admin PIN
+npm run simulate  # thousands of seeded computer games; prints any that get stuck
 ```
 
-`phase0/` is a separate test kit for the hotspot host (see `phase0/README.md`).
+Environment: `PORT`, `ADMIN_PIN` (random if unset), `SAVE_DIR` (default `saves/`), `PUBLIC_URL` (tunnel link to show), `MDNS_NAME` (default `catan`, so phones can use catan.local; `off` to skip), `BOT_DELAY_MS` (computer-player pace, default 900).
+
+## Where things are
+
+| Folder | What's in it |
+|---|---|
+| `shared/` | The rules engine (pure, runs on the server and in the browser), maps, computer-player decisions, per-player views, themes list |
+| `server/` | HTTP + WebSocket server, sessions and saves, admin operations, catan.local responder, chat relay |
+| `client/` | The phone page, the admin page, board drawing, themes |
+| `termux/` | Start/Stop Catan scripts for the Pixel's home screen |
+| `tests/` | Unit, integration, and simulator tests |
+| `phase0/` | The hotspot test kit used to pick the Pixel as host |
+| `docs/` | SPEC, RULES, DECISIONS, ROADMAP, TIMELINE, WHATS_NEW, ARCHITECTURE, GAME_DAY, ONLINE_PLAYTEST |
+
+How it fits together, with diagrams: `docs/ARCHITECTURE.md`. What changed in each build: `docs/WHATS_NEW.md`.
+
+## Status (2026-12-15)
+
+All phases are done: offline host test on the Pixel (Go), rules engine, networking and admin, phone UI, trading, online playtest (no bugs), family rules, and offline hardening (catan.local, home-screen buttons, a 3-hour battery test). The Pixel runs `main`. Next ideas are in `docs/ROADMAP.md` ("Later").
 
 ## Branches
 
 | Branch | Purpose |
 |---|---|
-| `main` | GitHub's default branch, and what the Pixel runs: the same as `claude/enhancements` as of 2026-12-15 (version 2026-12-15.2): the flight build plus the four test maps, themes (Look switch on the admin page), and private chat. |
-| `claude/stable-2026-12-10` | **The stable build for the flight** (code freeze Sun 12-13). Everything in stable-2026-12-02, plus Start Catan opening `http://127.0.0.1:3000/admin` so Chrome can't show a stale offline copy. Online playtest and the 3-hour Pixel test passed. Version 2026-12-01.1. Nothing gets pushed to it. What changed: `docs/WHATS_NEW.md`; how to run it: `docs/GAME_DAY.md`. |
-| `claude/stable-2026-12-02` | Previous stable build: stable-2026-12-01 plus one fix: Start Catan waits for the server before opening Chrome (no stale "Offline" admin page), and the architecture diagrams (`docs/ARCHITECTURE.md`) and Windows online-playtest steps. Version 2026-12-01.1. Kept frozen. |
-| `claude/stable-2026-12-01` | Previous stable build: everything in stable-2026-11-30b plus game day on the Pixel: Start/Stop Catan home-screen buttons and http://catan.local:3000 (version 2026-12-01.1; tested on the Pixel). Kept frozen. |
-| `claude/stable-2026-11-30b` | Previous stable build: same game as stable-2026-11-30 with tidied docs (version 2026-11-30.5). Kept frozen. |
-| `claude/stable-2026-11-30` | Previous stable build: everything tested on 2026-11-30 except Themes (version 2026-11-30.5). Kept frozen. |
-| `claude/stable-2026-11-29` | The previous stable build (version 2026-11-29.6, Phases 1-5 and 7), kept frozen so you can always go back to it. |
-| `claude/enhancements` | **Work in progress, for playing.** New work lands here first and is promoted to a new stable build after testing. |
-| `claude/feat-playtest-2` | Fixes from the 2026-11-30 enhancements test (merged into enhancements and stable-2026-11-30). |
-| `claude/feat-family-defaults` | Feature: family rules (pot, walls) and the random board on by default. |
-| `claude/feat-dice-anim` | Feature: dice roll animation and rattle. |
-| `claude/feat-recap` | Feature: end-of-game recap (dice chart, highlights, per-player stats). |
-| `claude/feat-bots` | Feature: computer players (add them on the admin page). |
-| `claude/feat-maps` | Feature: map catalog (Classic, Random, Lake, Highlands). |
-| `claude/feat-boats` | Feature: boats and the Islands map. Built on `claude/feat-maps`, so promoting it brings the map catalog too. |
-| `claude/feat-island-maps` | Feature: Random Islands and Two Coasts maps; 15 boats per player. Built on `claude/feat-boats`. |
-| `claude/feat-pass-play` | Feature: pass and play, one phone for everyone (open the page with `?pass`, or tap the link under the lobby). Built on `claude/enhancements`. |
-| `claude/feat-gameday` | Game day on the Pixel: Start/Stop Catan home-screen shortcuts and http://catan.local:3000 (see `docs/GAME_DAY.md`). In stable-2026-12-01. |
-| `claude/feat-maps-2` | Test maps from photos of family games: Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago (marked "Test map"). In enhancements; not in stable. |
-| `claude/feat-chat` | Private chat: tap a player's name to message them; they get a pop-up and a dot. In main. |
-| `claude/feat-themes` | Themes: a Look switch on the admin page (Classic, Retro Pixel, Sleek, Tabletop) that changes every phone. In main (2026-12-15). |
-| `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
+| `main` | **What to use.** GitHub's default branch and what the Pixel runs (version 2026-12-15.2): everything below plus test maps, themes, and chat. |
+| `claude/enhancements` | Where new work lands first; promoted to `main` after testing. Same as `main` today. |
+| `claude/stable-2026-12-10` | The frozen flight build (version 2026-12-01.1), kept as a fallback. Tag `stable-2026-12-10`. |
+| `claude/stable-2026-12-02`, `-12-01`, `-11-30b`, `-11-30`, `-11-29` | Older frozen stable builds, kept so you can always go back. |
+| `claude/feat-…` | One branch per feature as it was built (pass-play, maps, boats, island-maps, maps-2, gameday, bots, recap, dice-anim, family-defaults, playtest-2, themes, chat). All merged into `main`. |
+| `claude/peaceful-faraday-v0q1pg` | The branch used up to the first stable build. Left as it is. |
 
-Tags: **`stable-2026-11-29`** (made on GitHub, 2026-11-29) points to the same commit as its frozen branch (`a012dbe`); **`stable-2026-11-30`**, **`stable-2026-11-30b`**, **`stable-2026-12-01`**, **`stable-2026-12-02`**, and **`stable-2026-12-10`** are made the same way for their `claude/stable-…` branches. The branches exist because Claude's environment can push branches but not tags. To make a tag on GitHub: **Releases** → **Draft a new release** → **Choose a tag**: type the name, e.g. `stable-2026-12-10` ("Create new tag on publish") → **Target**: the matching `claude/stable-…` branch → paste that build's section of `docs/WHATS_NEW.md` as the description → **Publish release**.
+To download a branch: GitHub branch menu → pick it → **Code** → **Download ZIP**.
 
-To download a branch: GitHub branch menu → pick the branch → **Code** → **Download ZIP**.
+Tags are made on GitHub (Claude's environment can push branches but not tags): **Releases** → **Draft a new release** → **Choose a tag**: type a name such as `stable-2026-12-10` ("Create new tag on publish") → **Target**: the matching branch → paste that build's section of `docs/WHATS_NEW.md` → **Publish release**.

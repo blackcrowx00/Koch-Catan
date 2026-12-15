@@ -16,8 +16,7 @@ Private family project: not published, not distributed, own name and art.
 - Public release, accounts, matchmaking, app stores.
 - Full Seafarers or Cities & Knights (components only, see RULES.md).
 - Development cards (removed in our rules).
-- Boats and island boards (rules written; Later build).
-- Pass-and-play / single-phone mode (Later build). If the crew says to turn the hotspot off, there is no in-app fallback in v1.
+- (Built after v1, 2026-11-30 to 12-15: boats and island boards, pass-and-play single-phone mode, computer players, themes, and private chat. See WHATS_NEW.md.)
 - Event die and metropolis.
 
 ## Constraints
@@ -27,7 +26,7 @@ Private family project: not published, not distributed, own name and art.
   - No Wake Lock and no service workers (both need HTTPS). Don't build NoSleep-style tricks. Screens stay awake through settings: Auto-Lock "Never" and Low Power Mode off. Low Power Mode limits Auto-Lock to 30 seconds.
   - Safari suspends the page when the screen locks or the user switches apps, so sockets die. The client must detect this and reconnect (see "Client").
   - Type the join URL into Safari (then bookmark it), not "Add to Home Screen". A Home Screen web app has its own storage, separate from Safari, so it won't see the reconnect token.
-- **Android 11 hotspot address changes.** The Pixel 2's hotspot subnet can change when the hotspot is turned off and on. There is no fixed join URL: the server shows the current one each session.
+- **Hotspot address changes.** The Pixel 2 (Android 10) gets a new hotspot address on every hotspot or phone restart (Phase 0: .65, .34, .74 on 192.168.43.x). The server answers multicast DNS for **catan.local**, so phones use one fixed link, http://catan.local:3000 (tested on the Pixel, 2026-12-01); the admin page also shows the current IP address as a fallback.
 - Everything installed ahead of time. No internet dependencies at runtime.
 
 ## Architecture
@@ -119,11 +118,12 @@ GameState {
 - The log and events are filtered too: the stolen card's type goes only to the thief and the victim, and others see discard counts, not card types.
 - Pot: count only.
 - Admin view: counts only.
+- Chat: a private message goes only to its sender and its recipient (never other players or the admin page).
 
 ## Messages
-- Client to server: `join`, `reclaimSeat`, `rollForOrder`, `placeSetup`, `rollDice`, `build`, `discard`, `moveRobber` (with `victimId`), `potRoll`, `proposeTrade`, `respondTrade` (accept, decline, or counter), `cancelTrade`, `bankTrade`, `endTurn`, `ping`. Later: `moveBoat`.
-- Admin to server: `setRules`, `setSeats`, `startGame`, `resolvePrompt`, `skipTurn`, `kickPlayer`, `undo`, `approveReclaim`, `loadSave`, `resetGame`.
-- Server to client: `state` (per-player snapshot with `version`), `event`, `error` (`code`, `message`), `prompt`, `pong`.
+- Client to server: `join`, `leave`, `setColor`, `reclaimSeat`, `rollForOrder`, `placeSetup` (a boat on island maps), `rollDice`, `build` (road, settlement, city, boat), `buildWall`, `moveBoat`, `discard`, `moveRobber` (with `victimId`), `potRoll`, `proposeTrade`, `respondTrade` (accept, decline, or counter), `cancelTrade`, `bankTrade`, `endTurn`, `chat` (`to`, `text`: a private message, not a game move), `ping`.
+- Admin to server: `adminAuth`, `setRules`, `setTheme`, `setSeats`, `addBot`, `startGame`, `resolvePrompt`, `skipTurn`, `kickPlayer`, `undo`, `approveReclaim`, `denyReclaim`, `loadSave`, `resetGame`.
+- Server to client: `state` (per-player snapshot with `version`), `event`, `error` (`code`, `message`), `ack`, `joined`, `left`, `kicked`, `chat` and `chatHistory` (only to the two players in a conversation), `pong`.
 - Every client intent includes `clientActionId` and `expectedVersion`.
 
 ## Testing
@@ -139,15 +139,15 @@ GameState {
 - Soak test: 2+ hours on the host phone on a power bank.
 
 ## Hosting
-- **Web phase:** run the server on my laptop behind a tunnel (for example a Cloudflare quick tunnel). It gives https, so the client picks wss automatically. Free hosts may sleep or wipe their disk, which loses saves.
-- **Flight phase:** Termux on the Pixel 2 with `nodejs-lts` (Termux's plain `nodejs` package tracks the newest release, not LTS). Run `npm ci` and `npm test` on the phone itself.
+- **Web phase:** run the server on a PC (Windows) or Mac behind a Cloudflare quick tunnel. It gives https, so the client picks wss automatically. Free hosts may sleep or wipe their disk, which loses saves. Steps: ONLINE_PLAYTEST.md.
+- **Flight phase:** Termux on the Pixel 2 with `nodejs-lts` (Termux's plain `nodejs` package tracks the newest release, not LTS). Run `npm ci` on the phone itself. Start/Stop Catan home-screen buttons (Termux:Widget) run it; steps: GAME_DAY.md.
 - **Fallback host:** Raspberry Pi Zero 2 W, ordered now as insurance. It needs a microSD card, power, and access-point setup. The 2013 Pi has no Wi-Fi and won't work.
 
 ## Risks
 | Risk | Mitigation |
 |---|---|
 | Android hotspot won't run without a SIM | Test early (Phase 0); Pi Zero 2 W already ordered |
-| Hotspot address changes | Join URL shown on the admin page each session; no fixed URL |
+| Hotspot address changes | catan.local (one fixed link); the IP shown on the admin page as a fallback |
 | Android kills Termux in background | Wake lock, battery Unrestricted, screen on |
 | Host overheats or dies | Plugged in, visible on tray table, airflow |
 | iPhones drop a "no internet" network | Airplane mode, test each phone |
@@ -156,5 +156,5 @@ GameState {
 | Socket dies on lock or app switch | Client heartbeat, auto-reconnect, full snapshot |
 | Game stuck on a prompt (disconnected player) | Admin "resolve prompt", skip turn, or kick |
 | Rules bugs in edge cases | Seeded simulator, admin undo |
-| Crew says turn it off | No v1 fallback; pass-and-play is a Later build |
+| Crew says turn it off | Pass and play on one phone (`?pass`) |
 | Time runs out | Follow the dates and cut order in ROADMAP.md |

@@ -2,6 +2,24 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## main, 2026-12-15 (version 2026-12-15.2)
+
+Branch `main` (GitHub's default; what the Pixel runs). Everything in the flight build, plus:
+
+**New**
+- **Private chat:** tap another player's name at the top to message them privately, with quick replies (👍, Trade?, Nice!, 😂, Hurry up 😄). They get a pop-up and a red count on your name until they open it. Not for computer players or pass and play; messages last until the server stops.
+- **Themes:** a **Look (every phone)** card on the admin page switches every screen at once, even mid-game: Classic, Retro Pixel, Sleek, Tabletop. Phones remember the last look for pass and play.
+- **Four test maps** from family-game photos, tagged "Test map" at the end of the map list: **Triangle Lake** (a land triangle around a lake with a desert-cornered island; boats), **Big Island** (a 61-hex all-land board), **Seafarer Isles** and **Grand Archipelago** (seas of islands; boats). Layouts fixed, tiles shuffled every game.
+
+**Checked**
+- **Dice are fair:** 20 million rolls and 21,000 in-game rolls match fair odds (7 about 1 time in 6). A fairness test now guards it.
+- **"Built after a 7" on Big Island:** the engine ends the turn after a 7 on every map when the pot rule is on; that game most likely had the pot rule switched off.
+
+**Fixes**
+- `npm test` on Windows: the Pixel-script tests are skipped there (no bash).
+
+**Pages need a reload** (version 2026-12-15.2). Steps to install on the Pixel: `docs/GAME_DAY.md` ("Updating to a new build"); on a Windows PC: `docs/ONLINE_PLAYTEST.md`.
+
 ## stable-2026-12-10 (version 2026-12-01.1): the flight build
 
 Branch `claude/stable-2026-12-10`. Same game as stable-2026-12-02; phones don't need to reload. Frozen for the flight.

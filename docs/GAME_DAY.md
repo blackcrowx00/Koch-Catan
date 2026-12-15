@@ -5,11 +5,11 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 ## One-time setup (home Wi-Fi on, hotspot off)
 
 1. **Termux:Widget:** in F-Droid, search **Termux:Widget** and install it (it must come from F-Droid, like Termux).
-2. **Game folder:** in Chrome on the Pixel, download the ZIP of the stable branch (`claude/stable-2026-12-10`), then in Termux:
+2. **Game folder:** in Chrome on the Pixel, open the repo on GitHub and tap **Code > Download ZIP** (`main`, the default branch). Then in Termux, one line at a time:
    ```
    cd ~
-   unzip ~/storage/downloads/*12-10.zip
-   cd ~/*12-10
+   unzip ~/storage/downloads/Koch-Catan-main.zip
+   cd ~/Koch-Catan-main
    npm ci
    bash termux/setup.sh
    ```
@@ -23,12 +23,25 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 1. Pixel: swipe down, tap **Hotspot** (Android doesn't let apps turn it on). Plug in the power bank.
 2. Pixel: tap **Start Catan**. A Termux window shows the server starting, and Chrome opens the admin page (enter the PIN the first time; Chrome remembers it).
 3. Everyone: join **CatanGame** Wi-Fi, open the bookmark, tap Join.
-4. Admin page: pick the map and rules, then **Start game**.
+4. Admin page: pick the map, check the family rules (✓ Pot rule, ✓ City walls) and the **Look** (theme), then **Start game**. During the game, tap another player's name at the top to chat privately.
 5. Done playing: tap **Stop Catan** (the game is saved after every move; Start Catan resumes it).
 
 Tapping **Start Catan** while the game is running just opens the admin page again.
 
 If Chrome's address bar says **Offline** on the admin page, it's showing an old saved copy, and no buttons work (it may even show players from an earlier session). Fix: Chrome ⋮ > **Downloads**, delete any saved "Game host" or localhost pages, then open `http://127.0.0.1:3000/admin`. If Chrome ever says "You're offline", tap reload; never tap "Download page later". Builds from stable-2026-12-02 wait for the server before opening Chrome, and from stable-2026-12-10 they open the 127.0.0.1 address, which Chrome has no saved copy of.
+
+## Updating to a new build
+
+Home Wi-Fi on, hotspot off. Clean up **before** downloading (the cleanup would delete a fresh download):
+1. Tap **Stop Catan**.
+2. In Termux: `rm -rf ~/Koch-Catan-main` and `rm -f ~/storage/downloads/*Catan-main*.zip` (this removes the old copy and its saved lobby; your PIN in `~/.catan/` stays).
+3. Download the ZIP in Chrome (GitHub > **Code > Download ZIP**).
+4. In Termux: `cd ~`, `unzip ~/storage/downloads/Koch-Catan-main.zip`, `cd ~/Koch-Catan-main`, `npm ci`, `bash termux/setup.sh` ("Keeping your admin PIN").
+5. Hotspot on, tap **Start Catan**; phones reload their bookmark and check the version in the lobby.
+
+To go back to the frozen flight build (kept on the Pixel): `cd ~/*12-10` then `bash termux/setup.sh`, and tap **Start Catan**.
+
+Termux typing tips: one command per line (press Enter after each); `*` is under **?123** then **=\<**; if a file isn't found, `ls ~/storage/downloads` shows the exact names; "Permission denied" on Downloads: run `termux-setup-storage` and tap Allow.
 
 ## If catan.local doesn't open
 

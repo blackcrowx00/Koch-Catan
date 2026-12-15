@@ -10,47 +10,56 @@ Nothing to sign up for. The link changes every time you start the tunnel.
 
 ### One-time setup (about 15 minutes)
 1. **Node.js:** go to **nodejs.org**, download the **LTS** "Windows Installer (.msi)", run it, and click Next through the defaults.
-2. **cloudflared (the tunnel tool):** open **Command Prompt** (Start menu, type `cmd`, press Enter) and run:
+2. **cloudflared (the tunnel tool, only for online games):** open **Command Prompt** (Start menu, type `cmd`, press Enter) and run:
    ```
    winget install --id Cloudflare.cloudflared
    ```
    Accept the prompts. Without winget: from **github.com/cloudflare/cloudflared/releases/latest** download `cloudflared-windows-amd64.msi` and run it.
-3. **Close Command Prompt and open a new one** (so it sees the new programs), then check both:
+3. **Close Command Prompt and open a new one** (so it sees the new programs), then check: `node -v` (v22 or newer) and `cloudflared --version`.
+4. **Keep the PC awake during games:** Settings > System > **Power** (Windows 11: Power & battery > Screen and sleep; Windows 10: Power & sleep): **When plugged in, put my device to sleep after: Never.**
+5. Pick a 6-digit host PIN (for online games the admin page is reachable through the link, so don't use 1234).
+
+### Get the game (and each time you update)
+1. In Command Prompt, clear the old copy first (it's fine if these say "cannot find"):
    ```
-   node -v
-   cloudflared --version
+   cd %USERPROFILE%\Downloads
+   rmdir /s /q Koch-Catan-main
+   del Koch-Catan-main*.zip
    ```
-4. **The game:** download the ZIP of `claude/stable-2026-12-10` from GitHub. In Downloads, right-click it > **Extract All** > **Extract**.
-5. In Command Prompt:
+2. In your browser, on GitHub: **Code > Download ZIP** (`main`). Wait until it finishes.
+3. Back in Command Prompt:
    ```
-   cd %USERPROFILE%\Downloads\Koch-Catan-claude-stable-2026-12-10
-   dir
-   ```
-   If `dir` shows another folder with the same name (Windows often extracts into a folder inside a folder), go into it: `cd Koch-Catan-claude-stable-2026-12-10`. You're in the right place when `dir` lists `package.json`.
-6. Still there:
-   ```
+   tar -xf Koch-Catan-main.zip
+   cd Koch-Catan-main
+   dir package.json
    npm ci
    npm test
    ```
-7. **Keep the PC awake during games:** Settings > System > **Power** (Windows 11: Power & battery > Screen and sleep; Windows 10: Power & sleep): **When plugged in, put my device to sleep after: Never.**
-8. Pick a 6-digit host PIN (the admin page is reachable through the link, so don't use 1234).
+   `tar` (built into Windows 10 and 11) extracts without the folder-inside-a-folder that right-click **Extract All** makes. If you used Extract All, `cd` one level deeper. `npm test` ends with `# fail 0` (the Pixel-script tests are skipped on Windows).
 
-### Each game night
+### Play at home (everyone on your Wi-Fi, no tunnel)
+```
+cd %USERPROFILE%\Downloads\Koch-Catan-main
+set ADMIN_PIN=482913
+npm start
+```
+If Windows Firewall asks about Node.js, tick **Private networks** and **Allow** (phones need to reach the PC). Open **http://localhost:3000/admin**; phones open the link shown there (`http://catan.local:3000/`, or the IP under it). Solo with computer players: **http://localhost:3000/?pass**.
+
+### Each online game night (everyone at home)
 1. Plug the PC in.
 2. **Command Prompt window 1 (the tunnel):**
    ```
    cloudflared tunnel --url http://localhost:3000
    ```
    After a few seconds it prints a link like `https://maple-river-tiger-plaza.trycloudflare.com`. Copy it (select it with the mouse and press **Ctrl+C**, or right-click > Copy).
-3. **Command Prompt window 2 (the game):** open a second Command Prompt and type these one line at a time, with your own link (right-click pastes) and PIN. No spaces around the `=`, no quotes:
+3. **Command Prompt window 2 (the game):** one line at a time, with your own link (right-click pastes) and PIN. No spaces around the `=`, no quotes:
    ```
-   cd %USERPROFILE%\Downloads\Koch-Catan-claude-stable-2026-12-10
+   cd %USERPROFILE%\Downloads\Koch-Catan-main
    set PUBLIC_URL=https://maple-river-tiger-plaza.trycloudflare.com
    set MDNS_NAME=off
    set ADMIN_PIN=482913
    npm start
    ```
-   (Add `\Koch-Catan-claude-stable-2026-12-10` to the `cd` line if your folder is nested, as in setup step 5.) If Windows Firewall asks about Node.js, **Allow** on private networks is fine; the tunnel works either way.
 4. Open **http://localhost:3000/admin** in your browser and enter your PIN. The big join link must be the `trycloudflare.com` link.
 5. Text that link. Everyone opens it in **Safari** (not "Add to Home Screen"), types a name, taps **Join**, and picks a color. Then set the rules and tap **Start game** on the admin page.
 6. Keep **both** windows open all game. Afterwards, press **Ctrl+C** in each (answer `Y` if it asks "Terminate batch job?").
@@ -81,7 +90,7 @@ cloudflared --version
 ```
 
 ## Mac: each game night
-Use the stable build: download the ZIP of `claude/stable-2026-12-10` from GitHub, unzip it in Downloads, and run `npm ci` in it once.
+Use the stable build: download the ZIP of `main` from GitHub, unzip it in Downloads, and run `npm ci` in it once.
 
 ### 1. Start the tunnel (Terminal window 1)
 ```
@@ -96,7 +105,7 @@ That is the join link. Copy it. (The tunnel can start before the game; it connec
 ### 2. Start the game with the link (Terminal window 2)
 Press **⌘N** for a second Terminal window. Pick a 6-digit host PIN (the admin page is reachable through the link, so don't use 1234), and put your link after `PUBLIC_URL=`:
 ```
-cd ~/Downloads/Koch-Catan-claude-stable-2026-12-10
+cd ~/Downloads/Koch-Catan-main
 PUBLIC_URL=https://maple-river-tiger-plaza.trycloudflare.com MDNS_NAME=off ADMIN_PIN=482913 caffeinate -i npm start
 ```
 `PUBLIC_URL` makes the admin page show the tunnel link as the join link. `MDNS_NAME=off` turns off catan.local, which only works on the Pixel's hotspot, not for people in other homes. Keep **both** windows open all game.
