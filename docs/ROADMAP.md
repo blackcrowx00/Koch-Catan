@@ -144,8 +144,8 @@ Still later:
 - [~] Test maps from the user's photos (2026-12-10, branch `claude/feat-maps-2`, in enhancements, not in stable): Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago, marked "Test map". Promote after playing. Triangle Lake stands in for the "more water" Lake (user, 2026-12-10); Lake stays as is. The user is testing them on the PC.
 - [ ] Themes: admin picks the look for every phone (built on `claude/feat-themes`; not in stable until the user decides)
 - [ ] Trading extras (ideas not chosen yet)
-- [~] Private chat between players (2026-12-15, `claude/feat-chat`, in enhancements; to test, then main)
-- [~] Themes: Look switch on the admin page (in enhancements; to test, then main)
+- [x] Private chat between players (2026-12-15, tested on the PC; in main)
+- [x] Themes: Look switch on the admin page (2026-12-15, tested on the PC; in main)
 - [ ] 5-6 players and extended boards
 - [ ] Event die
 - [ ] Metropolis, markets/abbey/town hall, commodities
