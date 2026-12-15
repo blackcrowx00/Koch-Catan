@@ -2,6 +2,12 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## main, 2026-12-15 (version 2026-12-15.3): lobby chat and the waiting list
+
+- **Chat in the lobby:** tap a name in the lobby's player list to message them before the game starts.
+- **Join during a game:** someone who opens the game while one is running taps **Join the waiting list**. They can chat with the players; every player gets a pop-up ("🙋 Dad wants to play") and a **waiting** chip at the top to tap and chat. The admin page lists who's waiting; **End game and go back to the lobby** seats them for the next game.
+- Fix: the page no longer stops updating for someone who isn't in the running game.
+
 ## main, 2026-12-15 (version 2026-12-15.2)
 
 Branch `main` (GitHub's default; what the Pixel runs). Everything in the flight build, plus:

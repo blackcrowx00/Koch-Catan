@@ -76,14 +76,23 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
         if (seat) return { ok: true, playerId: seat.id, token: seat.token };
         if (!name) return fail('BAD_TOKEN', 'Your saved seat was not found. Join again or reclaim your seat.');
       }
-      if (s.game) return fail('GAME_STARTED', 'The game has started. Tap "Reclaim my seat" if you were playing.');
       const clean = cleanName(name, baseConfig.maxNameLength);
       if (!clean) return fail('NAME_REQUIRED', 'Pick a name first.');
       const taken = s.seats.find((p) => p.name.toLowerCase() === clean.toLowerCase());
       if (taken) return fail('NAME_TAKEN', `Someone is already called ${taken.name}.`);
-      if (s.seats.length >= baseConfig.maxPlayers) return fail('LOBBY_FULL', `The game is full (${baseConfig.maxPlayers} players).`);
       const used = new Set(s.seats.map((p) => p.color));
       const color = baseConfig.colors.find((c) => !used.has(c));
+      if (s.game) {
+        // A game is running: join the waiting list. They can chat with the players, and the
+        // host can end the game to seat them in the next one.
+        if (s.seats.filter((p) => p.waiting).length >= baseConfig.maxWaiting) return fail('WAITING_FULL', 'The waiting list is full.');
+        const seat = { id: `p${s.nextId++}`, name: clean, token: newToken(), color, waiting: true };
+        s.seats.push(seat);
+        bumpLobby();
+        persist();
+        return { ok: true, playerId: seat.id, token: seat.token, waiting: true };
+      }
+      if (s.seats.length >= baseConfig.maxPlayers) return fail('LOBBY_FULL', `The game is full (${baseConfig.maxPlayers} players).`);
       const seat = { id: `p${s.nextId++}`, name: clean, token: newToken(), color };
       s.seats.push(seat);
       bumpLobby();
@@ -107,8 +116,8 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     },
 
     leave(playerId) {
-      if (s.game) return fail('GAME_STARTED', 'You cannot leave a game in progress.');
       if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
+      if (s.game && !seatById(playerId).waiting) return fail('GAME_STARTED', 'You cannot leave a game in progress.');
       s.seats = s.seats.filter((p) => p.id !== playerId);
       bumpLobby();
       persist();
@@ -251,6 +260,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       if (!s.game) return fail('NO_GAME', 'No game is running.');
       s.lobbyVersion = Math.max(s.lobbyVersion, s.game.version) + 1;
       s.game = null;
+      for (const seat of s.seats) delete seat.waiting; // the waiting list joins the next game
       if (store) store.clearSnapshots();
       persist();
       return { ok: true };
@@ -262,7 +272,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     kickPlayer(playerId) {
       const seat = seatById(playerId);
       if (!seat) return fail('NO_PLAYER', 'Unknown player.');
-      if (!s.game) {
+      if (!s.game || seat.waiting) {
         s.seats = s.seats.filter((p) => p.id !== playerId);
         bumpLobby();
         persist();

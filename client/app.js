@@ -181,7 +181,9 @@ const ACT_NOW = { orderRoll: 'Roll for turn order!', setupSettlement: 'Your turn
 const game = () => view && view.game;
 const youId = () => view && view.you && view.you.id;
 const me = () => game() && game().players.find((p) => p.id === youId());
-const nameOf = (id) => (game() ? game().players : view.lobby.players).find((p) => p.id === id)?.name || '?';
+const nameOf = (id) => ((game() && game().players.find((p) => p.id === id)) || view.lobby.players.find((p) => p.id === id))?.name || '?';
+/** On the waiting list while a game runs (sees the lobby, can chat, plays next game). */
+const isWaiting = () => Boolean(view && view.waiting);
 
 /** Color square with the player's initial, so color is never the only clue. */
 function swatch(p, all) {
@@ -200,7 +202,7 @@ const net = (LOCAL ? createLocalConnection : createConnection)({
   onState(state) {
     // Pass and play: a short chime when the phone has to go to someone else.
     if (state.pass && (!view || !view.pass || view.pass.to !== state.pass.to)) chime();
-    const before = view && view.game && view.you ? view.game.prompt.kind : null;
+    const before = view && view.game && view.you && view.game.prompt ? view.game.prompt.kind : null;
     const prevTurn = view && view.game && view.game.turn;
     view = state;
     // The admin's theme for everyone; pass and play keeps this phone's last one.
@@ -208,7 +210,7 @@ const net = (LOCAL ? createLocalConnection : createConnection)({
     // A new regular roll: tumble the dice before showing the result.
     const t = state.game && state.game.turn;
     if (prevTurn && t && t.dice && (!prevTurn.dice || prevTurn.number !== t.number)) startRoll(t.dice);
-    const after = state.game && state.you ? state.game.prompt.kind : null;
+    const after = state.game && state.you && state.game.prompt ? state.game.prompt.kind : null;
     if (!state.local && before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
     if (state.you) kicked = false;
     render();
@@ -266,6 +268,9 @@ function showEvents(events) {
         toast(`🎉 Snake eyes! ${who} took the pot: ${e.private ? cardsText(e.private.cards) : `${e.count} cards`}`, 4500);
       } else if (e.type === 'traded' && (e.with === you || e.from === you)) {
         toast('🤝 Trade done');
+      } else if (e.type === 'waitingJoined' && e.playerId !== you) {
+        toast(`🙋 ${e.name} wants to play. Tap their name to chat; the host can end this game and start a new one.`, 6000);
+        chime();
       } else if (e.type === 'tradeDeclined' && e.from === you) {
         toast(e.closed ? 'Everyone declined your offer' : `${nameOf(e.playerId)} declined your offer`);
       }
@@ -307,7 +312,8 @@ function renderLobby() {
   const meSeat = view.you && lobby.players.find((p) => p.id === view.you.id);
   const inGame = view.mode === 'game';
 
-  $('joinCard').hidden = Boolean(meSeat) || inGame || (net.hasToken && !kicked);
+  $('joinCard').hidden = Boolean(meSeat) || (net.hasToken && !kicked);
+  $('joinBtn').textContent = inGame ? 'Join the waiting list' : 'Join';
   $('youCard').hidden = !meSeat || inGame;
   $('reclaimCard').hidden = !inGame || Boolean(view.you);
   if (meSeat) {
@@ -332,15 +338,20 @@ function renderLobby() {
   list.replaceChildren();
   if (!lobby.players.length) list.append(el('li', { class: 'muted' }, 'No one yet.'));
   for (const p of lobby.players) {
-    list.append(el('li', { class: p.connected ? '' : 'away' },
-      el('span', { class: 'dot' }), swatch(p, lobby.players), el('span', { class: 'name' }, `${p.bot ? '🤖 ' : ''}${p.name}`),
-      p.id === youId() ? el('span', { class: 'tag' }, 'you') : !p.connected ? el('span', { class: 'tag' }, 'away') : null));
+    // Tap a name to chat (before the game, and from the waiting list during one).
+    const canChat = Boolean(meSeat) && !view.local && p.id !== youId() && !p.bot;
+    const unread = chat.unread[p.id] || 0;
+    list.append(el('li', canChat ? { class: `${p.connected ? '' : 'away'} chatty`, role: 'button', tabindex: '0', 'aria-label': `Chat with ${p.name}${unread ? `, ${unread} new` : ''}`, onclick: () => openChat(p.id) } : { class: p.connected ? '' : 'away' },
+      el('span', { class: 'dot' }), swatch(p, lobby.players), el('span', { class: 'name' }, `${p.bot ? '🤖 ' : ''}${p.name}`, canChat ? el('span', { class: 'chat-icon', 'aria-hidden': 'true' }, ' 💬') : null),
+      unread ? el('span', { class: 'chat-badge inline', 'aria-hidden': 'true' }, String(unread)) : null,
+      p.id === youId() ? el('span', { class: 'tag' }, 'you') : p.waiting ? el('span', { class: 'tag' }, 'waiting') : !p.connected ? el('span', { class: 'tag' }, 'away') : null));
   }
 
   const need = lobby.minPlayers - lobby.players.length;
   $('status').textContent = kicked
     ? 'You were removed from the game by the host.'
-    : inGame ? 'A game is in progress.'
+    : inGame && isWaiting() ? "A game is in progress. You're on the waiting list: tap a name to chat. The host can end this game and start a new one with you."
+    : inGame ? 'A game is in progress. New here? Join the waiting list to chat with the players and play the next game.'
       : full && !meSeat ? 'The game is full.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
           : 'Waiting for the host to start the game.';
@@ -464,7 +475,7 @@ function onBoardTap(hit) {
 function renderGame() {
   // Pass and play: nothing of the game draws while the phone is covered (timers from the
   // dice animation or the robber flash call this directly).
-  if (view.pass || view.mode !== 'game' || !view.you) return;
+  if (view.pass || view.mode !== 'game' || !view.you || isWaiting()) return;
   const g = game();
   $('lobbyScreen').hidden = true;
   $('gameScreen').hidden = false;
@@ -510,6 +521,15 @@ function renderStrip(g) {
         el('b', {}, `${p.vp}`), ' VP · ', `${p.handCount} 🂠`,
         g.awards.longestRoad === id ? ' · 🛣️' : '',
         !p.connected && !p.kicked ? ' · offline' : '')));
+  }
+  // People on the waiting list (joined during this game): tap to chat with them.
+  for (const w of (view.lobby.players || []).filter((x) => x.waiting)) {
+    const unread = chat.unread[w.id] || 0;
+    strip.append(el('div', { class: 'chip chatty waiting-chip', role: 'button', tabindex: '0', 'aria-label': `${w.name} is waiting to play. Chat`, onclick: () => openChat(w.id) },
+      el('span', { class: 'pot-icon' }, '🙋'),
+      el('span', { class: 'chip-name' }, w.name, el('span', { class: 'chat-icon', 'aria-hidden': 'true' }, ' 💬')),
+      el('span', { class: 'chip-stats' }, 'waiting'),
+      unread ? el('span', { class: 'chat-badge', 'aria-hidden': 'true' }, String(unread)) : null));
   }
   // Pot rule: everyone sees how many cards are in the pot (never which).
   if (g.pot != null) {
@@ -732,6 +752,12 @@ function chatBubble(m) {
   return el('li', { class: `bubble ${mine ? 'mine' : 'theirs'}` }, el('span', {}, m.text));
 }
 
+/** Redraw whichever screen is showing (game or lobby), keeping an open chat. */
+function refreshScreen() {
+  if (!view) return;
+  if ($('gameScreen').hidden) renderLobby(); else if (game()) renderGame();
+}
+
 function onChatMessage(m) {
   if (chat.messages.some((x) => x.id === m.id)) return;
   chat.messages.push(m);
@@ -745,7 +771,7 @@ function onChatMessage(m) {
     chat.unread[m.from] = (chat.unread[m.from] || 0) + 1;
     toast(`💬 ${nameOf(m.from)}: ${m.text}`, 4500);
     chime();
-    if (game()) renderGame();
+    refreshScreen();
   }
 }
 
@@ -774,7 +800,7 @@ function openChat(id) {
   ]);
   const log = $('chatLog');
   if (log) log.scrollTop = log.scrollHeight;
-  if (game()) renderGame();
+  refreshScreen();
 }
 
 // ---------------------------------------------------------------------------
@@ -912,12 +938,13 @@ function render() {
   if (screen !== render.screen) { render.screen = screen; window.scrollTo(0, 0); }
   if (view.mode === 'local-setup') { leaveGame(); $('lobbyScreen').hidden = true; renderLocalSetup(); return; }
   if (view.pass) { leaveGame(); $('lobbyScreen').hidden = true; renderPass(); return; }
-  if (view.mode === 'game' && view.you && game()) renderGame();
+  if (view.mode === 'game' && view.you && game() && !isWaiting()) renderGame();
   else { leaveGame(); renderLobby(); }
 }
 
 function leaveGame() {
-  closeSheet();
+  if (sheetKind !== 'chat') closeSheet(); // a chat stays open in the lobby
+  else if (!view.you) { chat.open = null; closeSheet(); }
   if (document.body.classList.contains('board-full')) setFull(false);
   $('gameScreen').hidden = true;
   $('winScreen').hidden = true;

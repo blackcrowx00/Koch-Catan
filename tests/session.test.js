@@ -116,9 +116,38 @@ test('start needs 3-4 players', () => {
   assert.equal(lobbyOf(2).s.startGame().error.code, 'PLAYER_COUNT');
 });
 
-test('new names cannot join once the game has started', () => {
+test('a new name joining during a game goes on the waiting list, not into the game', () => {
   const { s } = started(3);
-  assert.equal(s.join({ name: 'Late' }).error.code, 'GAME_STARTED');
+  const res = s.join({ name: 'Late' });
+  assert.equal(res.waiting, true);
+  const seat = s.state.seats.find((p) => p.id === res.playerId);
+  assert.equal(seat.waiting, true);
+  assert.ok(!s.state.game.players.some((p) => p.id === res.playerId), 'not dealt into the running game');
+  assert.equal(s.join({ name: 'late' }).error.code, 'NAME_TAKEN');
+  // Their token brings them back to the waiting list after a reconnect.
+  assert.equal(s.join({ token: res.token }).playerId, res.playerId);
+});
+
+test('the waiting list joins the next game; waiting players can leave or be removed', () => {
+  const { s } = started(3);
+  const late = s.join({ name: 'Late' });
+  const gone = s.join({ name: 'Gone' });
+  assert.ok(s.leave(gone.playerId).ok, 'a waiting player may leave during a game');
+  const third = s.join({ name: 'Third' });
+  assert.ok(s.kickPlayer(third.playerId).ok, 'the host can remove a waiting player');
+  assert.deepEqual(s.state.seats.filter((p) => p.waiting).map((p) => p.name), ['Late']);
+  assert.ok(s.backToLobby().ok);
+  const seat = s.state.seats.find((p) => p.id === late.playerId);
+  assert.equal(seat.waiting, undefined, 'seated for the next game');
+  assert.equal(s.state.seats.length, 4);
+  assert.ok(s.startGame().ok);
+  assert.ok(s.state.game.players.some((p) => p.id === late.playerId));
+});
+
+test('the waiting list has a limit', () => {
+  const { s } = started(3);
+  for (let i = 0; i < baseConfig.maxWaiting; i++) assert.ok(s.join({ name: `W${i}` }).ok);
+  assert.equal(s.join({ name: 'One more' }).error.code, 'WAITING_FULL');
 });
 
 // --- intents ------------------------------------------------------------------------

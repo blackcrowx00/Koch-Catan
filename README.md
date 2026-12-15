@@ -1,6 +1,6 @@
 # Koch-Catan
 
-A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.2** (branch `main`).
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.3** (branch `claude/enhancements`; `main` is 2026-12-15.2).
 
 Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
 
@@ -12,7 +12,8 @@ Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMA
 - **Boats** on island maps (20 per player; a moved boat stays attached to its corner).
 - **Computer players** to fill seats (admin page).
 - **Pass and play:** one phone for everyone (`?pass`, or the link under the lobby), with a "pass the phone to..." cover so nobody sees another hand.
-- **Private chat:** tap a player's name to message them; they get a pop-up and a dot.
+- **Private chat:** tap a player's name (in the game or the lobby) to message them; they get a pop-up and a dot.
+- **Waiting list:** someone who arrives mid-game joins the waiting list, can chat with the players, and is seated when the host ends the game.
 - **Themes:** the admin picks the look for every phone: Classic, Retro Pixel, Sleek, Tabletop.
 - **Extras:** dice animation and rattle, turn chime, end-of-game recap (dice chart, highlights), pieces pop-up, color-blind-friendly player colors.
 - **Built to survive real life:** the server checks every move; hidden cards never leave the server; the game is saved after every move and resumes after a crash; phones reconnect on their own after the screen locks; admin page with undo, skip turn, resolve prompt, kick, and load save.

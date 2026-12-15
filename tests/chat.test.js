@@ -100,3 +100,40 @@ test('chat history is sent when a player joins or reconnects with their token', 
     await own.close();
   }
 });
+
+test('waiting list over the server: everyone is told, the newcomer sees counts only, and they can chat both ways', async () => {
+  const own = startServer({ port: 0, host: '127.0.0.1', quiet: true, saveDir: null });
+  const url = `ws://127.0.0.1:${await own.ready}/ws`;
+  const mine = [];
+  const cl = () => { const x = wsClient(url); mine.push(x); return x; };
+  try {
+    const [a, b, c] = [cl(), cl(), cl()];
+    await Promise.all([a.opened, b.opened, c.opened]);
+    const ids = {};
+    for (const [x, name] of [[a, 'Ann'], [b, 'Bob'], [c, 'Cy']]) { x.send('join', { name }); ids[name] = (await x.next('joined')).playerId; }
+    assert.ok(own.session.startGame().ok);
+    const d = cl();
+    await d.opened;
+    d.send('join', { name: 'Dad' });
+    const joined = await d.next('joined');
+    assert.equal(joined.waiting, true);
+    // Ann hears about it.
+    for (;;) {
+      const ev = await a.next('event');
+      if (ev.events.some((e) => e.type === 'waitingJoined' && e.name === 'Dad')) break;
+    }
+    // Dad's view: waiting, the game with counts only.
+    const v = await d.until((s) => s.waiting === true && s.game);
+    assert.ok(v.game.players.every((p) => p.resources === undefined), 'no hands for the waiting list');
+    assert.ok(v.lobby.players.find((p) => p.name === 'Dad').waiting);
+    // Chat both ways.
+    d.send('chat', { to: ids.Ann, text: 'can I play next?' });
+    assert.equal((await a.next('chat')).message.text, 'can I play next?');
+    assert.equal((await d.next('chat')).message.text, 'can I play next?', 'Dad sees his own message too');
+    a.send('chat', { to: joined.playerId, text: 'yes after this one' });
+    assert.equal((await d.next('chat')).message.text, 'yes after this one');
+  } finally {
+    for (const x of mine) x.close();
+    await own.close();
+  }
+});

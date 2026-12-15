@@ -119,6 +119,7 @@ GameState {
 - Pot: count only.
 - Admin view: counts only.
 - Chat: a private message goes only to its sender and its recipient (never other players or the admin page).
+- Waiting list: someone joining while a game runs gets a waiting seat (not in the game) and the game with counts only, like the admin page; ending the game seats them.
 
 ## Messages
 - Client to server: `join`, `leave`, `setColor`, `reclaimSeat`, `rollForOrder`, `placeSetup` (a boat on island maps), `rollDice`, `build` (road, settlement, city, boat), `buildWall`, `moveBoat`, `discard`, `moveRobber` (with `victimId`), `potRoll`, `proposeTrade`, `respondTrade` (accept, decline, or counter), `cancelTrade`, `bankTrade`, `endTurn`, `chat` (`to`, `text`: a private message, not a game move), `ping`.

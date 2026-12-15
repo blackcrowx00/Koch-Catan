@@ -79,7 +79,7 @@ export function startServer({
 
   function seatsView() {
     const online = connectedIds();
-    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, color: p.color, seat: i, connected: online.has(p.id), bot: Boolean(p.bot) }));
+    return session.state.seats.map((p, i) => ({ id: p.id, name: p.name, color: p.color, seat: i, connected: online.has(p.id), bot: Boolean(p.bot), waiting: Boolean(p.waiting) }));
   }
 
   // --- computer players ------------------------------------------------------
@@ -111,6 +111,7 @@ export function startServer({
   /** Everything one socket may see. */
   function viewFor(c) {
     const st = session.state;
+    const waitingSeat = Boolean(c.playerId && st.game && st.seats.find((p) => p.id === c.playerId)?.waiting);
     const online = connectedIds();
     const base = {
       version: session.version(),
@@ -126,7 +127,9 @@ export function startServer({
         colors: baseConfig.colors,
         maxPlayers: baseConfig.maxPlayers,
       },
-      game: st.game ? markBots(gameView(st.game, c.admin ? null : c.playerId, online)) : null,
+      // On the waiting list: the game shows counts only, like the admin page.
+      waiting: waitingSeat,
+      game: st.game ? markBots(gameView(st.game, c.admin || waitingSeat ? null : c.playerId, online)) : null,
     };
     if (c.admin) {
       base.admin = {
@@ -195,8 +198,10 @@ export function startServer({
         if (res.error) return reply(res);
         bindPlayer(ws, res.playerId);
         c.reclaimId = null;
-        send(ws, { type: 'joined', playerId: res.playerId, token: res.token, clientActionId: msg.clientActionId });
-        log(`join: ${res.playerId}`);
+        send(ws, { type: 'joined', playerId: res.playerId, token: res.token, waiting: Boolean(res.waiting), clientActionId: msg.clientActionId });
+        log(`join: ${res.playerId}${res.waiting ? ' (waiting)' : ''}`);
+        // Tell everyone someone is waiting to play (only on a new join, not a reconnect).
+        if (res.waiting && msg.name) return broadcast([{ type: 'waitingJoined', playerId: res.playerId, name: session.state.seats.find((p) => p.id === res.playerId)?.name }]);
         return broadcast();
       }
 

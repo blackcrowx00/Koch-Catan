@@ -161,6 +161,9 @@ function renderGame() {
   const active = g.turn ? g.turn.activePlayerId : g.setup ? g.setup.order[g.setup.index] : null;
   const phaseText = { orderRoll: 'Rolling for turn order', setup: 'Setup', main: `Turn ${g.turn?.number}`, ended: `Game over: ${g.winner ? nameOf(g.winner) : '?'} won` }[g.phase];
   $('gameStatus').textContent = `${phaseText}${active && g.phase !== 'ended' ? ` · ${nameOf(active)} (${g.turn ? g.turn.step : g.setup?.step || ''})` : ''} · VP to win: ${g.rules.vpTarget}`;
+  // People who joined during this game: ending the game seats them for the next one.
+  const waiting = view.lobby.players.filter((p) => p.waiting).map((p) => p.name);
+  if (waiting.length) $('gameStatus').append(el('div', { class: 'waiting-note' }, `🙋 Waiting to play: ${waiting.join(', ')}. Tap "End game and go back to the lobby" to seat them in a new game.`));
 
   $('gamePlayers').replaceChildren(...g.players.map((p) => {
     const pending = pendingFor(g, p.id);

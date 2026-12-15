@@ -5,6 +5,8 @@
 export const baseConfig = {
   minPlayers: 3,
   maxPlayers: 4,
+  // People who join while a game runs wait for the next one (they can chat meanwhile).
+  maxWaiting: 4,
   maxNameLength: 16,
   // Player colors, picked in the lobby. Chosen to stay distinct with red-green color
   // blindness (Okabe-Ito based); pieces also show the player's initial.
