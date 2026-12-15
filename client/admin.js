@@ -75,9 +75,12 @@ function render() {
   // Join URL: the address this page was opened from works for phones too, unless it's localhost.
   const here = `${location.protocol}//${location.host}/`;
   const lanUrl = a.urls.find((u) => !u.includes('localhost')) || here;
-  const main = a.publicUrl || (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? lanUrl : here);
+  // catan.local first: it stays the same when the hotspot hands out a new IP address.
+  const main = a.publicUrl || a.localUrl || (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? lanUrl : here);
   $('joinUrl').textContent = main;
-  $('otherUrls').textContent = a.urls.filter((u) => u !== main).length ? `Also: ${a.urls.filter((u) => u !== main).join('  ')}` : '';
+  const others = a.urls.filter((u) => u !== main && !u.includes('localhost'));
+  $('otherUrls').textContent = !others.length ? ''
+    : main === a.localUrl ? `If that doesn't open on a phone, use ${others.join('  or  ')}` : `Also: ${others.join('  ')}`;
 
   // Reclaim requests
   $('reclaimCard').hidden = !a.reclaims.length;
@@ -126,7 +129,7 @@ function renderSetup() {
   }));
   $('boards').replaceChildren(el('h3', {}, 'Map'), ...view.admin.options.boards.map((b) => el('button', {
     type: 'button', class: `map-choice ${s.board === b.id ? '' : 'secondary'}`, onclick: () => send('setRules', { board: b.id }),
-  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.icon || ''} ${b.name}${b.boats ? ' ⛵' : ''}`), el('small', {}, b.description))));
+  }, el('b', {}, `${s.board === b.id ? '✓ ' : ''}${b.icon || ''} ${b.name}${b.boats ? ' ⛵' : ''}`, b.beta ? el('span', { class: 'beta-tag' }, 'Test map') : null), el('small', {}, b.beta ? `Not yet played; may change. ${b.description}` : b.description))));
 
   const n = lobby.players.length;
   const ok = n >= lobby.minPlayers && n <= lobby.maxPlayers;

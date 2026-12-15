@@ -3,10 +3,11 @@
 Flight: **Tue 2026-12-15**. Dates below are proposed. Rough effort for the core game: ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Current focus:** Phase 6 online playtest when everyone is apart (steps in `docs/ONLINE_PLAYTEST.md`); Phase 0 (Pixel 2 hotspot test) as soon as the Pixel is available, go/no-go by Thu 12-3. Phases 1-5 and 7 done.
-**Stable build:** branch `claude/stable-2026-11-30` (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`). The previous one, `claude/stable-2026-11-29`, stays frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
+**Current focus:** finish Phase 8: install the flight build `claude/stable-2026-12-10` on the Pixel (code frozen for the flight); every iPhone set up with the catan.local bookmark; dress rehearsal Mon 12-14. Phases 0-7 done (online playtest passed with no bugs; Pixel soak test passed).
+**Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
+**Stable build:** branch `claude/stable-2026-12-10` (the flight build) (frozen; never pushed to; what's new in `docs/WHATS_NEW.md`; how to run it on the Pixel in `docs/GAME_DAY.md`). Older ones (`claude/stable-2026-12-02`, `-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. Download from GitHub: branch menu → the branch → Code → Download ZIP. New work goes on `claude/enhancements` first.
 **Next:** Lake map with more water (waiting for the user's example); Themes picker on the admin page (`claude/feat-themes`, not in stable).
-**Today (me, not Claude Code):** order a Raspberry Pi Zero 2 W with a microSD card and power cable, as insurance for Phase 0.
+**Insurance:** a Raspberry Pi Zero 2 W (with microSD and power cable) in case Phase 0 is no-go.
 
 ## Key dates
 | Date | Milestone |
@@ -25,16 +26,17 @@ Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
 Phase 0 runs out of order because it waits on the Pixel 2. Start it the day the Pixel is available.
 
-## Phase 0: Offline network test  [!] blocked until the Pixel 2 is available
-Test kit ready in `phase0/` (server, phone page, host status page, 6 tests, step-by-step README). Still needs the Pixel.
+## Phase 0: Offline network test  [x] done 2026-12-01: Go
+Step-by-step: [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW).
+Test kit in `phase0/`. Result in DECISIONS.md (2026-12-01).
 
-- [ ] Install Termux (F-Droid) and `pkg install nodejs-lts`; hotspot on with no SIM; "turn off hotspot automatically" disabled
-- [ ] Battery Unrestricted; `termux-wake-lock`
-- [~] Hello-world HTTP + WebSocket server listening on `0.0.0.0` (written and tested in the cloud; not yet run on the Pixel)
-- [ ] 4+ phones in airplane mode (Wi-Fi on) exchange messages for 30+ minutes, with screens locking and unlocking
-- [ ] Check the hotspot address: is it the same after turning the hotspot off and on? After a reboot? Write it down.
-- [ ] Chrome on the Pixel opens a localhost page while Termux keeps running
-- [ ] Go/no-go by Thu 12-3: if unreliable, switch to the Pi Zero 2 W
+- [x] Install Termux (F-Droid) and `pkg install nodejs-lts` (Node v24.22.3, Android 10); hotspot on with no SIM; "turn off hotspot automatically" disabled
+- [x] Battery Unrestricted; `termux-wake-lock`
+- [x] Hello-world HTTP + WebSocket server listening on `0.0.0.0`, run on the Pixel
+- [~] Phones in airplane mode (Wi-Fi on) exchange messages with screens locking and unlocking: 3 devices for 26 minutes, every reconnect automatic (the 4-phone, 30+ minute bar is covered by the Phase 8 soak test)
+- [x] Hotspot address: **changes** after hotspot off/on and after a reboot (.65, .34, .74 on 192.168.43.x)
+- [x] Chrome on the Pixel opens a localhost page while Termux keeps running
+- [x] Go/no-go: **Go** (2026-12-01), two days early
 
 Done when: the result and notes are in DECISIONS.md.
 
@@ -98,9 +100,10 @@ Done when: a full game runs on 3 browsers, including one iPhone.
 
 Done when: every trade flow works on an iPhone.
 
-## Phase 6: Online playtest (moved before family rules)  [~] ready to run
-- [~] Run on my laptop behind a tunnel (or a free host); confirm wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
-- [ ] Play with mom and sister; log bugs and rule questions (rule questions go in RULES.md "Open items")
+## Phase 6: Online playtest (moved before family rules)  [x] done by 2026-12-10
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz). Use the stable build `claude/stable-2026-12-10`.
+- [x] Run on the Windows PC behind a Cloudflare quick tunnel; wss works. Steps in `docs/ONLINE_PLAYTEST.md`; `PUBLIC_URL` shows the tunnel link on the admin page.
+- [x] Played with Mom and Sis online: no issues, no bugs reported.
 
 Done when: one full game is played online.
 
@@ -118,19 +121,29 @@ Done when: module tests pass and the simulator passes with all family rules on.
 
 Result: pot, walls, and random-board tests green (269 total). Simulator with pot + walls: 1,000 games each for 3 and 4 players on the fixed board and on random boards, 0 stuck. Family rules are switched on per game on the admin page (off by default). Not yet played by people.
 
-## Phase 8: Offline hardening
-- [ ] Move to the Pixel 2 (or Pi) host; `npm ci` and `npm test` on the host
+## Phase 8: Offline hardening  [~] started 2026-12-01
+Checklist: [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
+- [x] Move to the Pixel 2 host; `npm ci` on the host; a real game played on the hotspot with a reconnect, no issues (2026-12-01)
+- [x] Game-day shortcuts and catan.local (2026-12-01, in stable-2026-12-01): Start/Stop Catan home-screen buttons (Termux:Widget) and http://catan.local:3000. Tested on the Pixel: catan.local opened on an iPhone, and the seat was kept after a hotspot restart and after a server stop and start. Steps in `docs/GAME_DAY.md`.
+- [x] Seat after an address change: solved by catan.local (one-tap seat recovery not needed)
 - [ ] Crash-resume test; reconnect test with screens locking
-- [ ] 2+ hour soak test on a power bank
-- [ ] Join by URL each session; Safari bookmarks, not Add to Home Screen
+- [x] 2+ hour soak test (2026-12-02): almost 3 hours of all-computer games on the Pixel's hotspot, screen off, not plugged in; battery 50% at the end; several games finished. The power bank (25,600 mAh) is plenty for the flights.
+- [ ] Every iPhone: Safari bookmark of http://catan.local:3000 (not Add to Home Screen)
 - [ ] iPhones: Auto-Lock Never, Low Power Mode off, airplane mode with Wi-Fi on, Auto-Join off for "SouthwestWiFi"
 - [ ] Dress rehearsal Mon 12-14: full game, everyone in airplane mode. Needs everyone in one place; plan when and where.
 
 ## Later (not before the flight)
-- [ ] Choose the map in the lobby (water islands and others), asked for in the 2026-11-29 playtest
-- [ ] Boats and the hand-designed island board (rules are in RULES.md)
-- [ ] Random island layouts
-- [x] Local single-phone (pass-and-play) mode (branch `claude/feat-pass-play`, merged into `claude/enhancements`; not in the stable build)
+Done early, in the stable build `claude/stable-2026-11-30` (details in `docs/WHATS_NEW.md`):
+- [x] Choose the map (admin page; the lobby shows it): Classic, Random, Lake, Highlands, Islands, Random Islands, Two Coasts
+- [x] Boats and island boards (20 boats per player; a moved boat stays attached)
+- [x] Random island layouts (Random Islands) and the family-table layout (Two Coasts)
+- [x] Local single-phone (pass-and-play) mode
+- [x] Computer players, dice animation, end-of-game recap, family rules and Random map on by default
+
+Still later:
+- [~] Test maps from the user's photos (2026-12-10, branch `claude/feat-maps-2`, in enhancements, not in stable): Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago, marked "Test map". Promote after playing. Triangle Lake stands in for the "more water" Lake (user, 2026-12-10); Lake stays as is. The user is testing them on the PC.
+- [ ] Themes: admin picks the look for every phone (built on `claude/feat-themes`; not in stable until the user decides)
+- [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards
 - [ ] Event die
 - [ ] Metropolis, markets/abbey/town hall, commodities
@@ -148,5 +161,5 @@ Protect: Phase 0 result, base game, trading, admin fixes, and the dress rehearsa
 - [ ] Hotspot: plain name like "CatanGame", password set, auto-off disabled
 - [ ] Server started; `/admin` open on the Pixel; join URL checked
 - [ ] All iPhones: charged, Auto-Lock Never, Low Power Mode off, airplane mode on with Wi-Fi on, Auto-Join off for "SouthwestWiFi", joined "CatanGame", game opened in Safari from the join URL (bookmarked)
-- [ ] No in-app fallback in v1; bring a physical game if you want a backup
+- [ ] Backup if the hotspot fails: pass and play on one phone (`http://localhost:3000/?pass` in Chrome on the Pixel); a physical game too if you like
 - [ ] Headphones; follow crew instructions if asked to turn anything off

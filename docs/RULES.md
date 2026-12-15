@@ -126,6 +126,7 @@ Order: discards, then robber, then steal, then the pot roll (if the pot rule is 
 - Fixed base board first (below), then random boards, then island boards (Later).
 - Map catalog: the admin picks a map per game. Besides the fixed base board ("Classic") and random boards there are fixed alternatives, **Lake** (water in the middle, no desert; the robber starts off the board until the first 7) and **Highlands** (ore and wheat in the middle). Every fixed map follows the same board rules below, and ports always face the sea or the board's edge. Map data lives in `shared/boards/`.
 - Island maps (boats on): **Islands** (fixed), **Random Islands** (a new archipelago every game: a main island with the desert and 2-3 small islands that never touch, from the classic 19 land hexes and tokens, 9 ports with at least one on each small island), and **Two Coasts** (the family table layout from 2026-11-30: two big coasts, a sea channel, and a small middle island; 64 land hexes, tiles shuffled every game). Two Coasts scales the classic mix up (13 wood/sheep/wheat, 11 brick/ore, 3 deserts; three shared 2/12 hexes; 11 ports). All of them follow the number rules: no matching numbers and no 6/8 on neighbouring hexes.
+- Test maps (marked "Test map" in every menu until played and promoted; from photos of family games, 2026-12-10; layout fixed, terrain, numbers, and ports shuffled every game, with the classic terrain mix and number tokens scaled to the map's size): **Triangle Lake** (an upside-down triangle of land 2 hexes thick around a lake with a 6-hex island whose 3 corners are desert; boats; 62 land hexes), **Big Island** (one 61-hex land hexagon, desert in the middle plus one more; no boats), **Seafarer Isles** and **Grand Archipelago** (framed seas with a big island and several small ones; boats; 53 and 59 land hexes). Shuffled deserts go only on islands of 8+ hexes and never touch each other. Same number rules as every map.
 - Random boards:
   - 2 and 12 share one hex (family rule): it produces on a roll of either. So a board has one 2/12 token.
   - Adjacent hexes may not share the same number.
@@ -188,8 +189,8 @@ Counts: 4 wood, 4 sheep, 4 wheat, 3 brick, 3 ore, 1 desert. Numbers: one 2/12 he
 - No pirate, gold hexes, fog, or island bonus VP in v1.
 
 ## Deferred (separate later builds)
-- Boats and island boards (rules above).
-- Local single-phone (pass-and-play) mode.
+- Boats and island boards (rules above): built 2026-11-30, in the stable build.
+- Local single-phone (pass-and-play) mode: built 2026-11-30, in the stable build.
 - Event die (black-die robber move) and the third die for commodity development.
 - Metropolis piece (3 VP).
 - Market, abbey, town hall, and commodity cards (rock/coin, wood/paper, sheep/cloth).

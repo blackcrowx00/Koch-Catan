@@ -343,7 +343,7 @@ function renderLobby() {
   // The chosen map, in bold with its emoji (asked for in the 2026-11-30 test notes).
   const map = (lobby.maps || []).find((m) => m.id === lobby.settings.board);
   $('mapLine').hidden = inGame || !lobby.settings.board;
-  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`));
+  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`), map?.beta ? el('span', { class: 'beta-tag' }, 'Test map') : null);
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
@@ -962,7 +962,8 @@ function renderLocalSetup() {
   $('localMaps').replaceChildren(...lobby.maps.map((m) => el('button', {
     type: 'button', class: `map-choice ${d.board === m.id ? '' : 'secondary'}`, 'aria-pressed': String(d.board === m.id),
     onclick: () => { d.board = m.id; renderLocalSetup(); },
-  }, el('b', {}, `${d.board === m.id ? '✓ ' : ''}${m.icon} ${m.name}${m.boats ? ' ⛵' : ''}`), m.description ? el('small', {}, m.description) : null)));
+  }, el('b', {}, `${d.board === m.id ? '✓ ' : ''}${m.icon} ${m.name}${m.boats ? ' ⛵' : ''}`, m.beta ? el('span', { class: 'beta-tag' }, 'Test map') : null),
+  m.description ? el('small', {}, m.beta ? `Not yet played; may change. ${m.description}` : m.description) : null)));
   $('localVp').textContent = d.vpTarget;
   $('localVpDown').disabled = d.vpTarget <= 3;
   $('localVpUp').disabled = d.vpTarget >= 20;

@@ -2,6 +2,40 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## stable-2026-12-10 (version 2026-12-01.1): the flight build
+
+Branch `claude/stable-2026-12-10`. Same game as stable-2026-12-02; phones don't need to reload. Frozen for the flight.
+
+- **Fix:** Start Catan opens `http://127.0.0.1:3000/admin` instead of localhost, so Chrome can never show a stale saved copy of the admin page.
+- Phase 6 (online playtest, no bugs) and the Phase 8 battery test (almost 3 hours on the Pixel, screen off, 50% battery left) recorded.
+
+## stable-2026-12-02 (version 2026-12-01.1)
+
+Branch `claude/stable-2026-12-02`. Same game as stable-2026-12-01; phones don't need to reload.
+
+- **Fix:** Start Catan waits until the server answers before opening Chrome. On the Pixel 2 the server can take more than 3 seconds to start, and Chrome then showed an old saved copy of the admin page (marked "Offline") where no button worked.
+- Online playtest steps for a Windows PC (`docs/ONLINE_PLAYTEST.md`); start the tunnel first, then the game with `PUBLIC_URL` and `MDNS_NAME=off`.
+- Architecture diagrams: `docs/ARCHITECTURE.md`.
+
+## stable-2026-12-01 (version 2026-12-01.1)
+
+Branch `claude/stable-2026-12-01`. Game day on the Pixel, tested on the Pixel on 2026-12-01. Steps: `docs/GAME_DAY.md`.
+
+**New**
+- **Join at http://catan.local:3000** from any phone on the hotspot. It stays the same when the hotspot hands the Pixel a new IP address, so everyone keeps one Safari bookmark, and keeps their seat after a hotspot or server restart. The admin page shows it as the join link, with the IP address under it as a backup.
+- **Start Catan and Stop Catan buttons** on the Pixel's home screen (Termux:Widget). Start keeps the phone awake, starts the game, and opens the admin page; Stop ends it (the game is saved). One-time setup: `bash termux/setup.sh`.
+- Phase 0 result (Go) and the updated roadmap.
+
+**Pages need a reload** (version 2026-12-01.1).
+
+## stable-2026-11-30b (version 2026-11-30.5)
+
+Branch `claude/stable-2026-11-30b`. The same game as stable-2026-11-30; only the docs changed, so phones don't need to reload.
+
+- Roadmap and timeline show where the project is: Phases 0, 6, and 8 left, with links to their checklists.
+- The online playtest guide and the Phase 0 kit's README point at this build's download and folder name.
+- Pass and play is listed as the backup if the hotspot fails.
+
 ## stable-2026-11-30 (version 2026-11-30.5)
 
 Branch `claude/stable-2026-11-30`. Everything from the enhancements test, except Themes.
