@@ -8,7 +8,7 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 2. **Game folder:** in Chrome on the Pixel, open the repo on GitHub and tap **Code > Download ZIP** (`main`, the default branch). Then in Termux, one line at a time:
    ```
    cd ~
-   unzip ~/storage/downloads/Koch-Catan-main.zip
+   unzip ~/storage/downloads/Koch-Catan-main*.zip
    cd ~/Koch-Catan-main
    npm ci
    bash termux/setup.sh
@@ -36,7 +36,7 @@ Home Wi-Fi on, hotspot off. Clean up **before** downloading (the cleanup would d
 1. Tap **Stop Catan**.
 2. In Termux: `rm -rf ~/Koch-Catan-main` and `rm -f ~/storage/downloads/*Catan-main*.zip` (this removes the old copy and its saved lobby; your PIN in `~/.catan/` stays).
 3. Download the ZIP in Chrome (GitHub > **Code > Download ZIP**).
-4. In Termux: `cd ~`, `unzip ~/storage/downloads/Koch-Catan-main.zip`, `cd ~/Koch-Catan-main`, `npm ci`, `bash termux/setup.sh` ("Keeping your admin PIN").
+4. In Termux: `cd ~`, `unzip ~/storage/downloads/Koch-Catan-main*.zip`, `cd ~/Koch-Catan-main`, `npm ci`, `bash termux/setup.sh` ("Keeping your admin PIN"). The `*` matches the name even when Chrome saves it as `Koch-Catan-main (5).zip`; it needs only one main ZIP in Downloads, which step 2 makes sure of. Don't run step 2 again after downloading: it would delete the new ZIP.
 5. Hotspot on, tap **Start Catan**; phones reload their bookmark and check the version in the lobby.
 
 To go back to the frozen flight build (kept on the Pixel): `cd ~/*12-10` then `bash termux/setup.sh`, and tap **Start Catan**.
