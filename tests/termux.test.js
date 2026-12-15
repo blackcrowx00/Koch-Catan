@@ -9,6 +9,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// These check the Pixel's bash scripts (termux/), so they run on Linux and Android hosts,
+// where the scripts are used, and are skipped on a Windows PC, which has no bash.
+const HOST_ONLY = process.platform === 'win32' ? { skip: 'Pixel/Linux shell scripts; not used on Windows' } : {};
 
 function setup(env = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'catan-home-'));
@@ -31,7 +34,7 @@ async function waitFor(fn, ms = 8000) {
 
 const healthy = (port) => fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false);
 
-test('setup installs Start Catan and Stop Catan shortcuts and remembers the folder and PIN', () => {
+test('setup installs Start Catan and Stop Catan shortcuts and remembers the folder and PIN', HOST_ONLY, () => {
   const { home, res } = setup({ CATAN_PIN: '4826' });
   assert.equal(res.status, 0, res.stderr);
   assert.equal(fs.readFileSync(path.join(home, '.catan/game-dir'), 'utf8').trim(), root);
@@ -46,13 +49,13 @@ test('setup installs Start Catan and Stop Catan shortcuts and remembers the fold
   assert.match(again.stdout, /Keeping your admin PIN \(4826\)/);
 });
 
-test('setup refuses a PIN that is not 4-8 digits', () => {
+test('setup refuses a PIN that is not 4-8 digits', HOST_ONLY, () => {
   const { res } = setup({ CATAN_PIN: '12ab' });
   assert.notEqual(res.status, 0);
   assert.match(res.stdout, /4 to 8 digits/);
 });
 
-test('Start Catan starts the server once; Stop Catan stops it', async () => {
+test('Start Catan starts the server once; Stop Catan stops it', HOST_ONLY, async () => {
   const { home } = setup({ CATAN_PIN: '4826' });
   const port = await freePort();
   const env = { ...process.env, HOME: home, PORT: String(port), MDNS_NAME: 'off', SAVE_DIR: path.join(home, 'saves') };
@@ -72,7 +75,7 @@ test('Start Catan starts the server once; Stop Catan stops it', async () => {
   }
 });
 
-test('Start Catan opens the admin page only once the server answers (no stale offline copy)', async () => {
+test('Start Catan opens the admin page only once the server answers (no stale offline copy)', HOST_ONLY, async () => {
   const { home } = setup({ CATAN_PIN: '4826' });
   const port = await freePort();
   // A stand-in for termux-open-url that records whether the server was up when it was called.
