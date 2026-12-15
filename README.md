@@ -53,6 +53,19 @@ Environment: `PORT`, `ADMIN_PIN` (random if unset), `SAVE_DIR` (default `saves/`
 
 How it fits together, with diagrams: `docs/ARCHITECTURE.md`. What changed in each build: `docs/WHATS_NEW.md`.
 
+## Claude skills (`.claude/skills/`)
+
+Lessons from this project, packaged so Claude Code uses them automatically in this repo (copy a folder to `~/.claude/skills/` on a computer to use it in other projects too):
+
+| Skill | Use it for |
+|---|---|
+| `estimating-work` | Estimates split into Claude's build time, your hands-on time, and waiting, from measured numbers (log in `CALIBRATION.md`) |
+| `release-build` | Promoting `claude/enhancements` to `main` or a frozen stable branch, with every doc and the What's New entry updated |
+| `android-node-host` | Running a Node app on an Android phone with Termux: setup, home-screen buttons, `name.local`, updates, reading error photos |
+| `device-setup-instructions` | Writing step-by-step guides for phones and PCs that survive small keyboards and platform quirks |
+| `lan-party-game-kit` | The architecture for any phones-on-Wi-Fi multiplayer game: pure engine, authoritative server, hidden views, reconnects, tests |
+| `fairness-and-stuck-check` | Answering "is it rigged or luck?" and "is it stuck?" with statistics and simulated games |
+
 ## Status (2026-12-15)
 
 All phases are done: offline host test on the Pixel (Go), rules engine, networking and admin, phone UI, trading, online playtest (no bugs), family rules, and offline hardening (catan.local, home-screen buttons, a 3-hour battery test). The Pixel runs `main`. Next ideas are in `docs/ROADMAP.md` ("Later").
