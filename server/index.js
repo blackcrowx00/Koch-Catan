@@ -12,6 +12,7 @@ import { MODULES } from '../shared/modules/index.js';
 import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
 import { startMdns } from './mdns.js';
+import { createChat } from './chat.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
 import { gameView, filterEvent } from '../shared/views.js';
@@ -46,6 +47,7 @@ export function startServer({
   const store = saveDir ? createStore(saveDir) : null;
   const session = createSession({ store, ...(seed !== undefined ? { randomSeed: () => seed } : {}) });
   const clients = new Map(); // ws -> { playerId, admin, reclaimId }
+  const chat = createChat();
   const log = (...a) => { if (!quiet) console.log(...a); };
 
   const serveStatic = makeStaticHandler({
@@ -172,6 +174,8 @@ export function startServer({
       }
     }
     clients.get(ws).playerId = playerId;
+    // Their private chat so far (sent and received), for a new or reconnected phone.
+    send(ws, { type: 'chatHistory', messages: chat.historyFor(playerId) });
   }
 
   function handle(ws, msg) {
@@ -219,6 +223,19 @@ export function startServer({
         c.reclaimId = res.request.id;
         reply(res);
         return broadcast();
+      }
+
+      case 'chat': {
+        // Private message to one player. Not a game move: no version check, no broadcast.
+        if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'Join first.' } });
+        const res = chat.send({ from: c.playerId, to: msg.to, text: msg.text, seats: session.state.seats, clientActionId: msg.clientActionId });
+        if (res.error) return reply(res);
+        reply(res);
+        if (res.duplicate) return undefined;
+        for (const [other, oc] of clients) {
+          if (!oc.admin && (oc.playerId === res.message.to || oc.playerId === res.message.from)) send(other, { type: 'chat', message: res.message });
+        }
+        return undefined;
       }
 
       case 'adminAuth': {

@@ -224,6 +224,10 @@ const net = (LOCAL ? createLocalConnection : createConnection)({
     else if (msg.code === 'BAD_TOKEN') render();
     else toast(msg.message);
   },
+  onMessage(msg) {
+    if (msg.type === 'chatHistory') { chat.messages = msg.messages || []; return; }
+    if (msg.type === 'chat') onChatMessage(msg.message);
+  },
   onEvent(events) {
     // Pot and turn-order rolls aren't in the turn's dice, so they animate from the event.
     for (const e of events) {
@@ -494,10 +498,14 @@ function renderStrip(g) {
   for (const id of order.concat(g.players.filter((p) => p.kicked).map((p) => p.id))) {
     const p = g.players.find((x) => x.id === id);
     if (!p) continue;
-    const cls = ['chip', id === active ? 'active' : '', p.connected ? '' : 'away', p.kicked ? 'kicked' : ''].join(' ');
-    strip.append(el('div', { class: cls },
+    // Tap another person's name to chat with them (online games only).
+    const canChat = !view.local && id !== youId() && !p.bot && !p.kicked;
+    const unread = chat.unread[id] || 0;
+    const cls = ['chip', id === active ? 'active' : '', p.connected ? '' : 'away', p.kicked ? 'kicked' : '', canChat ? 'chatty' : ''].join(' ');
+    strip.append(el('div', canChat ? { class: cls, role: 'button', tabindex: '0', 'aria-label': `Chat with ${p.name}${unread ? `, ${unread} new` : ''}`, onclick: () => openChat(id) } : { class: cls },
       swatch(p, g.players),
-      el('span', { class: 'chip-name' }, `${p.bot ? '🤖 ' : ''}${id === youId() ? `${p.name} (you)` : p.name}`),
+      el('span', { class: 'chip-name' }, `${p.bot ? '🤖 ' : ''}${id === youId() ? `${p.name} (you)` : p.name}`, canChat ? el('span', { class: 'chat-icon', 'aria-hidden': 'true' }, ' 💬') : null),
+      unread ? el('span', { class: 'chat-badge', 'aria-hidden': 'true' }, String(unread)) : null,
       el('span', { class: 'chip-stats' },
         el('b', {}, `${p.vp}`), ' VP · ', `${p.handCount} 🂠`,
         g.awards.longestRoad === id ? ' · 🛣️' : '',
@@ -706,6 +714,67 @@ function renderLog(g) {
   ol.replaceChildren(...lines.slice(-40).reverse().map((t) => el('li', {}, t)));
   const last = lines.at(-1);
   $('logBox').querySelector('summary').textContent = last ? `Log: ${last}` : 'Game log';
+}
+
+// ---------------------------------------------------------------------------
+// Chat: tap a player's name to send them a private message; they get a pop-up and a dot.
+
+const chat = { messages: [], unread: {}, open: null, drafts: {} };
+const QUICK = ['👍', 'Trade?', 'Nice!', '😂', 'Hurry up 😄'];
+
+function chatWith(id) {
+  const me = youId();
+  return chat.messages.filter((m) => (m.from === me && m.to === id) || (m.from === id && m.to === me));
+}
+
+function chatBubble(m) {
+  const mine = m.from === youId();
+  return el('li', { class: `bubble ${mine ? 'mine' : 'theirs'}` }, el('span', {}, m.text));
+}
+
+function onChatMessage(m) {
+  if (chat.messages.some((x) => x.id === m.id)) return;
+  chat.messages.push(m);
+  const other = m.from === youId() ? m.to : m.from;
+  if (chat.open === other && sheetKind === 'chat') {
+    const log = $('chatLog');
+    if (log) { log.append(chatBubble(m)); log.scrollTop = log.scrollHeight; }
+    return;
+  }
+  if (m.from !== youId()) {
+    chat.unread[m.from] = (chat.unread[m.from] || 0) + 1;
+    toast(`💬 ${nameOf(m.from)}: ${m.text}`, 4500);
+    chime();
+    if (game()) renderGame();
+  }
+}
+
+function openChat(id) {
+  chat.open = id;
+  chat.unread[id] = 0;
+  const sendText = (text) => {
+    const t = text.trim();
+    if (!t) return;
+    send('chat', { to: id, text: t });
+    chat.drafts[id] = '';
+    const input = $('chatInput');
+    if (input) input.value = '';
+  };
+  const input = el('input', { id: 'chatInput', maxlength: '200', placeholder: `Message ${nameOf(id)}`, enterkeyhint: 'send', autocomplete: 'off', 'aria-label': `Message to ${nameOf(id)}` });
+  input.value = chat.drafts[id] || '';
+  input.addEventListener('input', () => { chat.drafts[id] = input.value; });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendText(input.value); });
+  openSheet('chat', () => [
+    el('h2', {}, `💬 ${nameOf(id)}`),
+    el('p', { class: 'muted' }, 'Only the two of you see these.'),
+    el('ul', { id: 'chatLog', class: 'chat-log' }, chatWith(id).slice(-40).map(chatBubble)),
+    el('div', { class: 'quick-row' }, QUICK.map((q) => el('button', { type: 'button', class: 'secondary quick', onclick: () => sendText(q) }, q))),
+    el('div', { class: 'row chat-send' }, input, el('button', { type: 'button', onclick: () => sendText(input.value) }, 'Send')),
+    el('button', { type: 'button', class: 'secondary wide', onclick: () => { chat.open = null; closeSheet(); } }, 'Close'),
+  ]);
+  const log = $('chatLog');
+  if (log) log.scrollTop = log.scrollHeight;
+  if (game()) renderGame();
 }
 
 // ---------------------------------------------------------------------------

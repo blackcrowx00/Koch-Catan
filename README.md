@@ -34,6 +34,7 @@ npm run simulate
 | `claude/feat-pass-play` | Feature: pass and play, one phone for everyone (open the page with `?pass`, or tap the link under the lobby). Built on `claude/enhancements`. |
 | `claude/feat-gameday` | Game day on the Pixel: Start/Stop Catan home-screen shortcuts and http://catan.local:3000 (see `docs/GAME_DAY.md`). In stable-2026-12-01. |
 | `claude/feat-maps-2` | Test maps from photos of family games: Triangle Lake, Big Island, Seafarer Isles, Grand Archipelago (marked "Test map"). In enhancements; not in stable. |
+| `claude/feat-chat` | Private chat: tap a player's name to message them; they get a pop-up and a dot. In enhancements; not in main yet. |
 | `claude/feat-themes` | Themes: a Look switch on the admin page (Classic, Retro Pixel, Sleek, Tabletop) that changes every phone. Brought up to date with `main` on 2026-12-15; in enhancements, not in main or stable yet. |
 | `claude/peaceful-faraday-v0q1pg` | The branch used up to the stable build. Left as it is (same as stable). |
 
