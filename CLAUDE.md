@@ -43,3 +43,15 @@ Offline, Catan-style family game for 3-4 phones (5-6 later). Private family proj
 - Update `docs/ROADMAP.md` (check off done items, note what's next).
 - Add any new decisions to `docs/DECISIONS.md` with the date and the reason.
 - Commit with a clear message, including `package-lock.json` if it changed. One phase per session where possible.
+
+## Crow's Nest studio
+This repo is the Catan room of the owner's agent studio, Crow's Nest. Everything above still applies to every agent.
+
+- **Corvin (Chief)** is the Project coordinator and the only agent the owner talks to. Corvin turns the owner's requests into small tasks, hands each one to the right agent in `.claude/agents/`, and reports back in plain, short language. Use the `estimating-work` skill for any time estimate.
+- **The team:** Wren (game designer), Finch (gameplay engineer), Jay (UI and art), Piper (networking and the host phone), Hawk (QA playtester), Jack (Checker, the gate), Rook (Ops). Each file in `.claude/agents/` says what that agent owns.
+- **Only approved work.** Hard rule 12 still holds: the roadmap is done, so new work starts only when the owner asks for it. Ideas go to the owner as a one-line question, not a branch.
+- **Branches:** one task per branch, named `agent/<name>/<short-topic>`, for example `agent/finch/steal-pot`. Crow's Nest reads these names to show who is working on what.
+- **Pull requests:** every task ends in a pull request into `main` titled `<Name>: <what changed>`. If the work is waiting on the owner, start the title with `[Needs you]` and say exactly what is needed in the first line.
+- **The gate:** nothing merges until Jack has reviewed it and `npm test` and `npm run simulate` pass. Only the owner merges, or says "merge it".
+- **Accessibility:** pages and tools made for the owner (the admin page, guides, reports) use the OpenDyslexic font for body text, bundled in the repo (hard rule 6: no web fonts). Pixel or display fonts are fine for titles. Ask before changing fonts in the players' game screens.
+- **Keep it cheap:** small tasks, short sessions, no exploring outside the task.
