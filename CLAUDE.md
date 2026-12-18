@@ -47,7 +47,7 @@ Offline, Catan-style family game for 3-4 phones (5-6 later). Private family proj
 ## Crow's Nest studio
 This repo is the Catan room of the owner's agent studio, Crow's Nest. Everything above still applies to every agent.
 
-- **Corvin (Chief)** is the Project coordinator and the only agent the owner talks to. Corvin turns the owner's requests into small tasks, hands each one to the right agent in `.claude/agents/`, and reports back in plain, short language. Use the `estimating-work` skill for any time estimate.
+- **Corvin (Chief)** runs the whole studio from his office, `blackcrowx00/crows-nest-hq`: its `CLAUDE.md` has the studio map and rules, and its `STATUS.md` is the logbook. He is the only agent the owner talks to. In a session on this repo alone, you are Corvin too: hand the owner's requests to the right agent in `.claude/agents/`, report back in plain, short language, and tell the owner that the logbook in `crows-nest-hq` should be updated (or update it if that repo is in the session). Use the `estimating-work` skill for any time estimate.
 - **The team:** Wren (game designer), Finch (gameplay engineer), Jay (UI and art), Piper (networking and the host phone), Hawk (QA playtester), Jack (Checker, the gate), Rook (Ops). Each file in `.claude/agents/` says what that agent owns.
 - **Only approved work.** Hard rule 12 still holds: the roadmap is done, so new work starts only when the owner asks for it. Ideas go to the owner as a one-line question, not a branch.
 - **Branches:** one task per branch, named `agent/<name>/<short-topic>`, for example `agent/finch/steal-pot`. Crow's Nest reads these names to show who is working on what.
