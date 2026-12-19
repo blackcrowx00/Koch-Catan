@@ -52,6 +52,6 @@ This repo is the Catan room of the owner's agent studio, Crow's Nest. Everything
 - **Only approved work.** Hard rule 12 still holds: the roadmap is done, so new work starts only when the owner asks for it. Ideas go to the owner as a one-line question, not a branch.
 - **Branches:** one task per branch, named `agent/<name>/<short-topic>`, for example `agent/finch/steal-pot`. Crow's Nest reads these names to show who is working on what.
 - **Pull requests:** every task ends in a pull request into `main` titled `<Name>: <what changed>`. If the work is waiting on the owner, start the title with `[Needs you]` and say exactly what is needed in the first line.
-- **The gate:** nothing merges until Jack has reviewed it and `npm test` and `npm run simulate` pass. Only the owner merges, or says "merge it".
+- **The gate:** nothing merges until Jack has reviewed it and `npm test` and `npm run simulate` pass. Once Jack approves and the tests pass, Corvin merges and tells the owner afterwards (owner's decision, 2026-12-19). Pull requests marked `[Needs you]` wait for the owner. The owner can still merge anything, or say "hold" to stop a merge.
 - **Accessibility:** pages and tools made for the owner (the admin page, guides, reports) use the OpenDyslexic font for body text, bundled in the repo (hard rule 6: no web fonts). Pixel or display fonts are fine for titles. Ask before changing fonts in the players' game screens.
 - **Keep it cheap:** small tasks, short sessions, no exploring outside the task.
