@@ -16,7 +16,7 @@
 
 <!-- Lobby -->
 <main id="lobbyScreen" class="lobby" hidden>
-  <h1>Family Catan</h1>
+  <h1 id="lobbyTitle">Family Catan</h1>
 
   <section class="card" id="joinCard" hidden>
     <label for="nameInput">Your name</label>
@@ -34,6 +34,22 @@
     <p class="error" id="reclaimError" role="alert"></p>
   </section>
 
+  <!-- Main lobby: everyone meets here, chats, and votes until the host picks a game -->
+  <section class="card" id="hubGamesCard" hidden>
+    <h2>What should we play?</h2>
+    <p class="muted" id="hubHint"></p>
+    <div id="hubGames" class="stack"></div>
+  </section>
+
+  <section class="card" id="hubChatCard" hidden>
+    <h2>Group chat</h2>
+    <ul id="hubChatLog" class="chat-log" aria-live="polite"></ul>
+    <div class="row chat-send">
+      <input id="hubChatInput" maxlength="200" placeholder="Message everyone" aria-label="Message everyone" enterkeyhint="send" autocomplete="off">
+      <button id="hubChatBtn" type="button">Send</button>
+    </div>
+  </section>
+
   <section class="card" id="playersCard">
     <div class="card-head">
       <h2>Players</h2>
@@ -46,11 +62,13 @@
 
   <section class="card" id="youCard" hidden>
     <p>You're in as <b id="youName"></b>. Keep this page open.</p>
-    <h3>Your color</h3>
-    <div id="colorPicker" class="color-picker"></div>
+    <div id="colorBox">
+      <h3>Your color</h3>
+      <div id="colorPicker" class="color-picker"></div>
+    </div>
     <button id="leaveBtn" type="button" class="secondary">Leave lobby</button>
   </section>
-  <p class="center"><a class="pass-link" href="?pass">📱 Play on one phone (pass and play)</a></p>
+  <p class="center"><a class="pass-link" href="?pass">📱 Play Catan on one phone (pass and play)</a></p>
   <p class="muted center version" id="versionLine"></p>
 </main>
 

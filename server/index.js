@@ -12,18 +12,19 @@ import { MODULES } from '../shared/modules/index.js';
 import { makeStaticHandler } from './static.js';
 import { lanAddresses } from './net.js';
 import { startMdns } from './mdns.js';
-import { createChat } from './chat.js';
+import { createChat, EVERYONE } from './chat.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
 import { gameView, filterEvent } from '../shared/views.js';
 import { botStep, BOT_NAMES } from './bots.js';
+import { GAMES } from '../shared/games.js';
 import { VERSION } from '../shared/version.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const ADMIN_OPS = new Set([
   'setRules', 'setSeats', 'startGame', 'resolvePrompt', 'skipTurn', 'kickPlayer', 'undo',
-  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot', 'setTheme',
+  'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot', 'setTheme', 'pickGame',
 ]);
 
 export function startServer({
@@ -118,6 +119,8 @@ export function startServer({
       serverVersion: VERSION,
       mode: st.game ? 'game' : 'lobby',
       you: c.playerId ? { id: c.playerId, name: st.seats.find((p) => p.id === c.playerId)?.name } : null,
+      // Main lobby: everyone meets here until the host picks a game. Votes are public.
+      hub: { games: GAMES, picked: st.picked, votes: st.votes },
       reclaimPending: Boolean(c.reclaimId),
       lobby: {
         players: seatsView(),
@@ -213,6 +216,14 @@ export function startServer({
         return undefined;
       }
 
+      case 'voteGame': {
+        if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'Join first.' } });
+        const res = session.voteGame(c.playerId, msg.game ?? null);
+        reply(res);
+        if (!res.error) broadcast();
+        return undefined;
+      }
+
       case 'leave': {
         if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'You have not joined.' } });
         const res = session.leave(c.playerId);
@@ -231,14 +242,14 @@ export function startServer({
       }
 
       case 'chat': {
-        // Private message to one player. Not a game move: no version check, no broadcast.
+        // Private message to one player, or to everyone who has joined. Not a game move: no version check, no broadcast.
         if (!c.playerId) return reply({ error: { code: 'NOT_JOINED', message: 'Join first.' } });
         const res = chat.send({ from: c.playerId, to: msg.to, text: msg.text, seats: session.state.seats, clientActionId: msg.clientActionId });
         if (res.error) return reply(res);
         reply(res);
         if (res.duplicate) return undefined;
         for (const [other, oc] of clients) {
-          if (!oc.admin && (oc.playerId === res.message.to || oc.playerId === res.message.from)) send(other, { type: 'chat', message: res.message });
+          if (!oc.admin && oc.playerId && (res.message.to === EVERYONE || oc.playerId === res.message.to || oc.playerId === res.message.from)) send(other, { type: 'chat', message: res.message });
         }
         return undefined;
       }
@@ -267,6 +278,7 @@ export function startServer({
       switch (msg.type) {
         case 'setRules': res = session.setRules(msg); break;
         case 'setTheme': res = session.setTheme(msg.theme); break;
+        case 'pickGame': res = session.pickGame(msg.game ?? null); break;
         case 'setSeats': res = session.setSeats(msg.order); break;
         case 'startGame': res = session.startGame(); break;
         case 'resolvePrompt': res = session.resolvePrompt(msg.playerId); break;

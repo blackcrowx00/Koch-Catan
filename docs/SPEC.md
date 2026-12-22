@@ -118,13 +118,14 @@ GameState {
 - The log and events are filtered too: the stolen card's type goes only to the thief and the victim, and others see discard counts, not card types.
 - Pot: count only.
 - Admin view: counts only.
-- Chat: a private message goes only to its sender and its recipient (never other players or the admin page).
+- Chat: a private message goes only to its sender and its recipient (never other players or the admin page). A group message (`to: "all"`, main lobby) goes to everyone who has joined.
+- Main lobby (`hub`: games, picked, votes): votes are public. While `picked` is null and no game runs, phones show the main lobby.
 - Waiting list: someone joining while a game runs gets a waiting seat (not in the game) and the game with counts only, like the admin page; ending the game seats them.
 
 ## Messages
-- Client to server: `join`, `leave`, `setColor`, `reclaimSeat`, `rollForOrder`, `placeSetup` (a boat on island maps), `rollDice`, `build` (road, settlement, city, boat), `buildWall`, `moveBoat`, `discard`, `moveRobber` (with `victimId`), `potRoll`, `proposeTrade`, `respondTrade` (accept, decline, or counter), `cancelTrade`, `bankTrade`, `endTurn`, `chat` (`to`, `text`: a private message, not a game move), `ping`.
-- Admin to server: `adminAuth`, `setRules`, `setTheme`, `setSeats`, `addBot`, `startGame`, `resolvePrompt`, `skipTurn`, `kickPlayer`, `undo`, `approveReclaim`, `denyReclaim`, `loadSave`, `resetGame`.
-- Server to client: `state` (per-player snapshot with `version`), `event`, `error` (`code`, `message`), `ack`, `joined`, `left`, `kicked`, `chat` and `chatHistory` (only to the two players in a conversation), `pong`.
+- Client to server: `join`, `leave`, `setColor`, `reclaimSeat`, `rollForOrder`, `placeSetup` (a boat on island maps), `rollDice`, `build` (road, settlement, city, boat), `buildWall`, `moveBoat`, `discard`, `moveRobber` (with `victimId`), `potRoll`, `proposeTrade`, `respondTrade` (accept, decline, or counter), `cancelTrade`, `bankTrade`, `endTurn`, `chat` (`to`, `text`: a private message, or `to: "all"` for the main lobby's group chat; not a game move), `voteGame` (`game`, or null to take it back), `ping`.
+- Admin to server: `adminAuth`, `setRules`, `setTheme`, `pickGame` (`game`, or null for the main lobby), `setSeats`, `addBot`, `startGame`, `resolvePrompt`, `skipTurn`, `kickPlayer`, `undo`, `approveReclaim`, `denyReclaim`, `loadSave`, `resetGame`.
+- Server to client: `state` (per-player snapshot with `version`), `event`, `error` (`code`, `message`), `ack`, `joined`, `left`, `kicked`, `chat` and `chatHistory` (private: only the two players; group: everyone who has joined), `pong`.
 - Every client intent includes `clientActionId` and `expectedVersion`.
 
 ## Testing

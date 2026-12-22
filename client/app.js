@@ -183,6 +183,8 @@ const youId = () => view && view.you && view.you.id;
 const me = () => game() && game().players.find((p) => p.id === youId());
 const nameOf = (id) => ((game() && game().players.find((p) => p.id === id)) || view.lobby.players.find((p) => p.id === id))?.name || '?';
 /** On the waiting list while a game runs (sees the lobby, can chat, plays next game). */
+/** In the main lobby: no game running and the host hasn't picked one (never in pass and play). */
+const inHub = () => Boolean(view && view.hub && view.mode === 'lobby' && !view.hub.picked);
 const isWaiting = () => Boolean(view && view.waiting);
 
 /** Color square with the player's initial, so color is never the only clue. */
@@ -311,6 +313,11 @@ function renderLobby() {
   const lobby = view.lobby;
   const meSeat = view.you && lobby.players.find((p) => p.id === view.you.id);
   const inGame = view.mode === 'game';
+  const hub = inHub();
+
+  $('lobbyTitle').textContent = hub ? 'Main lobby' : 'Family Catan';
+  $('colorBox').hidden = hub;
+  renderHub(Boolean(meSeat));
 
   $('joinCard').hidden = Boolean(meSeat) || (net.hasToken && !kicked);
   $('joinBtn').textContent = inGame ? 'Join the waiting list' : 'Join';
@@ -352,13 +359,14 @@ function renderLobby() {
     ? 'You were removed from the game by the host.'
     : inGame && isWaiting() ? "A game is in progress. You're on the waiting list: tap a name to chat. The host can end this game and start a new one with you."
     : inGame ? 'A game is in progress. New here? Join the waiting list to chat with the players and play the next game.'
-      : full && !meSeat ? 'The game is full.'
+      : full && !meSeat ? (hub ? 'The lobby is full.' : 'The game is full.')
+        : hub ? 'Tap a name to send a private message.'
         : need > 0 ? `Waiting for ${need} more player${need === 1 ? '' : 's'} (${lobby.minPlayers}-${lobby.maxPlayers} can play).`
           : 'Waiting for the host to start the game.';
   // The chosen map, in bold with its emoji (asked for in the 2026-11-30 test notes).
   const map = (lobby.maps || []).find((m) => m.id === lobby.settings.board);
-  $('mapLine').hidden = inGame || !lobby.settings.board;
-  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`), map?.beta ? el('span', { class: 'beta-tag' }, 'Test map') : null);
+  $('mapLine').hidden = inGame || hub || !lobby.settings.board;
+  $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`), ...(map?.beta ? [el('span', { class: 'beta-tag' }, 'Test map')] : []));
 
   if (inGame && !view.you) {
     const box = $('reclaimList');
@@ -373,6 +381,50 @@ function renderLobby() {
     }
   }
 }
+
+/** The main lobby's two cards: the games to vote for, and the group chat. */
+function renderHub(joined) {
+  const hub = inHub();
+  $('hubGamesCard').hidden = !hub;
+  $('hubChatCard').hidden = !hub || !joined;
+  if (!hub) return;
+  const { games, votes } = view.hub;
+  const mine = votes[youId()];
+  $('hubHint').textContent = joined ? 'Tap the game you want. The host makes the final pick.' : 'Join to vote and chat.';
+  $('hubGames').replaceChildren(...games.map((g) => {
+    const voters = view.lobby.players.filter((p) => votes[p.id] === g.id);
+    return el('button', {
+      type: 'button', class: `map-choice ${mine === g.id ? '' : 'secondary'}`, 'aria-pressed': String(mine === g.id), disabled: !joined,
+      onclick: () => send('voteGame', { game: mine === g.id ? null : g.id }),
+    }, el('b', {}, `${mine === g.id ? '✓ ' : ''}${g.icon} ${g.name}`, g.ready ? null : el('span', { class: 'beta-tag' }, 'Coming soon')),
+    el('small', {}, g.description),
+    voters.length ? el('small', {}, `👍 ${voters.map((p) => p.name).join(', ')}`) : null);
+  }));
+  renderHubChat();
+}
+
+function renderHubChat() {
+  const log = $('hubChatLog');
+  const list = chat.messages.filter((m) => m.to === 'all').slice(-60);
+  // Redraw only when something is new, so reading back isn't interrupted.
+  const key = `${youId()}:${list.length ? list[list.length - 1].id : 0}`;
+  if (log.dataset.key === key) return;
+  log.dataset.key = key;
+  log.replaceChildren(...(list.length
+    ? list.map((m) => el('li', { class: `bubble ${m.from === youId() ? 'mine' : 'theirs'}` }, m.from === youId() ? null : el('b', { class: 'bubble-name' }, m.name), el('span', {}, m.text)))
+    : [el('li', { class: 'muted' }, 'No messages yet. Say hi!')]));
+  log.scrollTop = log.scrollHeight;
+}
+
+function sendHubChat() {
+  const input = $('hubChatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (net.send('chat', { to: 'all', text })) input.value = '';
+  else toast('Not connected. Trying again...');
+}
+$('hubChatBtn').addEventListener('click', sendHubChat);
+$('hubChatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendHubChat(); });
 
 function join() {
   const name = $('nameInput').value.trim();
@@ -761,6 +813,7 @@ function refreshScreen() {
 function onChatMessage(m) {
   if (chat.messages.some((x) => x.id === m.id)) return;
   chat.messages.push(m);
+  if (m.to === 'all') { if (inHub()) renderHubChat(); return; }
   const other = m.from === youId() ? m.to : m.from;
   if (chat.open === other && sheetKind === 'chat') {
     const log = $('chatLog');
@@ -934,7 +987,7 @@ function render() {
   $('passScreen').hidden = !view.pass;
   $('localScreen').hidden = view.mode !== 'local-setup';
   $('menuBtn').hidden = !view.local;
-  const screen = view.mode === 'local-setup' ? 'local' : view.pass ? 'pass' : view.mode;
+  const screen = view.mode === 'local-setup' ? 'local' : view.pass ? 'pass' : inHub() ? 'hub' : view.mode;
   if (screen !== render.screen) { render.screen = screen; window.scrollTo(0, 0); }
   if (view.mode === 'local-setup') { leaveGame(); $('lobbyScreen').hidden = true; renderLocalSetup(); return; }
   if (view.pass) { leaveGame(); $('lobbyScreen').hidden = true; renderPass(); return; }

@@ -22,8 +22,8 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
 
 1. Pixel: swipe down, tap **Hotspot** (Android doesn't let apps turn it on). Plug in the power bank.
 2. Pixel: tap **Start Catan**. A Termux window shows the server starting, and Chrome opens the admin page (enter the PIN the first time; Chrome remembers it).
-3. Everyone: join **CatanGame** Wi-Fi, open the bookmark, tap Join.
-4. Admin page: pick the map, check the family rules (✓ Pot rule, ✓ City walls) and the **Look** (theme), then **Start game**. During the game, tap another player's name at the top to chat privately.
+3. Everyone: join **CatanGame** Wi-Fi, open the bookmark, tap Join. This is the main lobby: chat and vote for a game.
+4. Admin page: tap **Kocher Catan** to open it on every phone. Then pick the map, check the family rules (✓ Pot rule, ✓ City walls) and the **Look** (theme), then **Start game**. During the game, tap another player's name at the top to chat privately.
 5. Done playing: tap **Stop Catan** (the game is saved after every move; Start Catan resumes it).
 
 Tapping **Start Catan** while the game is running just opens the admin page again.

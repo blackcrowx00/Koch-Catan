@@ -9,6 +9,7 @@ import { kickPlayer, skipTurn, resolvePrompt } from '../shared/admin.js';
 import { BOARDS } from '../shared/boards/index.js';
 import { MODULES } from '../shared/modules/index.js';
 import { THEMES, DEFAULT_THEME } from '../shared/themes.js';
+import { gameById } from '../shared/games.js';
 
 const fail = (code, message) => ({ error: { code, message } });
 
@@ -31,6 +32,8 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     nextId: 1,
     seats: [],               // [{ id, name, token }] in seat order
     settings: { vpTarget: baseConfig.vpTarget, modules: [...baseConfig.lobbyDefaults.modules], board: baseConfig.lobbyDefaults.board, theme: DEFAULT_THEME },
+    picked: null,            // the game the host opened from the main lobby (shared/games.js); null = main lobby
+    votes: {},               // playerId -> game id, while in the main lobby
     game: null,
     seen: {},                // playerId -> recent clientActionIds
     reclaims: [],            // [{ id, playerId, at }]
@@ -39,6 +42,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
   const loaded = store && store.load();
   if (loaded && loaded.session) Object.assign(s, loaded.session, { reclaims: [] });
+  if (s.game && !s.picked) s.picked = 'catan'; // a game saved before the main lobby existed
 
   function persist({ snapshot = false } = {}) {
     if (!store) return;
@@ -119,6 +123,18 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
       if (s.game && !seatById(playerId).waiting) return fail('GAME_STARTED', 'You cannot leave a game in progress.');
       s.seats = s.seats.filter((p) => p.id !== playerId);
+      delete s.votes[playerId];
+      bumpLobby();
+      persist();
+      return { ok: true };
+    },
+
+    /** Main lobby only: say which game you want (null takes the vote back). */
+    voteGame(playerId, game) {
+      if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
+      if (s.game || s.picked) return fail('GAME_PICKED', 'The host already picked a game.');
+      if (game !== null && !gameById(game)) return fail('BAD_GAME', 'Unknown game.');
+      if (game === null) delete s.votes[playerId]; else s.votes[playerId] = game;
       bumpLobby();
       persist();
       return { ok: true };
@@ -196,6 +212,21 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
     // --- admin ------------------------------------------------------------------
 
+    /** Open a game's start page on every phone; null goes back to the main lobby. */
+    pickGame(game) {
+      if (s.game) return fail('GAME_STARTED', 'End the game first.');
+      if (game !== null) {
+        const g = gameById(game);
+        if (!g) return fail('BAD_GAME', 'Unknown game.');
+        if (!g.ready) return fail('NOT_READY', `${g.name} is coming soon.`);
+      }
+      s.picked = game;
+      s.votes = {};
+      bumpLobby();
+      persist();
+      return { ok: true };
+    },
+
     setRules({ vpTarget, modules, board } = {}) {
       if (s.game) return fail('GAME_STARTED', 'Rules can only change before the game starts.');
       if (vpTarget !== undefined) {
@@ -251,6 +282,8 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       // Versions keep counting up across games so stale clients are always caught.
       game.version = s.lobbyVersion + 1;
       s.seen = {};
+      s.picked = 'catan'; // ending the game goes back to Catan's start page
+      s.votes = {};
       if (store) store.clearSnapshots();
       setGame(game);
       return { ok: true };
@@ -274,6 +307,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       if (!seat) return fail('NO_PLAYER', 'Unknown player.');
       if (!s.game || seat.waiting) {
         s.seats = s.seats.filter((p) => p.id !== playerId);
+        delete s.votes[playerId];
         bumpLobby();
         persist();
         return { ok: true, revoked: playerId };

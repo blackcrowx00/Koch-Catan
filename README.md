@@ -1,6 +1,6 @@
 # Koch-Catan
 
-A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-15.3** (branch `main`). Previous main: 2026-12-15.2 (commit `efbad62`), to go back if needed.
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-22.1** (branch `main`). Previous main: 2026-12-15.3 (commit `b5f2c41`), to go back if needed.
 
 Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
 
@@ -12,6 +12,7 @@ Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMA
 - **Boats** on island maps (20 per player; a moved boat stays attached to its corner).
 - **Computer players** to fill seats (admin page).
 - **Pass and play:** one phone for everyone (`?pass`, or the link under the lobby), with a "pass the phone to..." cover so nobody sees another hand.
+- **Main lobby:** everyone joins here first, chats as a group, and votes for a game; the host picks one and every phone opens its start page. Catan is ready; Monopoly shows as "Coming soon".
 - **Private chat:** tap a player's name (in the game or the lobby) to message them; they get a pop-up and a dot.
 - **Waiting list:** someone who arrives mid-game joins the waiting list, can chat with the players, and is seated when the host ends the game.
 - **Themes:** the admin picks the look for every phone: Classic, Retro Pixel, Sleek, Tabletop.
@@ -33,7 +34,7 @@ Admin page: `http://localhost:3000/admin` on the host (on the Pixel: `http://127
 
 ```
 npm ci            # install (one runtime dependency: ws)
-npm test          # all tests (424); the Pixel-script tests are skipped on Windows
+npm test          # all tests (437); the Pixel-script tests are skipped on Windows
 npm start         # server on 0.0.0.0, PORT 3000; prints join links and the admin PIN
 npm run simulate  # thousands of seeded computer games; prints any that get stuck
 ```
@@ -44,7 +45,7 @@ Environment: `PORT`, `ADMIN_PIN` (random if unset), `SAVE_DIR` (default `saves/`
 
 | Folder | What's in it |
 |---|---|
-| `shared/` | The rules engine (pure, runs on the server and in the browser), maps, computer-player decisions, per-player views, themes list |
+| `shared/` | The rules engine (pure, runs on the server and in the browser), maps, computer-player decisions, per-player views, themes and games lists |
 | `server/` | HTTP + WebSocket server, sessions and saves, admin operations, catan.local responder, chat relay |
 | `client/` | The phone page, the admin page, board drawing, themes |
 | `termux/` | Start/Stop Catan scripts for the Pixel's home screen |

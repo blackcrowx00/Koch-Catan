@@ -97,10 +97,25 @@ function render() {
   }, el('b', {}, `${theme === t.id ? '✓ ' : ''}${t.name}`), el('small', {}, t.description))));
 
   const inGame = view.mode === 'game';
-  $('setupCard').hidden = inGame;
+  const hub = !inGame && !view.hub.picked;
+  $('pickCard').hidden = !hub;
+  $('setupCard').hidden = inGame || hub;
   $('gameCard').hidden = !inGame;
   $('logCard').hidden = !inGame;
-  if (inGame) renderGame(); else renderSetup();
+  if (inGame) renderGame(); else if (hub) renderPick(); else renderSetup();
+}
+
+/** Main lobby: who's here, what they want, and the button that opens a game on every phone. */
+function renderPick() {
+  const { games, votes } = view.hub;
+  const people = view.lobby.players;
+  $('pickWho').textContent = people.length ? `Here: ${people.map((p) => p.name).join(', ')}. Tap a game to open it on every phone.` : 'No one has joined yet.';
+  $('pickGames').replaceChildren(...games.map((g) => {
+    const voters = people.filter((p) => votes[p.id] === g.id).map((p) => p.name);
+    return el('button', { type: 'button', class: 'map-choice', disabled: !g.ready, onclick: () => send('pickGame', { game: g.id }) },
+      el('b', {}, `${g.icon} ${g.name}`, g.ready ? null : el('span', { class: 'beta-tag' }, 'Coming soon')),
+      el('small', {}, voters.length ? `👍 ${voters.length}: ${voters.join(', ')}` : 'No votes yet'));
+  }));
 }
 
 function renderSetup() {
@@ -140,6 +155,7 @@ function renderSetup() {
 
 $('vpDown').addEventListener('click', () => send('setRules', { vpTarget: view.lobby.settings.vpTarget - 1 }));
 $('vpUp').addEventListener('click', () => send('setRules', { vpTarget: view.lobby.settings.vpTarget + 1 }));
+$('hubBtn').addEventListener('click', () => send('pickGame', { game: null }));
 $('startBtn').addEventListener('click', () => send('startGame'));
 $('addBotBtn').addEventListener('click', () => send('addBot'));
 $('skipBtn').addEventListener('click', confirmThen('Skip the current turn? Any pending choices are made at random.', () => send('skipTurn')));

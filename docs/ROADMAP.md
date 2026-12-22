@@ -3,7 +3,7 @@
 Flight: **Tue 2026-12-15**. The dates below were the plan; every phase finished early. Rough effort for the core game was estimated at ~45-70 hours.
 Status key: [ ] not started, [~] in progress, [x] done, [!] blocked.
 
-**Status (2026-12-15):** all phases done. The Pixel runs `main` (version 2026-12-15.2): the flight build plus test maps, themes, and private chat. Before each trip, use the "Before each trip" checklist below.
+**Status (2026-12-15):** all phases done. The Pixel runs an earlier `main` until it's updated; `main` is now version 2026-12-22.1 (adds the main lobby). Before each trip, use the "Before each trip" checklist below.
 **Checklists (claude.ai docs):** [Phase 0 Pixel Setup Steps](https://claude.ai/artifact/V19CR47pdVrGTffzR53RrW) · [Phase 6 and 8 Checklist](https://claude.ai/artifact/Uvqko7YkKo5rbfbF5A6gXz).
 **Builds:** `main` is what to use (how to run it on the Pixel: `docs/GAME_DAY.md`). The frozen flight build `claude/stable-2026-12-10` stays on the Pixel as a fallback; older stable branches (`-12-02`, `-12-01`, `-11-30b`, `-11-30`, `-11-29`) stay frozen as the way back. New work goes on `claude/enhancements` first, then `main` after testing. What changed: `docs/WHATS_NEW.md`.
 **Next:** see "Later" below; two small fixes from the Big Island test are waiting for a yes (show the family rules in the lobby; move the rule switches below the map list).
@@ -142,8 +142,10 @@ Done (details in `docs/WHATS_NEW.md`):
 - [x] Test maps from the user's photos (2026-12-10, in main, still tagged "Test map"): Triangle Lake (stands in for the "more water" Lake), Big Island, Seafarer Isles, Grand Archipelago. Remove the tag once each has been played and adjusted.
 - [x] Themes: the admin's Look switch for every phone: Classic, Retro Pixel, Sleek, Tabletop (2026-12-15, in main)
 - [x] Private chat between players (2026-12-15, in main)
+- [x] Main lobby: group chat, game votes, and the host picks the game (2026-12-22, in main). Not yet tried on the Pixel.
 
 Still later:
+- [ ] Kocher Monopoly: the button is there ("Coming soon"); the game itself isn't started and needs its own rules doc and roadmap first
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards

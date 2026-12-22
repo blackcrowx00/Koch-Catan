@@ -2,6 +2,15 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## main, 2026-12-22 (version 2026-12-22.1): the main lobby
+
+- **Main lobby:** everyone lands here first. There's a group chat, and a button for each game to say what you want to play (tap again to take it back).
+- **The host picks:** the admin page shows the votes. Tapping **Kocher Catan** opens the usual Catan start page on every phone. **Back to the main lobby** returns everyone.
+- **Kocher Monopoly** is listed as "Coming soon": people can vote for it, but it can't be opened yet.
+- After a Catan game ends, everyone goes back to the Catan start page, as before.
+- Fix: the map name on the Catan start page no longer has "null" after it.
+- No game rules changed. **Pages need a reload.** To install on the Pixel: `docs/GAME_DAY.md` ("Updating to a new build").
+
 ## main, 2026-12-15 (version 2026-12-15.3): lobby chat and the waiting list
 
 - **Chat in the lobby:** tap a name in the lobby's player list to message them before the game starts.

@@ -319,3 +319,5 @@ button.build:disabled { border-color: var(--line); }
 .players li.chatty { cursor: pointer; }
 .waiting-chip { border-style: dashed; }
 .waiting-note { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 15%, transparent); font-weight: 600; }
+.bubble-name { display: block; font-size: 13px; }
+#hubBtn { margin-bottom: 14px; }

@@ -117,4 +117,5 @@ flowchart TB
 ## Chat and themes
 
 - **Chat** is not part of the game: a `chat` message goes to `server/chat.js`, which keeps it in memory (not in saves) and sends it only to the sender and the recipient. Phones get their history back on reconnect (`chatHistory`).
+- **Main lobby:** `picked` and `votes` in the session (saved with the lobby). While `picked` is null, phones show the main lobby; the admin's `pickGame` moves everyone to that game's start page. The list lives in `shared/games.js`; a second game would still need its own engine and screens.
 - **Themes:** the admin's choice is a lobby setting (`setTheme`, saved with the lobby); every phone applies it from its view, and remembers it for pass and play. The list lives in `shared/themes.js`; the looks are CSS in `client/themes.css`.
