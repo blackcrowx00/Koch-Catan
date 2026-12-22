@@ -182,9 +182,9 @@ const game = () => view && view.game;
 const youId = () => view && view.you && view.you.id;
 const me = () => game() && game().players.find((p) => p.id === youId());
 const nameOf = (id) => ((game() && game().players.find((p) => p.id === id)) || view.lobby.players.find((p) => p.id === id))?.name || '?';
-/** On the waiting list while a game runs (sees the lobby, can chat, plays next game). */
 /** In the main lobby: no game running and the host hasn't picked one (never in pass and play). */
 const inHub = () => Boolean(view && view.hub && view.mode === 'lobby' && !view.hub.picked);
+/** On the waiting list while a game runs (sees the lobby, can chat, plays next game). */
 const isWaiting = () => Boolean(view && view.waiting);
 
 /** Color square with the player's initial, so color is never the only clue. */
