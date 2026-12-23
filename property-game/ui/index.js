@@ -2,6 +2,7 @@ import { BOARD, COLORS, TITLE, SUBTITLE } from '../config.js';
 import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
 import { describe, money } from './describe.js';
+import { acceptKey, sendKey } from './keys.js';
 import { deed, owns, esc, levelNames, DEED_CSS } from './deed.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
 const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
@@ -74,7 +75,7 @@ export function mount(container, { send }) {
     acts = [];
     // Our offer went out: close the form. Until then it stays, so a refused offer can be fixed.
     if (view.trade?.from === view.you) { delete drafts[`${view.you}>${view.trade.to}`]; if (panel === view.trade.to) panel = null; }
-    // key says what the button does. It lets a tap find the same button again after a redraw.
+    // key says what the button does (a function when that depends on the form). It lets a tap find the same button again after a redraw.
     const btn = (label, fn, icon = '', key = label) => `<button data-i="${acts.push({ fn, key }) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
     const v = view, who = id => v.players.find(p => p.id === id), mine = who(v.you);
     const place = i => `${BOARD[i].name}${v.mortgaged[i] ? ' (mortgaged)' : ''}`;
@@ -102,7 +103,7 @@ export function mount(container, { send }) {
         const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(place(i))}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
           <label>Cash $<input type="number" inputmode="numeric" min="0" id="${k}c" value="0"></label><label>Jail cards <input type="number" min="0" max="${q.trade[id].cards}" id="${k}j" value="0"></label></fieldset>`;
         const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
-        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { send({ type: 'propose', to: panel, give: read('give'), get: read('get') }); });
+        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { send({ type: 'propose', to: panel, give: read('give'), get: read('get') }); }, '', () => sendKey(v, panel, readForm(root)));
       }
       if (q.voteEnd) {
         const voted = v.votes.includes(v.you), last = v.votes.length + 1 >= q.people;
@@ -119,7 +120,7 @@ export function mount(container, { send }) {
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? `accept ${JSON.stringify(v.trade)}` : c.label)).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
+      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? acceptKey(v) : c.label)).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
         <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
       ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
@@ -168,9 +169,9 @@ export function mount(container, { send }) {
     if (!el) return;
     if ('z' in el.dataset) { zoom = !zoom; return draw(); }
     // Something changed while the finger was down: only go on if the same button is still there.
-    const { key } = acts[el.dataset.i];
+    const keyOfAct = a => (typeof a.key === 'function' ? a.key() : a.key), key = keyOfAct(acts[el.dataset.i]);
     if (waiting) draw();
-    acts.find(a => a.key === key)?.fn();
+    acts.find(a => keyOfAct(a) === key)?.fn();
   };
   root.onkeydown = e => { if (e.key === 'Escape' && card !== null) { card = null; draw(); } };
   return { update(v, events = []) {

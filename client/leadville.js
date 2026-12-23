@@ -39,7 +39,7 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
       const canChat = id !== you && !bot;
       const unread = app.unreadFor(id);
       const cls = ['chip', active ? 'active' : '', away ? 'away' : '', out ? 'kicked' : '', canChat ? 'chatty' : ''].join(' ');
-      return el('div', canChat ? { class: cls, role: 'button', tabindex: '0', 'aria-label': `Chat with ${name}${unread ? `, ${unread} new` : ''}`, onclick: () => app.openChat(id) } : { class: cls },
+      return el('div', canChat ? { class: cls, 'data-id': id, role: 'button', tabindex: '0', 'aria-label': `Chat with ${name}${unread ? `, ${unread} new` : ''}`, onclick: () => app.openChat(id) } : { class: cls },
         icon,
         el('span', { class: 'chip-name' }, `${bot ? '🤖 ' : ''}${name}${id === you ? ' (you)' : ''}`, canChat ? el('span', { class: 'chat-icon', 'aria-hidden': 'true' }, ' 💬') : null),
         unread ? el('span', { class: 'chat-badge', 'aria-hidden': 'true' }, String(unread)) : null,
