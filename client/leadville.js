@@ -1,20 +1,21 @@
 // Leadville-opoly on a phone: puts the game's own screen (property-game/ui) inside the app, with
 // the app's player strip (chat, who's offline), turn alert, and Play again around it.
 import { mount } from './property-game/ui/index.js';
+import { describe, money, BIG } from './property-game/ui/describe.js';
 import { PLAYER_COLORS } from './board.js';
 
 // The server sends a move's new state and its events as two messages; wait this long so the
 // screen is drawn once, with the dice rolling.
 const DRAW_WAIT_MS = 30;
 
-/** app: { el, swatch, send, openChat, unreadFor, turnAlert } from app.js. */
+/** app: { el, swatch, send, openChat, unreadFor, turnAlert, toast, nameOf } from app.js. */
 export function createLeadvilleScreen({ strip, board, controls }, app) {
   const { el } = app;
   let screen = null;
   let view = null;
   let events = [];
   let timer = null;
-  let alerted = null; // what the last alert was about, so each one shows once
+  let alerted = {}; // the last trade and the last turn or bid we alerted about, so each one shows once
 
   function draw() {
     timer = null;
@@ -40,7 +41,7 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
         el('span', { class: 'chip-stats' }, stats));
     };
     strip.replaceChildren(
-      ...g.players.map((p) => chip(p.id, p.name, app.swatch(p, g.players), `$${p.cash}${p.out ? ' · out' : ''}${p.connected ? '' : ' · offline'}`,
+      ...g.players.map((p) => chip(p.id, p.name, app.swatch(p, g.players), `${money(p.cash)}${p.out ? ' · out' : ''}${p.connected ? '' : ' · offline'}`,
         { active: p.id === g.actor, away: !p.connected, out: p.out, bot: p.bot })),
       ...view.lobby.players.filter((p) => p.waiting).map((p) => chip(p.id, p.name, el('span', { class: 'pot-icon' }, '🙋'), 'waiting', {})),
     );
@@ -49,13 +50,15 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
   function alertTurn() {
     const g = view.game;
     const you = view.you.id;
+    if (!g.trade) alerted.trade = null;
     const now = g.phase === 'ended' ? null
       : g.trade?.to === you ? ['Trade offer!', `trade ${g.trade.from} ${JSON.stringify(g.trade.give)} ${JSON.stringify(g.trade.get)}`]
         : g.actor !== you ? null
-          : g.phase === 'auction' ? ['Your bid!', `auction ${g.round} ${g.auction.pos}`]
+          : g.phase === 'auction' ? ['Your bid!', `auction ${g.round} ${g.auction.pos} ${g.auction.bid}`]
             : g.phase === 'pick' ? ['Pick a piece!', 'pick'] : ['Your turn!', `turn ${g.round} ${g.turn}`];
-    if (!now || now[1] === alerted) return;
-    alerted = now[1];
+    const kind = g.trade?.to === you ? 'trade' : 'turn'; // answering a trade must not announce your turn again
+    if (!now || now[1] === alerted[kind]) return;
+    alerted[kind] = now[1];
     app.turnAlert(now[0]);
   }
 
@@ -71,13 +74,15 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
     },
     onEvents(list) {
       events.push(...list);
+      for (const e of list) if (BIG.has(e.type)) app.toast(describe(e, app.nameOf), 3500);
       if (view && !timer) timer = setTimeout(draw, DRAW_WAIT_MS);
     },
     /** The game is over or this phone left it: forget everything. */
     close() {
       clearTimeout(timer);
       if (screen) screen.unmount();
-      screen = view = timer = alerted = null;
+      screen = view = timer = null;
+      alerted = {};
       events = [];
     },
   };

@@ -146,6 +146,7 @@ Done (details in `docs/WHATS_NEW.md`):
 - [x] Leadville-opoly, the lobby's second game (2026-12-23): built by the user's sister, connected to the lobby, saves, host page, chat, and computer players. Rules in `property-game/RULES.md`
 
 Still later:
+- [ ] Leadville-opoly, questions for the owner: who wins a tie (now: whoever sits first)? Do two "Lose a turn" cards in one turn skip two turns (now: one)? Do the starred rules in `property-game/RULES.md` count as approved?
 - [ ] Leadville-opoly on real phones: not yet tried on an iPhone or on the Pixel. Then a family test game (is 25 rounds about 60 minutes?)
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)

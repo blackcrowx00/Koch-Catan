@@ -1,6 +1,7 @@
 import { BOARD, COLORS, LEVELS, RUNS, TITLE, SUBTITLE } from '../config.js';
 import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
+import { describe, money } from './describe.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
 const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
 .lv .w{overflow:hidden;background:#dce8e2}
@@ -30,6 +31,8 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv h3{font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important}}
+.lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
+.lv .log{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px}
 .lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{flex:none;width:28px;height:28px;min-height:0;margin:0}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
@@ -60,15 +63,18 @@ export function mount(container, { send }) {
   const root = document.createElement('div');
   root.className = 'lv';
   container.append(root);
-  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null;
+  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null;
   const draw = () => {
     // Save the half-filled offer before the screen is rebuilt.
     if (formKey) drafts[formKey] = readForm(root);
     const typing = root.contains(document.activeElement) ? document.activeElement.id : '';
     formKey = null;
     acts = [];
+    // Our offer went out: close the form. Until then it stays, so a refused offer can be fixed.
+    if (view.trade?.from === view.you) { delete drafts[`${view.you}>${view.trade.to}`]; if (panel === view.trade.to) panel = null; }
     const btn = (label, fn, icon = '') => `<button data-i="${acts.push(fn) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
-    const v = view, who = id => v.players.find(p => p.id === id);
+    const v = view, who = id => v.players.find(p => p.id === id), mine = who(v.you);
+    const place = i => `${BOARD[i].name}${v.mortgaged[i] ? ' (mortgaged)' : ''}`;
     const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
@@ -79,43 +85,54 @@ export function mount(container, { send }) {
     const a = who(v.actor), at = v.auction ? v.auction.pos : a?.pos ?? 0;
     const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>${v.totals ? `<div>Cash, places and buildings:</div>${v.players.filter(p => p.id in v.totals).sort((x, y) => v.totals[y.id] - v.totals[x.id]).map(p => `<div><b>${esc(p.name)}</b> $${v.totals[p.id]}</div>`).join('')}` : ''}` :
       `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round} of ${v.rules.rounds}</div><div><b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}</div>
-      ${v.card ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b><br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} paid ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}`;
+      ${v.card ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b> (${esc(who(v.card.playerId).name)} drew)<br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} owed ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}${mine && mine.id === v.actor && mine.cash < 0 ? `<div class="debt" role="alert"><b>You still owe $${-mine.cash}${v.debts[0]?.to ? ` (to ${esc(who(v.debts[0].to).name)})` : ''}.</b> ${v.prompt.choices.some(c => c.type === 'bankrupt') ? 'You can’t raise enough, even by selling and mortgaging everything.' : 'Sell buildings, mortgage places, or make a trade to pay it.'}</div>` : ''}${mine?.out ? '<div class="debt"><b>You’re out of the game.</b> You can stay and watch.</div>' : ''}`;
     const open = name => () => { panel = panel === name ? null : name; draw(); };
     const extras = () => {
       const q = v.prompt, t = v.trade;
       let html = t ? `<div>${esc(who(t.from).name)} offers ${esc(who(t.to).name)}: ${list(t.give)} for ${list(t.get)}</div>` : '';
       if (!q) return html;
-      if (q.manage.length) html += `<div>${btn('Build / mortgage', open('manage'))}</div>`;
+      if (q.manage.length) html += `<div>${btn(mine.cash < 0 ? 'Raise money' : 'Build / mortgage', open('manage'))}</div>`;
       if (panel === 'manage') html += q.manage.map(m => btn(m.label, () => send({ type: m.type, pos: m.pos }))).join('');
       if (q.trade) html += `<div>${v.players.filter(p => p.id !== v.you && !p.out).map(p => btn(`Trade with ${p.name}`, open(p.id))).join('')}</div>`;
       if (panel !== v.you && q.trade?.[panel]) {
         formKey = `${v.you}>${panel}`;
-        const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(BOARD[i].name)}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
+        const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(place(i))}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
           <label>Cash $<input type="number" inputmode="numeric" min="0" id="${k}c" value="0"></label><label>Jail cards <input type="number" min="0" max="${q.trade[id].cards}" id="${k}j" value="0"></label></fieldset>`;
         const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
-        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { const to = panel, give = read('give'), get = read('get'); delete drafts[formKey]; formKey = null; panel = null; send({ type: 'propose', to, give, get }); });
+        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { send({ type: 'propose', to: panel, give: read('give'), get: read('get') }); });
       }
-      if (q.voteEnd) html += `<div>${btn(q.voteEnd, () => send({ type: 'voteEnd' }))} ${v.votes.length ? `${v.votes.length} voted to end` : ''}</div>`;
+      if (q.voteEnd) {
+        const voted = v.votes.includes(v.you), last = v.votes.length + 1 >= q.people;
+        const vote = () => { panel = null; send({ type: 'voteEnd' }); };
+        html += `<div>${btn(q.voteEnd, voted ? vote : open('vote'))} ${v.votes.length ? `${v.votes.length} of ${q.people} voted to end` : ''}</div>`;
+        if (panel === 'vote' && !voted) html += `<div class="debt">${last ? 'This ends the game now, for everyone.' : 'The game ends when everyone still playing has voted.'}<br>${btn(last ? 'Yes, end the game' : 'Yes, vote to end', vote)}${btn('Keep playing', open('vote'))}</div>`;
+      }
       return html;
     };
-    const list = o => esc([...o.places.map(i => BOARD[i].name), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
+    const list = o => esc([...o.places.map(place), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
+    const old = root.querySelector('.w'), scroll = old && [old.scrollLeft, old.scrollTop];
     root.innerHTML = `${defs}<style>${CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
       <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${extras()}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
-      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: $${p.cash}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}`;
+      ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
+      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
     }
     const w = root.querySelector('.w'), b = w.firstElementChild;
     if (zoom) {
+      // Center on the space only when it changes; otherwise stay where the player scrolled to.
       const t = b.querySelectorAll('.s')[at];
-      w.scrollLeft = t.offsetLeft - (w.clientWidth - t.offsetWidth) / 2;
-      w.scrollTop = t.offsetTop - (w.clientHeight - t.offsetHeight) / 2;
+      if (centered === at) [w.scrollLeft, w.scrollTop] = scroll;
+      else w.scrollLeft = t.offsetLeft - (w.clientWidth - t.offsetWidth) / 2;
+      if (centered !== at) w.scrollTop = t.offsetTop - (w.clientHeight - t.offsetHeight) / 2;
+      centered = at;
     } else {
+      centered = null;
       const k = w.clientWidth / b.offsetWidth;
       b.style.transform = `scale(${k})`;
       w.style.height = `${b.offsetHeight * k}px`;
@@ -127,5 +144,9 @@ export function mount(container, { send }) {
     if ('z' in el.dataset) { zoom = !zoom; return draw(); }
     acts[el.dataset.i]();
   };
-  return { update(v, events = []) { view = v; fresh = events.some(e => e.type === 'rolled'); draw(); fresh = false; }, unmount() { root.remove(); } };
+  return { update(v, events = []) {
+    view = v;
+    // Our offer was answered, maybe before we ever drew it: close the form.
+    for (const e of events) if ((e.type === 'traded' || e.type === 'tradeOff') && e.from === v.you) { delete drafts[`${v.you}>${e.to}`]; if (panel === e.to) { panel = null; formKey = null; } }
+    fresh = events.some(e => e.type === 'rolled'); draw(); fresh = false; }, unmount() { root.remove(); } };
 }

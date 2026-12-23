@@ -1018,7 +1018,7 @@ function leaveGame() {
 
 const leadville = createLeadvilleScreen(
   { strip: $('leadvilleStrip'), board: $('leadvilleBoard'), controls: $('leadvilleControls') },
-  { el, swatch, send, openChat, turnAlert, unreadFor: (id) => chat.unread[id] || 0 },
+  { el, swatch, send, openChat, turnAlert, toast, nameOf, unreadFor: (id) => chat.unread[id] || 0 },
 );
 
 function renderLeadville() {

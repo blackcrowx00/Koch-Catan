@@ -4,6 +4,7 @@ import { applyTheme, THEMES } from './theme.js';
 
 applyTheme();
 import { describe } from './format.js';
+import { describe as describeLeadville, money } from './property-game/ui/describe.js';
 
 const $ = (id) => document.getElementById(id);
 const PIN_KEY = 'catan.adminPin';
@@ -103,7 +104,7 @@ function render() {
   $('pickCard').hidden = !hub;
   $('setupCard').hidden = inGame || hub;
   $('gameCard').hidden = !inGame;
-  $('logCard').hidden = !inGame || isLeadville();
+  $('logCard').hidden = !inGame;
   if (inGame) renderGame(); else if (hub) renderPick(); else renderSetup();
 }
 
@@ -163,15 +164,19 @@ $('vpUp').addEventListener('click', () => send('setRules', { vpTarget: view.lobb
 $('hubBtn').addEventListener('click', () => send('pickGame', { game: null }));
 $('startBtn').addEventListener('click', () => send('startGame'));
 $('addBotBtn').addEventListener('click', () => send('addBot'));
-$('skipBtn').addEventListener('click', confirmThen('Skip the current turn? Any pending choices are made at random.', () => send('skipTurn')));
+$('skipBtn').addEventListener('click', () => confirmThen(isLeadville()
+  ? 'Skip the current turn? A debt is paid by selling and mortgaging, and an auction is called off.'
+  : 'Skip the current turn? Any pending choices are made at random.', () => send('skipTurn'))());
 $('undoBtn').addEventListener('click', confirmThen('Undo the last action?', () => send('undo')));
 $('resetBtn').addEventListener('click', confirmThen('End this game for everyone and go back to the lobby?', () => send('resetGame')));
 
 // What Leadville-opoly is waiting for, by phase.
 const LEADVILLE_STEP = { pick: 'picking a piece', roll: 'roll', buy: 'buy or not', auction: 'bid', end: 'end of turn' };
 
+const inDebt = (g, id) => g.phase !== 'auction' && g.players.find((p) => p.id === id)?.cash < 0;
+
 function pendingFor(g, id) {
-  if (isLeadville()) return g.trade?.to === id ? 'trade answer' : g.actor === id ? LEADVILLE_STEP[g.phase] : null;
+  if (isLeadville()) return g.trade?.to === id ? 'trade answer' : g.actor === id && inDebt(g, id) ? 'debt' : g.actor === id ? LEADVILLE_STEP[g.phase] : null;
   if (g.phase === 'orderRoll') return g.orderRoll.pending.includes(id) ? 'turn-order roll' : null;
   if (g.phase === 'setup') return g.setup.order[g.setup.index] === id ? `placing a ${g.setup.step}` : null;
   if (g.phase !== 'main') return null;
@@ -202,8 +207,9 @@ function renderGame() {
     return el('li', { class: p.connected ? '' : 'away' },
       el('span', { class: 'dot' }),
       el('span', { class: 'name grow' }, `${p.bot ? '🤖 ' : ''}${p.name}${p.kicked ? ' (removed)' : p.out ? ' (bankrupt)' : ''}`,
-        el('small', { class: 'muted' }, ` ${isLeadville() ? `$${p.cash}` : `${p.vp} VP · ${p.handCount} card${p.handCount === 1 ? '' : 's'}`}${p.connected ? '' : ' · offline'}`)),
-      pending && !p.kicked ? el('button', { type: 'button', class: 'secondary', title: `Answer for them: ${pending}`, onclick: confirmThen(`Answer ${p.name}'s ${pending} ${isLeadville() ? 'for them (roll, pass, say no, or end the turn)' : 'with a random choice'}?`, () => send('resolvePrompt', { playerId: p.id })) }, `Resolve: ${pending}`) : null,
+        el('small', { class: 'muted' }, ` ${isLeadville() ? money(p.cash) : `${p.vp} VP · ${p.handCount} card${p.handCount === 1 ? '' : 's'}`}${p.connected ? '' : ' · offline'}`)),
+      pending && !p.kicked ? el('button', { type: 'button', class: 'secondary', title: `Answer for them: ${pending}`, onclick: confirmThen(pending === 'debt' ? `Pay ${p.name}'s debt for them? This sells their buildings and mortgages their places as needed. If that isn't enough, they go bankrupt.`
+        : `Answer ${p.name}'s ${pending} ${isLeadville() ? 'for them (roll, pass, say no, or end the turn)' : 'with a random choice'}?`, () => send('resolvePrompt', { playerId: p.id })) }, `Resolve: ${pending}`) : null,
       !p.kicked && !p.out && g.phase !== 'ended' ? el('button', { type: 'button', class: 'secondary', 'aria-label': `Kick ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the game? ${isLeadville() ? 'Their places go back to unsold.' : 'Their pieces stay; their cards are removed.'}`, () => send('kickPlayer', { playerId: p.id })) }, 'Kick') : null);
   }));
   $('skipBtn').disabled = g.phase === 'ended';
@@ -214,8 +220,7 @@ function renderGame() {
     el('span', { class: 'grow muted' }, `${new Date(s.savedAt).toLocaleTimeString()} · ${s.phase}${s.turn ? ` ${isLeadville() ? 'round' : 'turn'} ${s.turn}` : ''}${i === 0 ? ' (now)' : ''}`),
     i === 0 ? null : el('button', { type: 'button', class: 'secondary', onclick: confirmThen('Go back to this save? Everything after it is lost.', () => send('loadSave', { version: s.version })) }, 'Load'))));
 
-  if (isLeadville()) return; // no log
-  const lines = g.log.map((e) => describe(e, nameOf, null)).filter(Boolean);
+  const lines = g.log.map((e) => (isLeadville() ? describeLeadville(e, nameOf) : describe(e, nameOf, null))).filter(Boolean);
   $('adminLog').replaceChildren(...lines.slice(-30).reverse().map((t) => el('li', {}, t)));
 }
 

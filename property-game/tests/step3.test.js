@@ -25,11 +25,12 @@ test('rule 27: mortgage and buy back', () => {
   assert.equal(go(s, 'unmortgage', { pos: 39 }).state.players[0].cash, 1480);
 });
 test('rule 28: debt blocks the turn; bankruptcy pays the creditor what exists', () => {
-  const s = game(); Object.assign(s, { phase: 'end', owe: 'b', owners: { 1: 'a' } });
+  const s = game(); Object.assign(s, { phase: 'end', debts: [{ to: 'b', amount: 100 }], owners: { 1: 'a' } });
   s.players[0].cash = -100; s.players[1].cash = 2000;
   assert.ok(go(s, 'endTurn').error);
   const r = go(s, 'bankrupt').state;
-  assert.equal(r.winner, 'b'); assert.equal(r.owners[1], 'b'); assert.equal(r.players[1].cash, 1900);
+  assert.equal(r.winner, 'b'); assert.equal(r.owners[1], 'b'); assert.equal(r.players[1].cash, 2030); // $30 from mortgaging the place first
+  assert.equal(r.mortgaged[1], true);
   const rich = game(); rich.phase = 'end'; rich.owners = { 39: 'a' }; rich.players[0].cash = -50;
   assert.equal(skipTurn(rich).state.players[0].cash, 150);
 });

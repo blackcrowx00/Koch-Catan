@@ -1,5 +1,6 @@
 // Leadville-opoly on the real server: lobby, moves, hidden information, saves, computer players.
 // Its own rules are tested in property-game/tests/.
+import { botStep } from '../server/bots.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -95,6 +96,26 @@ test('leadville: the host can answer, skip, and remove players', () => {
   assert.equal(s.kickPlayer(ids[1]).revoked, ids[1]);
   assert.equal(s.state.game.players[1].kicked, true);
   assert.equal(s.state.game.turn, 2);
+});
+
+test('leadville: computer players let an offer between other players be answered', () => {
+  const { s, ids } = opened(['Ann', 'Bob']);
+  const bots = [s.addBot(['Robo']).playerId, s.addBot(['Bea']).playerId];
+  s.startGame();
+  for (const id of [...ids, ...bots]) assert.ok(s.resolvePrompt(id).ok);
+  const side = (o) => ({ places: [], cash: 0, cards: 0, ...o });
+  const g = () => s.state.game;
+  Object.assign(g(), { turn: 2, phase: 'roll', owners: { 1: ids[0] } });
+  const memos = {};
+  // To a person: the computer player on turn waits, and the person can say yes.
+  assert.ok(move(s, ids[0], 'propose', { to: ids[1], give: side({ places: [1] }), get: side({ cash: 60 }) }).ok);
+  assert.deepEqual(botStep(s, memos, { now: 1000 }), { acted: false, waiting: true });
+  assert.ok(move(s, ids[1], 'accept').ok);
+  assert.equal(g().owners[1], ids[1]);
+  // To a computer player in a later seat: it answers before the one on turn rolls.
+  assert.ok(move(s, ids[1], 'propose', { to: bots[1], give: side({ places: [1] }), get: side({ cash: 40 }) }).ok);
+  assert.ok(botStep(s, memos, { now: 2000 }).acted);
+  assert.equal(g().owners[1], bots[1]);
 });
 
 test('leadville over the server: files, joining, a move on every phone, and who dropped off', async () => {
