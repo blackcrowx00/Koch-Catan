@@ -205,7 +205,13 @@ test('rule 28: a bankruptcy never costs the creditor money', () => {
   assert.deepEqual(cash(r), [0, 1500, 1500]); assert.equal(r.pot, 20);
 });
 test('rule 28: removing a player who owes money does not pay the owner from nowhere', () => {
-  assert.equal(kickPlayer(owing(1000), 'a').state.players[1].cash, 1500);
+  const r = kickPlayer(owing(1000), 'a').state;
+  assert.equal(r.players[1].cash, 1500); assert.equal(r.players[0].cash, 0);
+});
+test('rule 28: when the player who is owed is removed, their share goes to the Dump', () => {
+  const s = kickPlayer(owing(100, { owners: { 39: 'a' } }), 'b').state;
+  const r = act(s, 'mortgage', { pos: 39 }).state;
+  assert.equal(r.players[0].cash, 100); assert.equal(r.pot, 100);
 });
 test('rule 20: the Dump holds only money that was really paid', () => {
   const s = game({}, 3); s.players[0].cash = 10;
@@ -237,6 +243,22 @@ test('a computer player holds its turn for an open offer between two other playe
   assert.equal(decide(gameView(t, 'c'), 'c', memo, 1000 + wait).type, 'roll');
   const done = act(t, 'accept', {}, 'b').state;
   assert.equal(decide(gameView(done, 'c'), 'c', memo, 1100).type, 'roll');
+});
+test('offer after offer cannot stall a computer player for ever', () => {
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false } });
+  Object.assign(s, { turn: 2, owners: { 1: 'a' } });
+  const memo = {}; let now = 0, move = null;
+  for (let k = 1; k < 50 && !move; k++, now += 20000) move = decide(gameView(propose(s, { places: [1] }, { cash: k }).state, 'c'), 'c', memo, now);
+  assert.equal(move.type, 'roll');
+  assert.ok(now - 20000 >= s.rules.offerHoldMs && now - 20000 < s.rules.offerHoldMs + 20000);
+});
+test('the log keeps the last 30 things, without bids', () => {
+  let s = game({ phase: 'auction', auction: { pos: 39, bid: 0, leader: null, turn: 'a', in: ['a', 'b'] } });
+  s = act(s, 'bid', { amount: 10 }).state;
+  assert.deepEqual(s.log, []);
+  s.log = Array.from({ length: 30 }, () => ({ type: 'old' }));
+  s = act(s, 'passBid', {}, 'b').state;
+  assert.equal(s.log.length, 30); assert.equal(s.log.at(-1).type, 'won');
 });
 test('the last few dollars can still be bid', () => {
   const s = game({ phase: 'auction', auction: { pos: 39, bid: 100, leader: 'b', turn: 'a', in: ['a', 'b'] } }); s.players[0].cash = 104;

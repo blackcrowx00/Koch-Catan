@@ -360,7 +360,10 @@ function offer(view, me) {
 export function decide(view, playerId, memo = {}, now = 0) {
   if (view.you !== playerId || !view.prompt) return null;
   const { choices, manage: list } = view.prompt;
-  // On its turn it holds still while any offer is open, because rolling would wipe it. The clock restarts for each offer.
+  // On its turn it holds still while any offer is open, because rolling would wipe it. The clock restarts for each
+  // offer, but one turn never holds longer than offerHoldMs, so nobody can stall it with offer after offer.
+  const turn = `${view.round} ${view.turn}`;
+  if (memo.turn !== turn) Object.assign(memo, { turn, holdSince: null });
   const open = view.trade && view.actor === playerId ? JSON.stringify(view.trade) : null;
   if (memo.offer !== open) Object.assign(memo, { offer: open, offerSince: null });
   if (view.trade?.to === playerId) return { type: goodTrade(view, playerId) ? 'accept' : 'reject', playerId };
@@ -384,8 +387,8 @@ export function decide(view, playerId, memo = {}, now = 0) {
     return bid && bid.amount <= limit ? go('bid', { amount: bid.amount }) : go('passBid');
   }
   if (open) {
-    memo.offerSince ??= now;
-    if (now - memo.offerSince < view.rules.offerWaitMs) return null;
+    memo.offerSince ??= now; memo.holdSince ??= now;
+    if (now - memo.offerSince < view.rules.offerWaitMs && now - memo.holdSince < view.rules.offerHoldMs) return null;
     if (view.trade.from === playerId) return go('reject');
   }
   if (view.phase === 'buy') {
@@ -428,6 +431,7 @@ export function kickPlayer(state, playerId) {
   const s = copy(state), ev = [{ type: 'kicked', playerId }];
   const current = s.players[s.turn].id === playerId, bidding = s.phase === 'auction' && s.auction.turn === playerId;
   release(s, by(s, playerId), null); by(s, playerId).kicked = true;
+  by(s, playerId).cash = Math.max(0, by(s, playerId).cash); // an unpaid debt leaves with them
   if (s.auction) { s.auction.in = s.auction.in.filter(id => id !== playerId); if (s.auction.leader === playerId) Object.assign(s.auction, { leader: null, bid: 0 }); }
   if (over(s)) finish(s, ev);
   else if (s.phase === 'pick') advancePick(s);

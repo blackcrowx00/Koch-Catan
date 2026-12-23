@@ -1,9 +1,10 @@
 // Seats at the table.
 export const PLAYERS = { min: 2, max: 4 };
 // offerWaitMs: how long a computer player holds its turn for an open trade offer (then it takes its own back, or rolls).
+// offerHoldMs: the longest it holds one turn, however many offers are made.
 // sellBackPercent: of a building's cost. buyBackPercent: of a mortgaged place's price. jailTries: failed rolls before you must pay.
 // jailDoubles: doubles in a row that send you to jail. bidSteps: the raises offered in an auction.
-export const RULES = { offerWaitMs: 30000, startCash: 1500, startPay: 200, jailFee: 50, jailTries: 3, jailDoubles: 3, sellBackPercent: 50, buyBackPercent: 55, bidSteps: [10, 50], rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
+export const RULES = { offerWaitMs: 30000, offerHoldMs: 90000, startCash: 1500, startPay: 200, jailFee: 50, jailTries: 3, jailDoubles: 3, sellBackPercent: 50, buyBackPercent: 55, bidSteps: [10, 50], rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
 // Computer players: cash they keep back, and the most they bid as a share of a place's worth.
 export const BOT = { reserve: 150, bidOwnSet: 0.75, bidBlock: 1.2, bidOther: 0.9 };
 export const LEVELS = ['Tent', 'Camper', 'Cabin', 'Lodge'];
