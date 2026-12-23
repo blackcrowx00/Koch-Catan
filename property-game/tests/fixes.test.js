@@ -70,3 +70,37 @@ test('a computer player wants double to complete someone else’s set', () => {
   assert.equal(reply(150), 'reject');
   assert.equal(reply(220), 'accept');
 });
+const ask = (s, give, get, from = 'a', to = 'b') => {
+  const side = o => ({ places: [], cash: 0, cards: 0, ...o });
+  const r = applyAction(s, { type: 'propose', playerId: from, to, give: side(give), get: side(get) });
+  assert.ok(r.state, r.error?.message);
+  return decide(gameView(r.state, to), to).type;
+};
+test('a computer player pays less for a mortgaged place', () => {
+  const s = game(); s.owners = { 39: 'a' }; s.mortgaged = { 39: true };
+  assert.equal(ask(s, { places: [39] }, { cash: 400 }), 'reject');
+  assert.equal(ask(s, { places: [39] }, { cash: 180 }), 'accept'); // $400 less $220 to buy it back
+});
+test('a computer player charges double when several places complete a set together', () => {
+  const s = game(); s.owners = { 9: 'a', 11: 'b', 13: 'b' };
+  assert.equal(ask(s, { cash: 250 }, { places: [11, 13] }), 'reject');
+  assert.equal(ask(s, { cash: 500 }, { places: [11, 13] }), 'accept');
+});
+test('a computer player takes its offer back when nobody answers', () => {
+  const near = game(); near.owners = { 11: 'a', 13: 'a', 9: 'b' };
+  const s = applyAction(near, decide(gameView(near, 'a'), 'a')).state, memo = {}, wait = s.rules.offerWaitMs;
+  assert.equal(decide(gameView(s, 'a'), 'a', memo, 1000), null);
+  assert.equal(decide(gameView(s, 'a'), 'a', memo, 999 + wait), null);
+  const back = decide(gameView(s, 'a'), 'a', memo, 1000 + wait);
+  assert.deepEqual(back, { type: 'reject', playerId: 'a' });
+  const t = applyAction(s, back).state;
+  assert.equal(t.trade, null);
+  assert.equal(decide(gameView(t, 'a'), 'a', memo, 2000 + wait).type, 'roll');
+  assert.equal(memo.offerSince, null);
+});
+test('the end of the game shows what everyone still playing is worth', () => {
+  const s = game(); Object.assign(s, { turn: 1, round: 25, phase: 'end', owners: { 39: 'a', 5: 'b' }, mortgaged: { 5: true } });
+  const r = applyAction(s, { type: 'endTurn', playerId: 'b' }).state;
+  assert.deepEqual(r.totals, { a: 1900, b: 1600 });
+  assert.equal(r.winner, 'a');
+});

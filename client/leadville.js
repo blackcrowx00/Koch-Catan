@@ -1,0 +1,84 @@
+// Leadville-opoly on a phone: puts the game's own screen (property-game/ui) inside the app, with
+// the app's player strip (chat, who's offline), turn alert, and Play again around it.
+import { mount } from './property-game/ui/index.js';
+import { PLAYER_COLORS } from './board.js';
+
+// The server sends a move's new state and its events as two messages; wait this long so the
+// screen is drawn once, with the dice rolling.
+const DRAW_WAIT_MS = 30;
+
+/** app: { el, swatch, send, openChat, unreadFor, turnAlert } from app.js. */
+export function createLeadvilleScreen({ strip, board, controls }, app) {
+  const { el } = app;
+  let screen = null;
+  let view = null;
+  let events = [];
+  let timer = null;
+  let alerted = null; // what the last alert was about, so each one shows once
+
+  function draw() {
+    timer = null;
+    if (!view) return;
+    const g = view.game;
+    screen ||= mount(board, { send: ({ type, ...fields }) => app.send(type, fields) });
+    // The lobby's color names become the same colors the rest of the app uses.
+    screen.update({ ...g, players: g.players.map((p) => ({ ...p, color: PLAYER_COLORS[p.color] || p.color })) }, events);
+    events = [];
+  }
+
+  function renderStrip() {
+    const g = view.game;
+    const you = view.you.id;
+    const chip = (id, name, icon, stats, { active, away, out, bot }) => {
+      const canChat = id !== you && !bot;
+      const unread = app.unreadFor(id);
+      const cls = ['chip', active ? 'active' : '', away ? 'away' : '', out ? 'kicked' : '', canChat ? 'chatty' : ''].join(' ');
+      return el('div', canChat ? { class: cls, role: 'button', tabindex: '0', 'aria-label': `Chat with ${name}${unread ? `, ${unread} new` : ''}`, onclick: () => app.openChat(id) } : { class: cls },
+        icon,
+        el('span', { class: 'chip-name' }, `${bot ? '🤖 ' : ''}${name}${id === you ? ' (you)' : ''}`, canChat ? el('span', { class: 'chat-icon', 'aria-hidden': 'true' }, ' 💬') : null),
+        unread ? el('span', { class: 'chat-badge', 'aria-hidden': 'true' }, String(unread)) : null,
+        el('span', { class: 'chip-stats' }, stats));
+    };
+    strip.replaceChildren(
+      ...g.players.map((p) => chip(p.id, p.name, app.swatch(p, g.players), `$${p.cash}${p.out ? ' · out' : ''}${p.connected ? '' : ' · offline'}`,
+        { active: p.id === g.actor, away: !p.connected, out: p.out, bot: p.bot })),
+      ...view.lobby.players.filter((p) => p.waiting).map((p) => chip(p.id, p.name, el('span', { class: 'pot-icon' }, '🙋'), 'waiting', {})),
+    );
+  }
+
+  function alertTurn() {
+    const g = view.game;
+    const you = view.you.id;
+    const now = g.phase === 'ended' ? null
+      : g.trade?.to === you ? ['Trade offer!', `trade ${g.trade.from} ${JSON.stringify(g.trade.give)} ${JSON.stringify(g.trade.get)}`]
+        : g.actor !== you ? null
+          : g.phase === 'auction' ? ['Your bid!', `auction ${g.round} ${g.auction.pos}`]
+            : g.phase === 'pick' ? ['Pick a piece!', 'pick'] : ['Your turn!', `turn ${g.round} ${g.turn}`];
+    if (!now || now[1] === alerted) return;
+    alerted = now[1];
+    app.turnAlert(now[0]);
+  }
+
+  return {
+    /** Show the latest state. */
+    render(state) {
+      view = state;
+      renderStrip();
+      alertTurn();
+      controls.replaceChildren(...(view.game.phase === 'ended'
+        ? [el('button', { type: 'button', class: 'big', onclick: () => app.send('playAgain') }, 'Play again')] : []));
+      if (!timer) timer = setTimeout(draw, DRAW_WAIT_MS);
+    },
+    onEvents(list) {
+      events.push(...list);
+      if (view && !timer) timer = setTimeout(draw, DRAW_WAIT_MS);
+    },
+    /** The game is over or this phone left it: forget everything. */
+    close() {
+      clearTimeout(timer);
+      if (screen) screen.unmount();
+      screen = view = timer = alerted = null;
+      events = [];
+    },
+  };
+}

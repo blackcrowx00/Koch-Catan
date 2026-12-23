@@ -180,3 +180,11 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-12-22: **Main lobby in front of Catan** (asked for by the user; straight to `main` at their request). Everyone joins it, chats as a group, and votes; only the host's pick on the admin page opens a game. Reason: the Pixel should host more than one game, and the family decides together. Same page, seats, and connection as Catan's lobby, so nobody joins twice.
 - 2026-12-22: **Monopoly is listed as "Coming soon"** (`ready: false` in `shared/games.js`): it can be voted for, and the server refuses to open it, because the game doesn't exist yet.
 - 2026-12-22: Ending a Catan game returns to the Catan start page, not the main lobby, so "play again" works as before. The main lobby holds up to 4 people, the same seats as Catan.
+
+## 2026-12-23: Leadville-opoly
+- 2026-12-23: **Leadville-opoly replaces the "Kocher Monopoly" button** (approved by the user). The user's sister built it with her own Claude as a self-contained folder; it stays in `property-game/` with its own rules, config, and tests, so she can keep working on it. Reason: its own name and board, and no risk to Catan's code.
+- 2026-12-23: **One shape for every game** (`server/games.js`), so the server doesn't know which game is running. Reason: a third game needs an engine and a screen, not server changes.
+- 2026-12-23: Leadville-opoly takes 2-4 players (its rule 1); Catan still needs 3. Ending a game returns to that game's own start page.
+- 2026-12-23: Its computer players pay less for mortgaged places, charge double when a trade completes someone's set (counting every place in the trade), and take back an unanswered offer after 30 seconds (`offerWaitMs`). Reason: they could be tricked, and they waited forever.
+- 2026-12-23: Its end screen shows each player's total. Reason: most games end on points at round 25, and cash alone makes the right winner look wrong.
+- 2026-12-23: Owned places show the owner's initial and a dark outline as well as their color. Reason: color is never the only clue, and white was invisible on the cream spaces.

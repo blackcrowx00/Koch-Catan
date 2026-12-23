@@ -45,10 +45,11 @@
 
     <section class="card" id="setupCard" hidden>
       <button type="button" id="hubBtn" class="secondary wide">← Back to the main lobby</button>
-      <h2>Before the game</h2>
+      <h2 id="setupTitle">Before the game</h2>
       <h3>Seats (clockwise around the table)</h3>
       <ul id="seats" class="players"></ul>
       <button type="button" id="addBotBtn" class="secondary wide">🤖 Add computer player</button>
+      <div id="catanRules">
       <h3>Rules</h3>
       <div class="picker">
         <span class="picker-label">VP to win</span>
@@ -58,6 +59,7 @@
       </div>
       <div id="modules" class="stack"></div>
       <div id="boards" class="stack"></div>
+      </div>
       <p class="muted" id="startHint"></p>
       <button type="button" id="startBtn" class="big">Start game</button>
     </section>

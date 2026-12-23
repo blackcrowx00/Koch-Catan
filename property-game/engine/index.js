@@ -1,4 +1,4 @@
-import { BOARD, RULES, CARDS, LEVELS, RUNS, PIECES } from '../config.js';
+import { BOARD, RULES, PLAYERS, CARDS, LEVELS, RUNS, PIECES } from '../config.js';
 import { die, u32 } from './rng.js';
 
 export const INTENTS = ['roll', 'payJail', 'useCard', 'buy', 'leave', 'auction', 'bid', 'passBid', 'endTurn',
@@ -77,7 +77,7 @@ function advancePick(s) {
   if (i >= 0) s.turn = i; else { s.phase = 'roll'; s.turn = s.players.findIndex(p => !p.out); }
 }
 export function createGame({ players, seed, rules = {} }) {
-  if (!players || players.length < 2 || players.length > 4) throw new Error('2 to 4 players');
+  if (!players || players.length < PLAYERS.min || players.length > PLAYERS.max) throw new Error(`${PLAYERS.min} to ${PLAYERS.max} players`);
   const r = { ...RULES, ...rules };
   const rng = { seed, count: 0 }, decks = {};
   for (const name in CARDS) {
@@ -136,6 +136,7 @@ function move(s, p, n, ev, noRent) {
 function finish(s) {
   const worth = p => p.cash + Object.keys(s.owners).reduce((n, i) => n + (s.owners[i] === p.id ? BOARD[i].price * (s.mortgaged[i] ? 0.5 : 1) + lvl(s, i) * BOARD[i].cost : 0), 0);
   s.phase = 'ended'; s.auction = s.trade = null;
+  s.totals = Object.fromEntries(alive(s).map(p => [p.id, worth(p)])); // shown on the end screen
   s.winner = s.players.filter(p => !p.out).sort((a, b) => worth(b) - worth(a))[0].id;
 }
 function nextTurn(s) {
@@ -281,33 +282,38 @@ export function gameView(state, viewerId, connected) {
 export const filterEvent = event => copy(event);
 // Computer players. They only use their own view of the game.
 const RESERVE = 150;
-// What a place is worth to a player: double if it completes their set or is part of a set they already hold.
-function value(view, id, i) {
-  const rest = spots(BOARD[i].set).filter(j => j !== i);
-  const key = BOARD[i].type === 'place' && rest.every(j => view.owners[j] === id);
-  return BOARD[i].price * (key ? 2 : 1);
-}
+// Does this player own the rest of the set this place is in?
+const completes = (owners, id, i) => BOARD[i].type === 'place' && spots(BOARD[i].set).every(j => j === i || owners[j] === id);
+const buyBack = i => Math.ceil(BOARD[i].price * 55 / 100);
+// What a place is worth to a player: double if it completes their set, less the cost of buying back a mortgage.
+const value = (view, id, i, owners = view.owners) => BOARD[i].price * (completes(owners, id, i) ? 2 : 1) - (view.mortgaged[i] ? buyBack(i) : 0);
 function goodTrade(view, id) {
   const t = view.trade;
-  const worth = o => o.places.reduce((n, i) => n + value(view, id, i), 0) + o.cash + o.cards * 50;
-  // Charge double for a place that completes the other player's set.
-  const extra = t.get.places.filter(i => value(view, id, i) === BOARD[i].price && value(view, t.from, i) > BOARD[i].price).reduce((n, i) => n + BOARD[i].price, 0);
-  return worth(t.give) > 0 && worth(t.give) >= worth(t.get) + extra;
+  // Look at the sets as they will be after the trade, so that several places of one set count together.
+  const then = { ...view.owners };
+  for (const i of t.give.places) then[i] = id;
+  for (const i of t.get.places) then[i] = t.from;
+  const worth = (o, owners) => [...new Set(o.places)].reduce((n, i) => n + value(view, id, i, owners), 0) + o.cash + o.cards * view.rules.jailFee;
+  // Charge double for places that complete the other player's set.
+  const extra = t.get.places.filter(i => completes(then, t.from, i) && !completes(view.owners, id, i)).reduce((n, i) => n + BOARD[i].price, 0);
+  return worth(t.give, then) > 0 && worth(t.give, then) >= worth(t.get, view.owners) + extra;
 }
 // Offer double price for the one place missing from a set. At most one offer per round.
 function offer(view, me) {
   if (!view.prompt.trade || view.asked?.[me.id] === view.round) return null;
   for (let i = 0; i < BOARD.length; i++) {
-    const owner = view.owners[i], cash = BOARD[i].price * 2;
+    const owner = view.owners[i], cash = BOARD[i].price * 2 - (view.mortgaged[i] ? buyBack(i) : 0);
     if (BOARD[i].type !== 'place' || !owner || owner === me.id || me.cash - cash < RESERVE) continue;
-    if (!view.prompt.trade[owner]?.places.includes(i) || value(view, me.id, i) === BOARD[i].price) continue;
+    if (!view.prompt.trade[owner]?.places.includes(i) || !completes(view.owners, me.id, i)) continue;
     return { type: 'propose', playerId: me.id, to: owner, give: { places: [], cash, cards: 0 }, get: { places: [i], cash: 0, cards: 0 } };
   }
   return null;
 }
-export function decide(view, playerId) {
+// memo: an object to keep notes in between calls. now: the time in milliseconds. Without them it waits for ever for an answer to its own offer.
+export function decide(view, playerId, memo = {}, now = 0) {
   if (view.you !== playerId || !view.prompt) return null;
   const { choices, manage: list } = view.prompt;
+  if (view.trade?.from !== playerId) memo.offerSince = null;
   if (view.trade?.to === playerId) return { type: goodTrade(view, playerId) ? 'accept' : 'reject', playerId };
   if (view.actor !== playerId) return null;
   const me = view.players.find(p => p.id === playerId);
@@ -322,17 +328,20 @@ export function decide(view, playerId) {
   if (view.phase === 'pick') return go('pickPiece', { piece: choices.find(c => c.type === 'pickPiece').piece });
   if (view.phase === 'auction') {
     const i = view.auction.pos, mine = value(view, playerId, i);
-    const completes = mine > BOARD[i].price;
-    const blocks = BOARD[i].type === 'place' && view.players.some(p => p.id !== playerId && !p.out && value(view, p.id, i) > BOARD[i].price);
-    const limit = Math.min(completes ? mine * 0.75 : blocks ? BOARD[i].price * 1.2 : BOARD[i].price * 0.9, me.cash - (completes ? 0 : RESERVE));
+    const key = completes(view.owners, playerId, i);
+    const blocks = view.players.some(p => p.id !== playerId && !p.out && completes(view.owners, p.id, i));
+    const limit = Math.min(key ? mine * 0.75 : blocks ? BOARD[i].price * 1.2 : BOARD[i].price * 0.9, me.cash - (key ? 0 : RESERVE));
     const bid = choices.find(c => c.type === 'bid');
     return bid && bid.amount <= limit ? go('bid', { amount: bid.amount }) : go('passBid');
   }
   // Wait for an answer to our own offer, so that rolling does not wipe it.
-  if (view.trade?.from === playerId) return null;
+  if (view.trade?.from === playerId) {
+    memo.offerSince ??= now;
+    return now - memo.offerSince >= view.rules.offerWaitMs ? go('reject') : null;
+  }
   if (view.phase === 'buy') {
-    const completes = value(view, playerId, me.pos) > BOARD[me.pos].price;
-    return go(has('buy') && me.cash - BOARD[me.pos].price >= (completes ? 0 : RESERVE) ? 'buy' : 'auction');
+    const key = completes(view.owners, playerId, me.pos);
+    return go(has('buy') && me.cash - BOARD[me.pos].price >= (key ? 0 : RESERVE) ? 'buy' : 'auction');
   }
   const cost = m => m.type === 'build' ? BOARD[m.pos].cost : Math.ceil(BOARD[m.pos].price * 55 / 100);
   for (const type of ['unmortgage', 'build']) {
@@ -370,7 +379,7 @@ export function kickPlayer(state, playerId) {
   if (state.phase === 'ended' || !by(state, playerId) || by(state, playerId).out) return fail('player', 'Cannot remove that player.');
   const s = copy(state), ev = [{ type: 'kicked', playerId }];
   const current = s.players[s.turn].id === playerId, bidding = s.phase === 'auction' && s.auction.turn === playerId;
-  release(s, by(s, playerId), null);
+  release(s, by(s, playerId), null); by(s, playerId).kicked = true;
   if (s.auction) { s.auction.in = s.auction.in.filter(id => id !== playerId); if (s.auction.leader === playerId) Object.assign(s.auction, { leader: null, bid: 0 }); }
   if (alive(s).length < 2 || (s.votes.length && voted(s))) finish(s);
   else if (s.phase === 'pick') advancePick(s);

@@ -4,8 +4,7 @@
 
 import crypto from 'node:crypto';
 import { baseConfig } from '../shared/config.js';
-import { createGame, applyAction } from '../shared/engine.js';
-import { kickPlayer, skipTurn, resolvePrompt } from '../shared/admin.js';
+import { rulesFor } from './games.js';
 import { BOARDS } from '../shared/boards/index.js';
 import { MODULES } from '../shared/modules/index.js';
 import { THEMES, DEFAULT_THEME } from '../shared/themes.js';
@@ -18,21 +17,13 @@ export function cleanName(raw, maxLength) {
 }
 const SEEN_LIMIT = 100;
 
-// Game intents a player may send; the server fills in playerId from the socket.
-export const GAME_INTENTS = new Set([
-  'rollForOrder', 'placeSetup', 'rollDice', 'build', 'discard', 'moveRobber',
-  'proposeTrade', 'respondTrade', 'cancelTrade', 'bankTrade', 'endTurn',
-  // Family-rule modules (rejected by the engine unless the module is on).
-  'potRoll', 'buildWall', 'moveBoat',
-]);
-
 export function createSession({ store = null, randomSeed = () => crypto.randomBytes(4).readUInt32LE(0) } = {}) {
   const s = {
     lobbyVersion: 0,
     nextId: 1,
     seats: [],               // [{ id, name, token }] in seat order
     settings: { vpTarget: baseConfig.vpTarget, modules: [...baseConfig.lobbyDefaults.modules], board: baseConfig.lobbyDefaults.board, theme: DEFAULT_THEME },
-    picked: null,            // the game the host opened from the main lobby (shared/games.js); null = main lobby
+    picked: null,            // the game the host opened from the main lobby (shared/games.js), also while it runs; null = main lobby
     votes: {},               // playerId -> game id, while in the main lobby
     game: null,
     seen: {},                // playerId -> recent clientActionIds
@@ -42,6 +33,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
   const loaded = store && store.load();
   if (loaded && loaded.session) Object.assign(s, loaded.session, { reclaims: [] });
+  if (s.picked && !gameById(s.picked)) s.picked = null; // a game that is no longer listed
   if (s.game && !s.picked) s.picked = 'catan'; // a game saved before the main lobby existed
 
   function persist({ snapshot = false } = {}) {
@@ -68,6 +60,9 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
   return {
     get state() { return s; },
+
+    /** The rules of the picked (or running) game: server/games.js. Catan until the host picks. */
+    get rules() { return rulesFor(s.picked); },
 
     /** The version clients must send back as expectedVersion. */
     version() { return s.game ? s.game.version : s.lobbyVersion; },
@@ -186,7 +181,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
     intent(playerId, msg) {
       if (!seatById(playerId)) return fail('NOT_JOINED', 'You have not joined.');
-      if (msg.type !== 'playAgain' && !GAME_INTENTS.has(msg.type)) return fail('UNKNOWN_TYPE', `Unknown message type: ${msg.type}`);
+      if (msg.type !== 'playAgain' && !this.rules.intents.has(msg.type)) return fail('UNKNOWN_TYPE', `Unknown message type: ${msg.type}`);
       if (typeof msg.clientActionId !== 'string' || !msg.clientActionId || msg.clientActionId.length > 64) {
         return fail('BAD_ACTION_ID', 'Missing clientActionId.');
       }
@@ -203,7 +198,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
 
       if (!s.game) return fail('NO_GAME', 'The game has not started.');
       const { clientActionId, expectedVersion, ...fields } = msg;
-      const res = applyAction(s.game, { ...fields, playerId });
+      const res = this.rules.applyAction(s.game, { ...fields, playerId });
       if (res.error) return { error: res.error };
       markSeen(playerId, clientActionId);
       setGame(res.state);
@@ -270,19 +265,19 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
     startGame({ seed } = {}) {
       if (s.game) return fail('GAME_STARTED', 'A game is already running.');
       const n = s.seats.length;
-      if (n < baseConfig.minPlayers || n > baseConfig.maxPlayers) {
-        return fail('PLAYER_COUNT', `Need ${baseConfig.minPlayers}-${baseConfig.maxPlayers} players (have ${n}).`);
+      const { minPlayers, maxPlayers } = this.rules;
+      if (n < minPlayers || n > maxPlayers) {
+        return fail('PLAYER_COUNT', `Need ${minPlayers}-${maxPlayers} players (have ${n}).`);
       }
-      const game = createGame({
-        players: s.seats.map(({ id, name, color }) => ({ id, name, color })),
+      const game = this.rules.createGame({
+        players: s.seats.map(({ id, name, color, bot }) => ({ id, name, color, bot: Boolean(bot) })),
         seed: seed ?? randomSeed(),
-        rules: { vpTarget: s.settings.vpTarget, modules: s.settings.modules },
-        board: s.settings.board,
+        settings: s.settings,
       });
       // Versions keep counting up across games so stale clients are always caught.
       game.version = s.lobbyVersion + 1;
       s.seen = {};
-      s.picked = 'catan'; // ending the game goes back to Catan's start page
+      s.picked ||= 'catan'; // ending the game goes back to its own start page
       s.votes = {};
       if (store) store.clearSnapshots();
       setGame(game);
@@ -299,8 +294,8 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
       return { ok: true };
     },
 
-    resolvePrompt(playerId) { return this.adminGameOp(() => resolvePrompt(s.game, playerId)); },
-    skipTurn() { return this.adminGameOp(() => skipTurn(s.game)); },
+    resolvePrompt(playerId) { return this.adminGameOp(() => this.rules.resolvePrompt(s.game, playerId)); },
+    skipTurn() { return this.adminGameOp(() => this.rules.skipTurn(s.game)); },
 
     kickPlayer(playerId) {
       const seat = seatById(playerId);
@@ -312,7 +307,7 @@ export function createSession({ store = null, randomSeed = () => crypto.randomBy
         persist();
         return { ok: true, revoked: playerId };
       }
-      const res = this.adminGameOp(() => kickPlayer(s.game, playerId));
+      const res = this.adminGameOp(() => this.rules.kickPlayer(s.game, playerId));
       if (res.error) return res;
       seat.token = null; // the token stops working
       persist();

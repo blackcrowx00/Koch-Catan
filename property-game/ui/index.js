@@ -2,7 +2,7 @@ import { BOARD, COLORS, LEVELS, RUNS, TITLE, SUBTITLE } from '../config.js';
 import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
-const CSS = `.lv{font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
+const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
 .lv .w{overflow:hidden;background:#dce8e2}
 .lv .w.z{height:60vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .lv .b{position:relative;display:grid;grid-template:150px repeat(9,140px) 150px/150px repeat(9,100px) 150px;width:max-content;transform-origin:0 0;background:#c9d3bc;border:10px solid #6b4a32}
@@ -15,10 +15,10 @@ const CSS = `.lv{font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;paddin
 .lv .s.fee{background:#8c3b2e;color:#fff3dc;border:5px solid #f0c75e}
 .lv .s.water{background:#1f5f78;color:#fff3dc;border:5px solid #a9dbe0}
 .lv .s.k{background:#e9b949;border:8px double #3b2f22}
-.lv .s.card{background:#fbe3a2;border:4px solid #3b2f22}.lv .s.card + .x{}
-.lv .s.card b,.lv .s.card span{position:relative;z-index:1;align-self:stretch;background:#fbf5e6;padding:2px}
+.lv .s.draw{background:#fbe3a2;border:4px solid #3b2f22}
+.lv .s.draw b,.lv .s.draw span{position:relative;z-index:1;align-self:stretch;background:#fbf5e6;padding:2px}
 .lv .s svg.full{position:absolute;inset:0;width:100%;height:100%;margin:0}
-.lv .s.card i.c{display:none}
+.lv .s.draw i.c{display:none}
 .lv .h{grid-area:2/2/11/11;position:relative;background:url("${photo}") center/cover}
 .lv .roll{display:flex;justify-content:center;gap:24px}.lv .h .roll{position:absolute;left:18%;right:0;top:78%}.lv .die{width:170px;height:170px;filter:drop-shadow(0 8px 6px #0007)}.lv .mini .die{width:44px;height:44px}.lv .mini{gap:8px}
 .lv .go .die{animation:lv-tumble .9s ease-out}@keyframes lv-tumble{0%{transform:translateY(-90px) rotate(-540deg) scale(.6)}60%{transform:translateY(14px) rotate(20deg)}100%{transform:none}}
@@ -26,7 +26,11 @@ const CSS = `.lv{font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;paddin
 .lv .g{position:absolute;left:30px;right:30px;top:50%;transform:translateY(-50%) rotate(35deg);background:#f3e2bdee;color:#6b3f2a;border:10px double #6b3f2a;border-radius:30px;padding:24px 6px;font-size:66px;line-height:1.25;font-weight:bold;text-align:center}.lv .g small{display:block;font-size:36px;color:#2f5d43}
 .lv .q{position:absolute;width:230px;height:140px;border:5px dashed #2f5d43;border-radius:18px;transform:rotate(-6deg);background:#f3e2bddd;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;text-align:center}
 .lv button{min-height:48px;min-width:96px;margin:4px;font:bold 16px Georgia,serif;background:#2f5d43;color:#fff8e7;border:2px solid #3b2f22;border-radius:8px}
-.lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{width:24px;height:24px}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
+.lv .o{position:absolute;right:5px;top:5px;z-index:1;min-width:20px;padding:2px 3px;background:#fff8e7;color:#3b2f22;border:1px solid #3b2f22;border-radius:4px;font:bold 14px/1 Georgia,serif}
+.lv h3{font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
+.lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
+@media (prefers-reduced-motion:reduce){.lv *{animation:none!important}}
+.lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{flex:none;width:28px;height:28px;min-height:0;margin:0}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
 const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
@@ -68,12 +72,12 @@ export function mount(container, { send }) {
     const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
-      return `<div class="s ${corner ? 'k' : sp.type}" style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)}` : ''}">
-        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
+      return `<div class="s ${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}" style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
+        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
         <div class="d">${v.players.filter(p => !p.out && p.pos === i).map(p => `<span class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
     }).join('');
     const a = who(v.actor), at = v.auction ? v.auction.pos : a?.pos ?? 0;
-    const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>` :
+    const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>${v.totals ? `<div>Cash, places and buildings:</div>${v.players.filter(p => p.id in v.totals).sort((x, y) => v.totals[y.id] - v.totals[x.id]).map(p => `<div><b>${esc(p.name)}</b> $${v.totals[p.id]}</div>`).join('')}` : ''}` :
       `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round} of ${v.rules.rounds}</div><div><b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}</div>
       ${v.card ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b><br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} paid ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}`;
     const open = name => () => { panel = panel === name ? null : name; draw(); };

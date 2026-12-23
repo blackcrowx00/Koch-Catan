@@ -9,6 +9,7 @@ import { VERSION } from './shared/version.js';
 import { createBoardView, ICON, PLAYER_COLORS, COLOR_NAMES, inkOn, playerLabels, playerColor } from './board.js';
 import { describe, cardsText, DIE } from './format.js';
 import { renderOffers, openTradeSheet } from './trade.js';
+import { createLeadvilleScreen } from './leadville.js';
 
 applyTheme();
 
@@ -184,6 +185,9 @@ const me = () => game() && game().players.find((p) => p.id === youId());
 const nameOf = (id) => ((game() && game().players.find((p) => p.id === id)) || view.lobby.players.find((p) => p.id === id))?.name || '?';
 /** In the main lobby: no game running and the host hasn't picked one (never in pass and play). */
 const inHub = () => Boolean(view && view.hub && view.mode === 'lobby' && !view.hub.picked);
+/** Leadville-opoly is the picked (or running) game; it has its own screen (leadville.js). */
+const isLeadville = () => Boolean(view && view.hub && view.hub.picked === 'leadville');
+const pickedGame = () => view && view.hub && view.hub.games.find((g) => g.id === view.hub.picked);
 /** On the waiting list while a game runs (sees the lobby, can chat, plays next game). */
 const isWaiting = () => Boolean(view && view.waiting);
 
@@ -204,13 +208,14 @@ const net = (LOCAL ? createLocalConnection : createConnection)({
   onState(state) {
     // Pass and play: a short chime when the phone has to go to someone else.
     if (state.pass && (!view || !view.pass || view.pass.to !== state.pass.to)) chime();
-    const before = view && view.game && view.you && view.game.prompt ? view.game.prompt.kind : null;
-    const prevTurn = view && view.game && view.game.turn;
+    const wasCatan = view && !isLeadville();
+    const before = wasCatan && view.game && view.you && view.game.prompt ? view.game.prompt.kind : null;
+    const prevTurn = wasCatan && view.game && view.game.turn;
     view = state;
     // The admin's theme for everyone; pass and play keeps this phone's last one.
     applyTheme(state.lobby && state.lobby.settings ? state.lobby.settings.theme : undefined);
     // A new regular roll: tumble the dice before showing the result.
-    const t = state.game && state.game.turn;
+    const t = !isLeadville() && state.game && state.game.turn;
     if (prevTurn && t && t.dice && (!prevTurn.dice || prevTurn.number !== t.number)) startRoll(t.dice);
     const after = state.game && state.you && state.game.prompt ? state.game.prompt.kind : null;
     if (!state.local && before !== null && after && ACT_NOW[after] && !ACT_NOW[before]) turnAlert(ACT_NOW[after]);
@@ -233,6 +238,7 @@ const net = (LOCAL ? createLocalConnection : createConnection)({
     if (msg.type === 'chat') onChatMessage(msg.message);
   },
   onEvent(events) {
+    if (isLeadville()) { leadville.onEvents(events); showEvents(events.filter((e) => e.type === 'waitingJoined')); return; }
     // Pot and turn-order rolls aren't in the turn's dice, so they animate from the event.
     for (const e of events) {
       if (e.type === 'potRolled') startRoll(e.dice, { keepMs: 2500 });
@@ -315,7 +321,7 @@ function renderLobby() {
   const inGame = view.mode === 'game';
   const hub = inHub();
 
-  $('lobbyTitle').textContent = hub ? 'Main lobby' : 'Family Catan';
+  $('lobbyTitle').textContent = hub ? 'Main lobby' : isLeadville() ? pickedGame().name : 'Family Catan';
   $('colorBox').hidden = hub;
   renderHub(Boolean(meSeat));
 
@@ -365,7 +371,7 @@ function renderLobby() {
           : 'Waiting for the host to start the game.';
   // The chosen map, in bold with its emoji (asked for in the 2026-11-30 test notes).
   const map = (lobby.maps || []).find((m) => m.id === lobby.settings.board);
-  $('mapLine').hidden = inGame || hub || !lobby.settings.board;
+  $('mapLine').hidden = inGame || hub || isLeadville() || !lobby.settings.board;
   $('mapLine').replaceChildren('Map: ', el('b', {}, `${map?.icon || '🗺️'} ${map?.name || lobby.settings.board}${map?.boats ? ' ⛵' : ''}`), ...(map?.beta ? [el('span', { class: 'beta-tag' }, 'Test map')] : []));
 
   if (inGame && !view.you) {
@@ -527,7 +533,7 @@ function onBoardTap(hit) {
 function renderGame() {
   // Pass and play: nothing of the game draws while the phone is covered (timers from the
   // dice animation or the robber flash call this directly).
-  if (view.pass || view.mode !== 'game' || !view.you || isWaiting()) return;
+  if (view.pass || view.mode !== 'game' || !view.you || isWaiting() || isLeadville()) return;
   const g = game();
   $('lobbyScreen').hidden = true;
   $('gameScreen').hidden = false;
@@ -807,7 +813,7 @@ function chatBubble(m) {
 /** Redraw whichever screen is showing (game or lobby), keeping an open chat. */
 function refreshScreen() {
   if (!view) return;
-  if ($('gameScreen').hidden) renderLobby(); else if (game()) renderGame();
+  if (!$('leadvilleScreen').hidden) renderLeadville(); else if ($('gameScreen').hidden) renderLobby(); else if (game()) renderGame();
 }
 
 function onChatMessage(m) {
@@ -991,7 +997,9 @@ function render() {
   if (screen !== render.screen) { render.screen = screen; window.scrollTo(0, 0); }
   if (view.mode === 'local-setup') { leaveGame(); $('lobbyScreen').hidden = true; renderLocalSetup(); return; }
   if (view.pass) { leaveGame(); $('lobbyScreen').hidden = true; renderPass(); return; }
-  if (view.mode === 'game' && view.you && game() && !isWaiting()) renderGame();
+  const playing = view.mode === 'game' && view.you && game() && !isWaiting();
+  if (playing && isLeadville()) renderLeadville();
+  else if (playing) renderGame();
   else { leaveGame(); renderLobby(); }
 }
 
@@ -1001,6 +1009,22 @@ function leaveGame() {
   if (document.body.classList.contains('board-full')) setFull(false);
   $('gameScreen').hidden = true;
   $('winScreen').hidden = true;
+  $('leadvilleScreen').hidden = true;
+  leadville.close();
+}
+
+// ---------------------------------------------------------------------------
+// Leadville-opoly
+
+const leadville = createLeadvilleScreen(
+  { strip: $('leadvilleStrip'), board: $('leadvilleBoard'), controls: $('leadvilleControls') },
+  { el, swatch, send, openChat, turnAlert, unreadFor: (id) => chat.unread[id] || 0 },
+);
+
+function renderLeadville() {
+  $('lobbyScreen').hidden = true;
+  $('leadvilleScreen').hidden = false;
+  leadville.render(view);
 }
 
 // ---------------------------------------------------------------------------

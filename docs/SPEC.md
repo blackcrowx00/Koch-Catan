@@ -86,6 +86,11 @@ Family rules and expansions are modules that hook into the base engine. The base
 
 Changing this list needs a DECISIONS entry.
 
+### More than one game
+- `shared/games.js` lists the games in the main lobby; `server/games.js` gives each one the same shape: `createGame`, `applyAction`, `gameView`, `filterEvent`, `decide`, `resolvePrompt`, `skipTurn`, `kickPlayer`, its `intents`, and its player limits. The session, saves, sockets, and computer players use only that shape.
+- `hub.picked` is the id of the open or running game. Its engine must follow the same rules as `shared/`: pure, seeded, `version` +1 per action, `phase: 'ended'` with a `winner`.
+- Leadville-opoly lives in `property-game/`. The server serves only its `ui/`, `engine/`, and `config.js` to phones; `client/leadville.js` puts its screen inside the app. Its messages are the `INTENTS` list in `property-game/engine/index.js`.
+
 ## Game state (sketch)
 ```
 GameState {

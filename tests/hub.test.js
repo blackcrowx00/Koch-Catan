@@ -1,5 +1,5 @@
 // Main lobby: everyone joins, chats as a group, and votes; the host opens a game for all phones.
-import { test } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,15 +16,20 @@ const withPlayers = (s = createSession()) => {
   return { s, ids };
 };
 
-test('hub: Catan is ready and Monopoly is listed as coming soon', () => {
-  assert.deepEqual(GAMES.map((g) => [g.id, g.ready]), [['catan', true], ['monopoly', false]]);
+// A game that is listed but not ready yet, for the "Coming soon" checks.
+const SOON = { id: 'soon', name: 'Soon', icon: '?', description: '', ready: false };
+before(() => { GAMES.push(SOON); });
+after(() => { GAMES.splice(GAMES.indexOf(SOON), 1); });
+
+test('hub: Catan and Leadville-opoly are ready to play', () => {
+  assert.deepEqual(GAMES.filter((g) => g !== SOON).map((g) => [g.id, g.ready]), [['catan', true], ['leadville', true]]);
 });
 
 test('hub: a vote can be cast, changed, and taken back; unknown games and strangers are refused', () => {
   const { s, ids } = withPlayers();
   assert.ok(s.voteGame(ids[0], 'catan').ok);
-  assert.ok(s.voteGame(ids[0], 'monopoly').ok);
-  assert.deepEqual(s.state.votes, { [ids[0]]: 'monopoly' });
+  assert.ok(s.voteGame(ids[0], 'soon').ok);
+  assert.deepEqual(s.state.votes, { [ids[0]]: 'soon' });
   assert.ok(s.voteGame(ids[0], null).ok);
   assert.deepEqual(s.state.votes, {});
   assert.equal(s.voteGame(ids[0], 'constructor').error.code, 'BAD_GAME');
@@ -43,7 +48,7 @@ test('hub: leaving or being removed drops the vote', () => {
 test('hub: the host opens a ready game, votes reset, and can go back to the main lobby', () => {
   const { s, ids } = withPlayers();
   s.voteGame(ids[0], 'catan');
-  assert.equal(s.pickGame('monopoly').error.code, 'NOT_READY');
+  assert.equal(s.pickGame('soon').error.code, 'NOT_READY');
   assert.equal(s.pickGame('nope').error.code, 'BAD_GAME');
   assert.equal(s.state.picked, null);
   assert.ok(s.pickGame('catan').ok);
@@ -115,7 +120,7 @@ test('hub over the server: group chat, votes, and the host moving every phone', 
     await b.until((s) => s.hub.votes[ann] === 'catan');
     a.send('pickGame', { game: 'catan' });
     assert.equal((await a.next('error')).code, 'NOT_ADMIN');
-    host.send('pickGame', { game: 'monopoly' });
+    host.send('pickGame', { game: 'soon' });
     assert.equal((await host.next('error')).code, 'NOT_READY');
     host.send('pickGame', { game: 'catan' });
     await Promise.all([a, b, stranger].map((c) => c.until((s) => s.hub.picked === 'catan' && s.mode === 'lobby')));

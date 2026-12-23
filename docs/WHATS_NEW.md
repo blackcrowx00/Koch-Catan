@@ -2,6 +2,13 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## main, 2026-12-23 (version 2026-12-23.1): Leadville-opoly
+
+- **A second game:** tap **Leadville-opoly** in the main lobby. Buy places around Leadville, build on full sets, trade, and collect the Dump pile. 2-4 players, 25 rounds, computer players welcome. Rules: `property-game/RULES.md`.
+- **Works like Catan:** same seats, chat, waiting list, saves, undo, and reconnects. The host page can answer for someone, skip a turn, or remove a player.
+- It replaces the "Kocher Monopoly" button. Catan's rules and screens haven't changed.
+- **Pages need a reload.** To install on the Pixel: `docs/GAME_DAY.md` ("Updating to a new build").
+
 ## main, 2026-12-22 (version 2026-12-22.1): the main lobby
 
 - **Main lobby:** everyone lands here first. There's a group chat, and a button for each game to say what you want to play (tap again to take it back).

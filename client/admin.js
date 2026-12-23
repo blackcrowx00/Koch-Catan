@@ -61,6 +61,8 @@ const MODULE_LABEL = {
 };
 const confirmThen = (text, fn) => () => { if (window.confirm(text)) fn(); };
 
+const isLeadville = () => Boolean(view && view.hub.picked === 'leadville');
+
 function nameOf(id) {
   const list = view.game ? view.game.players : view.lobby.players;
   return list.find((p) => p.id === id)?.name || '?';
@@ -101,7 +103,7 @@ function render() {
   $('pickCard').hidden = !hub;
   $('setupCard').hidden = inGame || hub;
   $('gameCard').hidden = !inGame;
-  $('logCard').hidden = !inGame;
+  $('logCard').hidden = !inGame || isLeadville();
   if (inGame) renderGame(); else if (hub) renderPick(); else renderSetup();
 }
 
@@ -133,6 +135,9 @@ function renderSetup() {
     el('button', { type: 'button', class: 'secondary', 'aria-label': `Remove ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the lobby?`, () => send('kickPlayer', { playerId: p.id })) }, '✕'))));
   if (!lobby.players.length) $('seats').replaceChildren(el('li', { class: 'muted' }, 'No one has joined yet.'));
 
+  $('setupTitle').textContent = `Before the game: ${view.hub.games.find((g) => g.id === view.hub.picked).name}`;
+  $('catanRules').hidden = isLeadville(); // points, family rules, and maps are Catan's
+
   const s = lobby.settings;
   $('vp').textContent = s.vpTarget;
   $('vpDown').disabled = s.vpTarget <= 3;
@@ -162,7 +167,11 @@ $('skipBtn').addEventListener('click', confirmThen('Skip the current turn? Any p
 $('undoBtn').addEventListener('click', confirmThen('Undo the last action?', () => send('undo')));
 $('resetBtn').addEventListener('click', confirmThen('End this game for everyone and go back to the lobby?', () => send('resetGame')));
 
+// What Leadville-opoly is waiting for, by phase.
+const LEADVILLE_STEP = { pick: 'picking a piece', roll: 'roll', buy: 'buy or not', auction: 'bid', end: 'end of turn' };
+
 function pendingFor(g, id) {
+  if (isLeadville()) return g.trade?.to === id ? 'trade answer' : g.actor === id ? LEADVILLE_STEP[g.phase] : null;
   if (g.phase === 'orderRoll') return g.orderRoll.pending.includes(id) ? 'turn-order roll' : null;
   if (g.phase === 'setup') return g.setup.order[g.setup.index] === id ? `placing a ${g.setup.step}` : null;
   if (g.phase !== 'main') return null;
@@ -172,11 +181,18 @@ function pendingFor(g, id) {
   return null;
 }
 
-function renderGame() {
-  const g = view.game;
+function renderCatanStatus(g) {
   const active = g.turn ? g.turn.activePlayerId : g.setup ? g.setup.order[g.setup.index] : null;
   const phaseText = { orderRoll: 'Rolling for turn order', setup: 'Setup', main: `Turn ${g.turn?.number}`, ended: `Game over: ${g.winner ? nameOf(g.winner) : '?'} won` }[g.phase];
   $('gameStatus').textContent = `${phaseText}${active && g.phase !== 'ended' ? ` · ${nameOf(active)} (${g.turn ? g.turn.step : g.setup?.step || ''})` : ''} · VP to win: ${g.rules.vpTarget}`;
+}
+
+function renderGame() {
+  const g = view.game;
+  if (isLeadville()) {
+    $('gameStatus').textContent = g.phase === 'ended' ? `Game over: ${nameOf(g.winner)} won`
+      : `Round ${g.round} of ${g.rules.rounds} · ${nameOf(g.actor)} (${LEADVILLE_STEP[g.phase]})`;
+  } else renderCatanStatus(g);
   // People who joined during this game: ending the game seats them for the next one.
   const waiting = view.lobby.players.filter((p) => p.waiting).map((p) => p.name);
   if (waiting.length) $('gameStatus').append(el('div', { class: 'waiting-note' }, `🙋 Waiting to play: ${waiting.join(', ')}. Tap "End game and go back to the lobby" to seat them in a new game.`));
@@ -185,19 +201,20 @@ function renderGame() {
     const pending = pendingFor(g, p.id);
     return el('li', { class: p.connected ? '' : 'away' },
       el('span', { class: 'dot' }),
-      el('span', { class: 'name grow' }, `${p.bot ? '🤖 ' : ''}${p.name}${p.kicked ? ' (removed)' : ''}`,
-        el('small', { class: 'muted' }, ` ${p.vp} VP · ${p.handCount} card${p.handCount === 1 ? '' : 's'}${p.connected ? '' : ' · offline'}`)),
-      pending && !p.kicked ? el('button', { type: 'button', class: 'secondary', title: `Answer for them: ${pending}`, onclick: confirmThen(`Answer ${p.name}'s ${pending} with a random choice?`, () => send('resolvePrompt', { playerId: p.id })) }, `Resolve: ${pending}`) : null,
-      !p.kicked && g.phase !== 'ended' ? el('button', { type: 'button', class: 'secondary', 'aria-label': `Kick ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the game? Their pieces stay; their cards are removed.`, () => send('kickPlayer', { playerId: p.id })) }, 'Kick') : null);
+      el('span', { class: 'name grow' }, `${p.bot ? '🤖 ' : ''}${p.name}${p.kicked ? ' (removed)' : p.out ? ' (bankrupt)' : ''}`,
+        el('small', { class: 'muted' }, ` ${isLeadville() ? `$${p.cash}` : `${p.vp} VP · ${p.handCount} card${p.handCount === 1 ? '' : 's'}`}${p.connected ? '' : ' · offline'}`)),
+      pending && !p.kicked ? el('button', { type: 'button', class: 'secondary', title: `Answer for them: ${pending}`, onclick: confirmThen(`Answer ${p.name}'s ${pending} ${isLeadville() ? 'for them (roll, pass, say no, or end the turn)' : 'with a random choice'}?`, () => send('resolvePrompt', { playerId: p.id })) }, `Resolve: ${pending}`) : null,
+      !p.kicked && !p.out && g.phase !== 'ended' ? el('button', { type: 'button', class: 'secondary', 'aria-label': `Kick ${p.name}`, onclick: confirmThen(`Remove ${p.name} from the game? ${isLeadville() ? 'Their places go back to unsold.' : 'Their pieces stay; their cards are removed.'}`, () => send('kickPlayer', { playerId: p.id })) }, 'Kick') : null);
   }));
   $('skipBtn').disabled = g.phase === 'ended';
   $('undoBtn').disabled = view.admin.snapshots.length < 2;
 
   const snaps = view.admin.snapshots.slice(0, 8);
   $('snapshots').replaceChildren(...snaps.map((s, i) => el('div', { class: 'row' },
-    el('span', { class: 'grow muted' }, `${new Date(s.savedAt).toLocaleTimeString()} · ${s.phase}${s.turn ? ` turn ${s.turn}` : ''}${i === 0 ? ' (now)' : ''}`),
+    el('span', { class: 'grow muted' }, `${new Date(s.savedAt).toLocaleTimeString()} · ${s.phase}${s.turn ? ` ${isLeadville() ? 'round' : 'turn'} ${s.turn}` : ''}${i === 0 ? ' (now)' : ''}`),
     i === 0 ? null : el('button', { type: 'button', class: 'secondary', onclick: confirmThen('Go back to this save? Everything after it is lost.', () => send('loadSave', { version: s.version })) }, 'Load'))));
 
+  if (isLeadville()) return; // no log
   const lines = g.log.map((e) => describe(e, nameOf, null)).filter(Boolean);
   $('adminLog').replaceChildren(...lines.slice(-30).reverse().map((t) => el('li', {}, t)));
 }

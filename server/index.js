@@ -15,7 +15,6 @@ import { startMdns } from './mdns.js';
 import { createChat, EVERYONE } from './chat.js';
 import { createSession } from './session.js';
 import { createStore } from './store.js';
-import { gameView, filterEvent } from '../shared/views.js';
 import { botStep, BOT_NAMES } from './bots.js';
 import { GAMES } from '../shared/games.js';
 import { VERSION } from '../shared/version.js';
@@ -54,6 +53,7 @@ export function startServer({
   const serveStatic = makeStaticHandler({
     clientDir: path.join(root, 'client'),
     sharedDir: path.join(root, 'shared'),
+    propertyDir: path.join(root, 'property-game'),
   });
 
   const server = http.createServer((req, res) => {
@@ -126,13 +126,13 @@ export function startServer({
         players: seatsView(),
         settings: st.settings,
         maps: mapList(),
-        minPlayers: baseConfig.minPlayers,
+        minPlayers: session.rules.minPlayers,
         colors: baseConfig.colors,
-        maxPlayers: baseConfig.maxPlayers,
+        maxPlayers: session.rules.maxPlayers,
       },
       // On the waiting list: the game shows counts only, like the admin page.
       waiting: waitingSeat,
-      game: st.game ? markBots(gameView(st.game, c.admin || waitingSeat ? null : c.playerId, online)) : null,
+      game: st.game ? markBots(session.rules.gameView(st.game, c.admin || waitingSeat ? null : c.playerId, online)) : null,
     };
     if (c.admin) {
       base.admin = {
@@ -156,7 +156,7 @@ export function startServer({
       send(ws, { type: 'state', state: viewFor(c) });
       if (events.length) {
         const viewer = c.admin ? null : c.playerId;
-        send(ws, { type: 'event', events: events.map((e) => filterEvent(e, viewer)) });
+        send(ws, { type: 'event', events: events.map((e) => session.rules.filterEvent(e, viewer)) });
       }
     }
     scheduleBots();

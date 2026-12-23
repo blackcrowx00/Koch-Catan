@@ -1,4 +1,7 @@
-export const RULES = { startCash: 1500, startPay: 200, jailFee: 50, rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
+// Seats at the table.
+export const PLAYERS = { min: 2, max: 4 };
+// offerWaitMs: how long a computer player waits for an answer to its trade offer before taking it back.
+export const RULES = { offerWaitMs: 30000, startCash: 1500, startPay: 200, jailFee: 50, rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
 export const LEVELS = ['Tent', 'Camper', 'Cabin', 'Lodge'];
 export const RUNS = { 'Ski Cooper': ['Green', 'Blue', 'Black', 'Double Black'] };
 const P = (name, price, set) => ({ type: 'place', name, price, set, rent: price / 10, cost: price / 2 });

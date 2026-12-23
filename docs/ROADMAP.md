@@ -143,9 +143,10 @@ Done (details in `docs/WHATS_NEW.md`):
 - [x] Themes: the admin's Look switch for every phone: Classic, Retro Pixel, Sleek, Tabletop (2026-12-15, in main)
 - [x] Private chat between players (2026-12-15, in main)
 - [x] Main lobby: group chat, game votes, and the host picks the game (2026-12-22, in main). Not yet tried on the Pixel.
+- [x] Leadville-opoly, the lobby's second game (2026-12-23): built by the user's sister, connected to the lobby, saves, host page, chat, and computer players. Rules in `property-game/RULES.md`
 
 Still later:
-- [ ] Kocher Monopoly: the button is there ("Coming soon"); the game itself isn't started and needs its own rules doc and roadmap first
+- [ ] Leadville-opoly on real phones: not yet tried on an iPhone or on the Pixel. Then a family test game (is 25 rounds about 60 minutes?)
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards

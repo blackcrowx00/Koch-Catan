@@ -57,7 +57,7 @@ export function createStore(dir, { keep = 20 } = {}) {
     listSnapshots() {
       return this.snapshotFiles().map((f) => {
         const data = readJson(path.join(snapDir, f));
-        return data && { version: data.game.version, savedAt: data.savedAt, phase: data.game.phase, turn: data.game.turn && data.game.turn.number };
+        return data && { version: data.game.version, savedAt: data.savedAt, phase: data.game.phase, turn: data.game.turn && typeof data.game.turn === 'object' ? data.game.turn.number : data.game.round };
       }).filter(Boolean);
     },
     loadSnapshot(version) {
