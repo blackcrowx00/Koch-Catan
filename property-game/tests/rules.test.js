@@ -122,8 +122,8 @@ test('rule 30: a bankruptcy that leaves only voters ends the game', () => {
   assert.equal(act(s, 'bankrupt', {}, 'c').state.phase, 'ended');
 });
 test('rule 31: the total counts cash, places and buildings, minus mortgages', () => {
-  const s = game({ rules: { ...RULES, rounds: 25 }, turn: 1, round: 25, phase: 'end', owners: { 19: 'a', 21: 'a', 39: 'b' }, levels: { 19: 1 }, mortgaged: { 39: true } });
-  assert.deepEqual(act(s, 'endTurn', {}, 'b').state.totals, { a: 1500 + 180 + 200 + 90, b: 1700 });
+  const s = game({ rules: { ...RULES, rounds: 25 }, turn: 1, round: 25, phase: 'end', owners: { 36: 'a', 37: 'a', 39: 'b' }, levels: { 36: 1 }, mortgaged: { 39: true } });
+  assert.deepEqual(act(s, 'endTurn', {}, 'b').state.totals, { a: 1500 + 340 + 360 + 170, b: 1700 });
 });
 
 test('rule 31: a tie is settled by a die roll, rolled again when the high numbers match', () => {
@@ -168,7 +168,7 @@ test('cards that collect or pay do exactly what they say', () => {
   }
 });
 test('cards that charge for each place or building', () => {
-  const over = { owners: { 19: 'a', 21: 'a', 5: 'a', 1: 'b' }, levels: { 19: 2, 21: 1 } };
+  const over = { owners: { 36: 'a', 37: 'a', 5: 'a', 1: 'b' }, levels: { 36: 2, 37: 1 } };
   assert.equal(draw(T, 'Septic system', over).players[0].cash, 1200);
   assert.equal(draw(T, 'Replace the septic', over).players[0].cash, 1425);
 });
@@ -201,11 +201,11 @@ test('rule 28: the owner gets only what the other player can pay, and the rest a
   assert.deepEqual(cash(act(r, 'mortgage', { pos: 39 }).state), [55, 1745, 1500]);
 });
 test('rule 28: the creditor gets the same however the bankruptcy happens', () => {
-  const over = { owners: { 19: 'a', 21: 'a' }, levels: { 19: 1, 21: 1 } }; // $95 from buildings, $190 from mortgages
+  const over = { owners: { 36: 'a', 37: 'a' }, levels: { 36: 1, 37: 1 } }; // $175 from buildings, $350 from mortgages
   for (const end of [s => act(s, 'bankrupt'), s => resolvePrompt(s, 'a'), skipTurn]) {
     const r = end(owing(1000, structuredClone(over))).state;
-    assert.equal(r.players[0].out, true); assert.equal(r.players[1].cash, 1785);
-    assert.deepEqual(r.owners, { 19: 'b', 21: 'b' }); assert.deepEqual(r.mortgaged, { 19: true, 21: true });
+    assert.equal(r.players[0].out, true); assert.equal(r.players[1].cash, 1500 + 175 + 350);
+    assert.deepEqual(r.owners, { 36: 'b', 37: 'b' }); assert.deepEqual(r.mortgaged, { 36: true, 37: true });
   }
 });
 test('rule 28: a bankruptcy never costs the creditor money', () => {
@@ -328,5 +328,13 @@ test('passing Start is logged', () => {
 test('a move says where the piece came from, so the screen can walk it there', () => {
   const s = game(); s.players[0].pos = 38;
   assert.deepEqual(land(s).log.find(x => x.type === 'moved'), { type: 'moved', playerId: 'a', from: 38, steps: 3, pos: 1 });
+});
+test('a game saved before the sets changed: another player\u2019s buildings in your set never stop you raising money', () => {
+  const mortgage = owing(30, { owners: { 6: 'a', 9: 'b' }, levels: { 9: 2 } });
+  assert.ok(gameView(mortgage, 'a').prompt.manage.some(m => m.type === 'mortgage' && m.pos === 6));
+  assert.equal(act(mortgage, 'mortgage', { pos: 6 }).state.debts.length, 0);
+  const sell = owing(30, { owners: { 19: 'a', 21: 'a', 16: 'b', 22: 'b' }, levels: { 19: 1, 21: 1, 16: 2, 22: 2 } });
+  assert.deepEqual(gameView(sell, 'a').prompt.manage.filter(m => m.type === 'sellBuilding').map(m => m.pos), [19, 21]);
+  assert.equal(act(sell, 'sellBuilding', { pos: 19 }).state.debts.length, 0);
 });
 test('the middle of the board does not say Family', () => assert.doesNotMatch(SUBTITLE, /family/i));

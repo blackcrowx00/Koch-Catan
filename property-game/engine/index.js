@@ -12,14 +12,16 @@ const by = (s, id) => s.players.find(p => p.id === id);
 const actor = s => s.phase === 'auction' ? s.auction.turn : s.players[s.turn].id;
 
 const lvl = (s, i) => s.levels[i] || 0;
-const built = (s, i) => spots(BOARD[i].set).some(j => lvl(s, j));
+// Only the same owner's places count: in a game saved before the sets changed, two players can have buildings in one set.
+const ownSpots = (s, i) => spots(BOARD[i].set).filter(j => s.owners[j] === s.owners[i]);
+const built = (s, i) => ownSpots(s, i).some(j => lvl(s, j));
 const alive = s => s.players.filter(p => !p.out);
 function can(s, p, type, i) {
   const b = Number.isInteger(i) && BOARD[i];
   if (!b || s.owners[i] !== p.id) return false;
   const set = spots(b.set), levels = set.map(j => lvl(s, j));
   if (type === 'build') return b.type === 'place' && lvl(s, i) < 4 && lvl(s, i) === Math.min(...levels) && p.cash >= b.cost && set.every(j => s.owners[j] === p.id && !s.mortgaged[j]);
-  if (type === 'sellBuilding') return lvl(s, i) > 0 && lvl(s, i) === Math.max(...levels);
+  if (type === 'sellBuilding') return lvl(s, i) > 0 && lvl(s, i) === Math.max(...ownSpots(s, i).map(j => lvl(s, j)));
   if (type === 'mortgage') return !s.mortgaged[i] && !built(s, i);
   return !!s.mortgaged[i] && p.cash >= buyBack(s.rules, i);
 }
