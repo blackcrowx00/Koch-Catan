@@ -1,7 +1,8 @@
-import { BOARD, COLORS, LEVELS, RUNS, TITLE, SUBTITLE } from '../config.js';
+import { BOARD, COLORS, TITLE, SUBTITLE } from '../config.js';
 import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
 import { describe, money } from './describe.js';
+import { deed, owns, esc, levelNames, DEED_CSS } from './deed.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
 const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
 .lv .w{overflow:hidden;background:#dce8e2}
@@ -28,7 +29,7 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv .q{position:absolute;width:230px;height:140px;border:5px dashed #2f5d43;border-radius:18px;transform:rotate(-6deg);background:#f3e2bddd;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;text-align:center}
 .lv button{min-height:48px;min-width:96px;margin:4px;font:bold 16px Georgia,serif;background:#2f5d43;color:#fff8e7;border:2px solid #3b2f22;border-radius:8px}
 .lv .o{position:absolute;right:5px;top:5px;z-index:1;min-width:20px;padding:2px 3px;background:#fff8e7;color:#3b2f22;border:1px solid #3b2f22;border-radius:4px;font:bold 14px/1 Georgia,serif}
-.lv h3{font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
+.lv h3{font-style:normal;font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important}}
 .lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
@@ -37,12 +38,11 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
 const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
-const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 // The words under a space: mortgaged and building levels come before the price.
 export function spaceLabel(sp, i, v) {
   if (v.mortgaged[i]) return 'Mortgaged';
-  if (v.levels[i]) return (RUNS[sp.name] || LEVELS)[v.levels[i] - 1];
+  if (v.levels[i]) return levelNames(i)[v.levels[i] - 1];
   if (sp.price) return `$${sp.price}`;
   if (sp.deck) return `Draw a card${sp.name !== sp.deck ? `<br>${esc(sp.name)}` : ''}`;
   return `Pay $${sp.amount}`;
@@ -63,7 +63,7 @@ export function mount(container, { send }) {
   const root = document.createElement('div');
   root.className = 'lv';
   container.append(root);
-  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null;
+  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null, showOwns = false, card = null;
   const draw = () => {
     // Save the half-filled offer before the screen is rebuilt.
     if (formKey) drafts[formKey] = readForm(root);
@@ -78,7 +78,7 @@ export function mount(container, { send }) {
     const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
-      return `<div class="s ${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}" style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
+      return `<div class="s ${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}"${sp.price ? ` data-p="${i}"` : ''} style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
         ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
         <div class="d">${v.players.filter(p => !p.out && p.pos === i).map(p => `<span class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
     }).join('');
@@ -110,19 +110,23 @@ export function mount(container, { send }) {
       return html;
     };
     const list = o => esc([...o.places.map(place), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
+    const veilTop = root.querySelector('.veil')?.scrollTop || 0;
     const old = root.querySelector('.w'), scroll = old && [old.scrollLeft, old.scrollTop];
-    root.innerHTML = `${defs}<style>${CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
+    root.innerHTML = `${defs}<style>${CSS}${DEED_CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${extras()}
+      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
+        <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
       ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
-      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}`;
+      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}
+      ${card === null ? '' : `<div class="veil">${deed(v, card)}<button data-close>Close</button></div></div>`}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
     }
+    if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close]').focus({ preventScroll: true }); }
     const w = root.querySelector('.w'), b = w.firstElementChild;
     if (zoom) {
       // Center on the space only when it changes; otherwise stay where the player scrolled to.
@@ -139,11 +143,16 @@ export function mount(container, { send }) {
     }
   };
   root.onclick = e => {
+    // The card: its Close button or a tap beside it puts it away.
+    if (e.target.closest('[data-close]') || e.target.classList.contains('veil')) { card = null; return draw(); }
+    const place = e.target.closest('[data-p]');
+    if (place) { card = +place.dataset.p; return draw(); }
     const el = e.target.closest('button');
     if (!el) return;
     if ('z' in el.dataset) { zoom = !zoom; return draw(); }
     acts[el.dataset.i]();
   };
+  root.onkeydown = e => { if (e.key === 'Escape' && card !== null) { card = null; draw(); } };
   return { update(v, events = []) {
     view = v;
     // Our offer was answered, maybe before we ever drew it: close the form.

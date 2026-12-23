@@ -51,4 +51,4 @@ Fixed: findings 1 to 9, 12, 13 and the wording in 14. The debt and bankruptcy on
 
 Decided by the owner: a die roll settles a tie (10), and two "Lose a turn" cards in one turn skip one turn (11).
 
-Still open: skipping or removing the player whose turn it is calls off an auction (the host page now says so when skipping). Rents, sets and what you own aren't listed anywhere.
+Still open: skipping or removing the player whose turn it is calls off an auction (the host page now says so when skipping). (Rents, sets and what you own are now in the property cards and "Who owns what".)

@@ -1,10 +1,9 @@
 import { BOARD, RULES, BOT, PLAYERS, CARDS, LEVELS, RUNS, PIECES } from '../config.js';
 import { die, u32 } from './rng.js';
+import { spots, sellBack, buyBack, mortgageValue, rentNow } from './deeds.js';
 
 export const INTENTS = ['roll', 'payJail', 'useCard', 'buy', 'leave', 'auction', 'bid', 'passBid', 'endTurn',
   'build', 'sellBuilding', 'mortgage', 'unmortgage', 'propose', 'accept', 'reject', 'voteEnd', 'bankrupt', 'pickPiece'];
-const sellBack = (r, i) => Math.floor(BOARD[i].cost * r.sellBackPercent / 100);
-const buyBack = (r, i) => Math.ceil(BOARD[i].price * r.buyBackPercent / 100);
 const JAIL = BOARD.findIndex(b => b.type === 'jail');
 const pick = o => o && { places: Array.isArray(o.places) ? [...o.places] : o.places, cash: o.cash, cards: o.cards };
 const copy = x => JSON.parse(JSON.stringify(x));
@@ -12,7 +11,6 @@ const fail = (code, message) => ({ error: { code, message } });
 const by = (s, id) => s.players.find(p => p.id === id);
 const actor = s => s.phase === 'auction' ? s.auction.turn : s.players[s.turn].id;
 
-const spots = set => BOARD.map((b, i) => i).filter(i => BOARD[i].set === set);
 const lvl = (s, i) => s.levels[i] || 0;
 const built = (s, i) => spots(BOARD[i].set).some(j => lvl(s, j));
 const alive = s => s.players.filter(p => !p.out);
@@ -29,10 +27,10 @@ function manage(s, p, type, i) {
   const b = BOARD[i];
   if (type === 'build') { s.levels[i] = lvl(s, i) + 1; p.cash -= b.cost; }
   if (type === 'sellBuilding') { s.levels[i]--; p.cash += sellBack(s.rules, i); }
-  if (type === 'mortgage') { s.mortgaged[i] = true; p.cash += b.price / 2; }
+  if (type === 'mortgage') { s.mortgaged[i] = true; p.cash += mortgageValue(s.rules, i); }
   if (type === 'unmortgage') { delete s.mortgaged[i]; p.cash -= buyBack(s.rules, i); }
 }
-const raisable = (s, p) => Object.keys(s.owners).filter(i => s.owners[i] === p.id).reduce((n, i) => n + lvl(s, i) * sellBack(s.rules, i) + (s.mortgaged[i] ? 0 : BOARD[i].price / 2), 0);
+const raisable = (s, p) => Object.keys(s.owners).filter(i => s.owners[i] === p.id).reduce((n, i) => n + lvl(s, i) * sellBack(s.rules, i) + (s.mortgaged[i] ? 0 : mortgageValue(s.rules, i)), 0);
 // Money owed. A payment that the player can't cover makes their cash negative, and s.debts lists who the
 // missing part is for (a player id, or null for the Dump). Creditors are paid as the money comes in.
 const credit = (s, to, n) => { if (to) by(s, to).cash += n; else s.pot += n; };
@@ -117,11 +115,8 @@ export function createGame({ players, seed, rules = {} }) {
 const after = s => { s.phase = s.again ? 'roll' : 'end'; };
 function jail(s, p, ev) { p.pos = JAIL; p.jail = 0; s.again = false; s.doubles = 0; ev.push({ type: 'jailed', playerId: p.id }); }
 function rent(s, p, ev) {
-  const sp = BOARD[p.pos], owner = s.owners[p.pos];
-  if (!owner || owner === p.id || s.mortgaged[p.pos]) return;
-  const mine = BOARD.map((b, i) => ({ b, i })).filter(x => x.b.set === sp.set);
-  const owned = mine.filter(x => s.owners[x.i] === owner).length;
-  const amount = sp.type === 'water' ? s.rules.waterRent[owned - 1] : sp.rent * (lvl(s, p.pos) ? s.rules.levelRent[lvl(s, p.pos)] : owned === mine.length ? s.rules.fullSet : 1);
+  const owner = s.owners[p.pos], amount = rentNow(s, p.pos);
+  if (!amount || owner === p.id) return;
   charge(s, p, amount, owner);
   s.paid = { from: p.id, to: owner, amount }; ev.push({ type: 'rent', ...s.paid });
 }
@@ -158,7 +153,7 @@ function move(s, p, n, ev, noRent) {
   else { if (sp.price && !noRent) rent(s, p, ev); after(s); }
 }
 function finish(s, ev) {
-  const worth = p => p.cash + Object.keys(s.owners).reduce((n, i) => n + (s.owners[i] === p.id ? BOARD[i].price * (s.mortgaged[i] ? 0.5 : 1) + lvl(s, i) * BOARD[i].cost : 0), 0);
+  const worth = p => p.cash + Object.keys(s.owners).reduce((n, i) => n + (s.owners[i] === p.id ? BOARD[i].price - (s.mortgaged[i] ? mortgageValue(s.rules, i) : 0) + lvl(s, i) * BOARD[i].cost : 0), 0);
   s.phase = 'ended'; s.auction = s.trade = null;
   s.totals = Object.fromEntries(alive(s).map(p => [p.id, worth(p)])); // shown on the end screen
   // A tie: each tied player rolls one die and the highest wins. Players who roll the same high number roll again.
@@ -314,7 +309,7 @@ export function gameView(state, viewerId, connected) {
       if (state.phase !== 'auction') for (const type of ['build', 'sellBuilding', 'mortgage', 'unmortgage']) BOARD.forEach((b, i) => {
         if (!can(state, me, type, i)) return;
         const names = RUNS[b.name] || LEVELS;
-        const label = type === 'build' ? `Build ${names[lvl(state, i)]} $${b.cost}` : type === 'sellBuilding' ? `Sell ${names[lvl(state, i) - 1]} +$${sellBack(state.rules, i)}` : type === 'mortgage' ? `Mortgage +$${b.price / 2}` : `Buy back $${buyBack(state.rules, i)}`;
+        const label = type === 'build' ? `Build ${names[lvl(state, i)]} $${b.cost}` : type === 'sellBuilding' ? `Sell ${names[lvl(state, i) - 1]} +$${sellBack(state.rules, i)}` : type === 'mortgage' ? `Mortgage +$${mortgageValue(state.rules, i)}` : `Buy back $${buyBack(state.rules, i)}`;
         manageList.push({ type, pos: i, label: `${b.name}: ${label}` });
       });
     }

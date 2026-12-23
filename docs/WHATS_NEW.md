@@ -8,6 +8,8 @@ Each stable build is a frozen branch (and a tag made on GitHub). To go back to a
 - **Works like Catan:** same seats, chat, waiting list, saves, undo, and reconnects. The host page can answer for someone, skip a turn, or remove a player.
 - **If you can't pay,** the screen says how much you still owe and to whom. The owner gets what you can pay now, and the rest as you raise it.
 - **"What happened"** under the board lists the last few moves, and big moments pop up on every phone.
+- **Property cards:** tap any place on the board to see its card: rents, building cost, mortgage value, and who owns the set.
+- **Who owns what:** a button that shows everyone's places, sets, buildings, and rents, and what's still for sale. Tap one for its card.
 - It replaces the "Kocher Monopoly" button. Catan's rules and screens haven't changed.
 - **Pages need a reload.** To install on the Pixel: `docs/GAME_DAY.md` ("Updating to a new build").
 

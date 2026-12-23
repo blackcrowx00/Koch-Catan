@@ -52,7 +52,7 @@
 
 ## Money trouble
 27. ★ You can mortgage a place for half its price (no rent while mortgaged). Buying it back costs 10% extra.
-28. ★ If you can't pay even after selling and mortgaging, you're bankrupt. Your places go to whoever you owe, or back to unsold.
+28. ★ You must pay what you owe before your turn ends. If you can't pay even after selling and mortgaging, you're bankrupt. Your places go to whoever you owe, or back to unsold.
 
 ## Ending
 29. About 60 minutes: the game ends after a set number of rounds. ★ 25 to start.
