@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, applyAction, gameView, skipTurn, kickPlayer, resolvePrompt, decide, INTENTS } from '../engine/index.js';
 import { die } from '../engine/rng.js';
-import { BOARD, CARDS, LEVELS, RULES, SUBTITLE } from '../config.js';
+import { BOARD, CARDS, COLORS, LEVELS, RULES, SETS, SUBTITLE } from '../config.js';
 
 const S = 'Strike it Rich', T = '10th Mountain Cache';
 const game = (over = {}, n = 2) => Object.assign(createGame({ players: ['a', 'b', 'c', 'd', 'e'].slice(0, n).map(id => ({ id })), seed: 7, rules: { pickPieces: false } }), over);
@@ -28,15 +28,21 @@ test('rule 1: 2 to 4 players', () => {
   for (const n of [1, 5]) assert.throws(() => game({}, n));
   for (const n of [2, 3, 4]) assert.equal(game({}, n).players.length, n);
 });
-test('rule 7: 25 places in 8 sets, as listed', () => {
+test('rule 7: 25 places in 9 color sets, as listed', () => {
   const sets = {};
-  for (const b of BOARD) if (b.type === 'place') (sets[b.set] ||= []).push(b.name);
-  assert.deepEqual(Object.values(sets), [
-    ['Dollar Store', 'Ace Hardware', 'Grateful Paws', "Earl's"], ['National Fish Hatchery', 'Elks Club', 'Koda Lake'],
-    ["Quincy's", 'City on a Hill', 'High Mountain Pies'], ['Manhattan Bar', 'Tabor Opera House'],
-    ['National Mining Museum', 'Leadville Railroad', 'Mt. Massive Golf Course'],
-    ["Hank's Hunting Grounds", 'The Valley', 'Mt. Princeton Hot Springs'], ['Mineral Belt Trail', 'Mt. Elbert', 'Mt. Massive'],
-    ['Ski Cooper', 'Melanzana', 'Giddy Betsy', 'The Cabin']]);
+  for (const b of BOARD) if (b.type === 'place') (sets[SETS[b.set]] ||= []).push(b.name);
+  assert.deepEqual(sets, {
+    'Brown': ['Dollar Store', 'Ace Hardware'],
+    'Light Blue': ['Grateful Paws', "Earl's", 'National Fish Hatchery'],
+    'Orange': ['Elks Club', 'Koda Lake', "Quincy's"],
+    'Light Green': ['City on a Hill', 'High Mountain Pies', 'Manhattan Bar'],
+    'Red': ['Tabor Opera House', 'National Mining Museum', 'Leadville Railroad'],
+    'Dark Green': ['Mt. Massive Golf Course', "Hank's Hunting Grounds", 'The Valley', 'Mt. Princeton Hot Springs'],
+    'Yellow': ['Mineral Belt Trail', 'Mt. Elbert', 'Mt. Massive'],
+    'Pink': ['Ski Cooper', 'Melanzana'],
+    'Purple': ['Giddy Betsy', 'The Cabin'],
+  });
+  assert.equal(new Set(COLORS).size, SETS.length);
 });
 test('rule 8: water rent is $40, $80, $160, and waters take no buildings', () => {
   for (const [owned, rent] of [[[5], 40], [[5, 25], 80], [[5, 25, 35], 160]]) {
@@ -59,7 +65,7 @@ test('rule 11: a place can be left unsold', () => {
 });
 test('rules 13 and 16: rent is 5, 12, 25, 35 times the basic rent with buildings', () => {
   [5, 12, 25, 35].forEach((times, k) => {
-    const s = game({ owners: { 1: 'b', 3: 'b', 6: 'b', 8: 'b' }, levels: { 3: k + 1 } });
+    const s = game({ owners: { 1: 'b', 3: 'b' }, levels: { 3: k + 1 } });
     assert.equal(roll(s).players[1].cash, 1500 + 7 * times);
   });
 });
@@ -71,9 +77,9 @@ test('rule 16: level names, and Ski Cooper has its own', () => {
   });
 });
 test('rule 15: buildings are also sold evenly', () => {
-  const s = game({ owners: { 19: 'a', 21: 'a' }, levels: { 19: 2, 21: 1 } });
-  assert.ok(act(s, 'sellBuilding', { pos: 21 }).error);
-  assert.ok(act(s, 'sellBuilding', { pos: 19 }).state);
+  const s = game({ owners: { 36: 'a', 37: 'a' }, levels: { 36: 2, 37: 1 } });
+  assert.ok(act(s, 'sellBuilding', { pos: 37 }).error);
+  assert.ok(act(s, 'sellBuilding', { pos: 36 }).state);
 });
 test('rule 18: an offer can be made between turns, and the next roll ends it', () => {
   const s = propose(game({ owners: { 1: 'b' } }), { places: [1] }, { cash: 60 }, 'b', 'a').state;
@@ -81,8 +87,8 @@ test('rule 18: an offer can be made between turns, and the next roll ends it', (
   assert.equal(r.trade, null); assert.ok(r.log.some(e => e.type === 'tradeOff'));
 });
 test('rule 19: jail cards can be traded; a set with buildings cannot', () => {
-  const s = game({ owners: { 19: 'a', 21: 'a' }, levels: { 19: 1 } }); s.players[0].free = [[S, 12]];
-  assert.ok(propose(s, { places: [21] }, { cash: 5 }).error);
+  const s = game({ owners: { 36: 'a', 37: 'a' }, levels: { 36: 1 } }); s.players[0].free = [[S, 12]];
+  assert.ok(propose(s, { places: [37] }, { cash: 5 }).error);
   const r = act(propose(s, { cards: 1 }, { cash: 5 }).state, 'accept', {}, 'b').state;
   assert.deepEqual(r.players.map(p => p.free.length), [0, 1]); assert.deepEqual(cash(r), [1505, 1495]);
 });

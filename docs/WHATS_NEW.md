@@ -10,7 +10,8 @@ Each stable build is a frozen branch (and a tag made on GitHub). To go back to a
 - **Money messages:** "You received $200 for passing Start", rent, cards, fees, trades, and the Dump. Passing Start is in "What happened" too.
 - **No round limit:** the round is still shown. Vote to end when you've had enough.
 - The owner's initial on each place is in their color. "Family" is gone from the middle of the board. No more white strip behind pieces on card spaces.
-- A game saved before this version keeps its 25-round limit.
+- **New colors and sets,** matching the family's paper board: 9 color sets instead of 8, each named for its color. You need every place of one color to build there.
+- A game saved before this version keeps its 25-round limit but uses the new sets, so it's best to start a new game.
 - **Pages need a reload.**
 
 ## main, 2026-12-23 (version 2026-12-23.2): small Leadville-opoly fixes

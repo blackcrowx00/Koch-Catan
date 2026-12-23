@@ -42,9 +42,9 @@ test('the rent on the card is the rent the game charges, for every place and lev
   });
 });
 test('who owns what: places by set, full sets, buildings, mortgages, and what is left', () => {
-  const s = game({ owners: { 19: 'a', 21: 'a', 5: 'b' }, levels: { 19: 1 }, mortgaged: { 5: true } }); s.players[1].free = [['x', 1]];
+  const s = game({ owners: { 36: 'a', 37: 'a', 5: 'b' }, levels: { 36: 1 }, mortgaged: { 5: true } }); s.players[1].free = [['x', 1]];
   const html = owns(gameView(s, 'a'), () => ''), text = html.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|');
-  for (const t of ['Ann (you): 2 places', 'Night Out: 2 of 2 ★ full set', 'Manhattan Bar|Tent · rent $90', 'Tabor Opera House|rent $40', '1 place · 1 jail card', 'Waters: 1 of 3', 'Twin Lakes|Mortgaged', 'Not owned yet: 25', 'The Cabin|$400']) assert.ok(text.includes(t), t);
+  for (const t of ['Ann (you): 2 places', 'Pink: 2 of 2 ★ full set', 'Ski Cooper|Green · rent $170', 'Melanzana|rent $72', '1 place · 1 jail card', 'Waters: 1 of 3', 'Twin Lakes|Mortgaged', 'Not owned yet: 25', 'The Cabin|$400']) assert.ok(text.includes(t), t);
   assert.equal(html.match(/data-p=/g).length, 28);
 });
 test('names are shown as plain text', () => {

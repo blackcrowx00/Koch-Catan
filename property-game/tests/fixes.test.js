@@ -56,7 +56,7 @@ test('computer players bid, build, and offer for a missing place once a round', 
   assert.equal(decide(gameView(auction, 'a'), 'a').type, 'bid');
   const full = game(); full.owners = { 36: 'a', 37: 'a', 38: 'a', 39: 'a' };
   assert.equal(decide(gameView(full, 'a'), 'a').type, 'build');
-  const near = game(); near.owners = { 11: 'a', 13: 'a', 9: 'b' };
+  const near = game(); near.owners = { 6: 'a', 8: 'a', 9: 'b' };
   const ask = decide(gameView(near, 'a'), 'a');
   assert.equal(ask.type, 'propose');
   const asked = applyAction(near, ask).state;
@@ -65,7 +65,7 @@ test('computer players bid, build, and offer for a missing place once a round', 
   assert.equal(decide(gameView(no, 'a'), 'a').type, 'roll');
 });
 test('a computer player wants double to complete someone else’s set', () => {
-  const s = game(); s.owners = { 11: 'a', 13: 'a', 9: 'b' };
+  const s = game(); s.owners = { 6: 'a', 8: 'a', 9: 'b' };
   const reply = cash => decide(gameView(applyAction(s, { type: 'propose', playerId: 'a', to: 'b', give: { places: [], cash, cards: 0 }, get: { places: [9], cash: 0, cards: 0 } }).state, 'b'), 'b').type;
   assert.equal(reply(150), 'reject');
   assert.equal(reply(220), 'accept');
@@ -82,12 +82,12 @@ test('a computer player pays less for a mortgaged place', () => {
   assert.equal(ask(s, { places: [39] }, { cash: 180 }), 'accept'); // $400 less $220 to buy it back
 });
 test('a computer player charges double when several places complete a set together', () => {
-  const s = game(); s.owners = { 9: 'a', 11: 'b', 13: 'b' };
-  assert.equal(ask(s, { cash: 250 }, { places: [11, 13] }), 'reject');
-  assert.equal(ask(s, { cash: 500 }, { places: [11, 13] }), 'accept');
+  const s = game(); s.owners = { 9: 'a', 6: 'b', 8: 'b' };
+  assert.equal(ask(s, { cash: 250 }, { places: [6, 8] }), 'reject');
+  assert.equal(ask(s, { cash: 500 }, { places: [6, 8] }), 'accept');
 });
 test('a computer player takes its offer back when nobody answers', () => {
-  const near = game(); near.owners = { 11: 'a', 13: 'a', 9: 'b' };
+  const near = game(); near.owners = { 6: 'a', 8: 'a', 9: 'b' };
   const s = applyAction(near, decide(gameView(near, 'a'), 'a')).state, memo = {}, wait = s.rules.offerWaitMs;
   assert.equal(decide(gameView(s, 'a'), 'a', memo, 1000), null);
   assert.equal(decide(gameView(s, 'a'), 'a', memo, 999 + wait), null);

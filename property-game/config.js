@@ -19,18 +19,18 @@ const F = (name, amount) => ({ type: 'fee', name, amount });
 const S = 'Strike it Rich', T = '10th Mountain Cache';
 const X = (type, name) => ({ type, name });
 export const PIECES = ['Mine car', 'Ski', 'Chipmunk', 'Coffee cup', 'Book', 'Fire pit', 'Railroad car'];
-export const COLORS = ['#8a6d5a','#7a9e7e','#c98b4a','#b5574b','#7b5e8c','#3f7f93','#a8913a','#5a6e9c','#2f5d43','#4aa3c7'];
-// Set names, in the order of the set numbers below (9 is the waters).
-export const SETS = ['Errands', 'Around Town', 'Eats & Coffee', 'Night Out', 'History & Play', 'Getaways', 'High Country', 'Family Favorites', '', 'Waters'];
+export const COLORS = ['#8b5a2b','#a8dcf0','#f08a24','#93d070','#c9302c','#1f6b38','#f5d33b','#f08cbb','#6a3d9a','#1d6080'];
+// Each set is named for its color, to match the family's paper board (9 is the waters).
+export const SETS = ['Brown', 'Light Blue', 'Orange', 'Light Green', 'Red', 'Dark Green', 'Yellow', 'Pink', 'Purple', 'Waters'];
 export const BOARD = [
   X('start','Start'), P('Dollar Store',60,0), C(T,'Cemetery'), P('Ace Hardware',70,0), F('Parking Lot',75), W('Twin Lakes'),
-  P('Grateful Paws',80,0), C(S), P("Earl's",100,0), P('National Fish Hatchery',110,1),
-  X('jail','County Jail'), P('Elks Club',120,1), C(S,'Dog Park'), P('Koda Lake',130,1), P("Quincy's",140,2), F('HOA Fee',100),
-  P('City on a Hill',150,2), C(T), P('High Mountain Pies',160,2), P('Manhattan Bar',180,3),
-  X('dump','The Dump'), P('Tabor Opera House',200,3), P('National Mining Museum',220,4), C(S,'Rock Shop'), P('Leadville Railroad',230,4), W('Arkansas River'),
-  P('Mt. Massive Golf Course',240,4), P("Hank's Hunting Grounds",250,5), P('The Valley',260,5), P('Mt. Princeton Hot Springs',270,5),
+  P('Grateful Paws',80,1), C(S), P("Earl's",100,1), P('National Fish Hatchery',110,1),
+  X('jail','County Jail'), P('Elks Club',120,2), C(S,'Dog Park'), P('Koda Lake',130,2), P("Quincy's",140,2), F('HOA Fee',100),
+  P('City on a Hill',150,3), C(T), P('High Mountain Pies',160,3), P('Manhattan Bar',180,3),
+  X('dump','The Dump'), P('Tabor Opera House',200,4), P('National Mining Museum',220,4), C(S,'Rock Shop'), P('Leadville Railroad',230,4), W('Arkansas River'),
+  P('Mt. Massive Golf Course',240,5), P("Hank's Hunting Grounds",250,5), P('The Valley',260,5), P('Mt. Princeton Hot Springs',270,5),
   X('gojail','Caught Speeding'), P('Mineral Belt Trail',280,6), P('Mt. Elbert',290,6), P('Mt. Massive',300,6), F('Leadville Taxes',150), W('Turquoise Lake'),
-  P('Ski Cooper',340,7), P('Melanzana',360,7), P('Giddy Betsy',380,7), P('The Cabin',400,7)
+  P('Ski Cooper',340,7), P('Melanzana',360,7), P('Giddy Betsy',380,8), P('The Cabin',400,8)
 ];
 
 // [wording, effect, value]

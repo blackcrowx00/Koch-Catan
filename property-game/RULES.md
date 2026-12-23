@@ -11,15 +11,16 @@
 
 ## The board
 6. Corners: Start, County Jail, The Dump, Caught Speeding.
-7. 25 places to buy, in 8 sets (★ grouping), cheapest to priciest:
-   - Errands: Dollar Store, Ace Hardware, Grateful Paws, Earl's
-   - Around Town: National Fish Hatchery, Elks Club, Koda Lake
-   - Eats & Coffee: Quincy's, City on a Hill, High Mountain Pies
-   - Night Out: Manhattan Bar, Tabor Opera House
-   - History & Play: National Mining Museum, Leadville Railroad, Mt. Massive Golf Course
-   - Getaways: Hank's Hunting Grounds, The Valley, Mt. Princeton Hot Springs
-   - High Country: Mineral Belt Trail, Mt. Elbert, Mt. Massive
-   - Family Favorites: Ski Cooper, Melanzana, Giddy Betsy, The Cabin
+7. 25 places to buy, in 9 color sets, cheapest to priciest:
+   - Brown: Dollar Store, Ace Hardware
+   - Light Blue: Grateful Paws, Earl's, National Fish Hatchery
+   - Orange: Elks Club, Koda Lake, Quincy's
+   - Light Green: City on a Hill, High Mountain Pies, Manhattan Bar
+   - Red: Tabor Opera House, National Mining Museum, Leadville Railroad
+   - Dark Green: Mt. Massive Golf Course, Hank's Hunting Grounds, The Valley, Mt. Princeton Hot Springs
+   - Yellow: Mineral Belt Trail, Mt. Elbert, Mt. Massive
+   - Pink: Ski Cooper, Melanzana
+   - Purple: Giddy Betsy, The Cabin
 8. 3 waters (in place of railroads): Twin Lakes, Arkansas River, Turquoise Lake. ★ No buildings; rent rises with each water you own: $40, $80, $160.
 9. 5 card spaces: ★ 3 "Strike it Rich" (one at the Dog Park, one at the Rock Shop) and 2 "10th Mountain Cache" (one at the Cemetery). 3 fee spaces: Parking Lot ★ $75, HOA Fee ★ $100, Leadville Taxes ★ $150.
 
