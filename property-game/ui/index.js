@@ -1,0 +1,98 @@
+import { BOARD, COLORS, LEVELS, RUNS, TITLE, SUBTITLE } from '../config.js';
+import { art, defs, cardArt, STYLES } from './art.js';
+import { pieceArt } from './pieces.js';
+const photo = new URL('./leadville.jpg', import.meta.url).href;
+const CSS = `.lv{font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
+.lv .w{overflow:hidden;background:#dce8e2}
+.lv .w.z{height:60vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.lv .b{position:relative;display:grid;grid-template:150px repeat(9,140px) 150px/150px repeat(9,100px) 150px;width:max-content;transform-origin:0 0;background:#c9d3bc;border:10px solid #6b4a32}
+.lv .s{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#fbf5e6;border:1px solid #3b2f22;font-size:12px;line-height:1.1;text-align:center;overflow:hidden;position:relative}
+.lv .s svg{width:88px;height:70px;flex:none;border-radius:6px}
+.lv .s i.c{display:block;flex:none;align-self:stretch;height:18px}
+.lv .k svg{width:100px;height:80px}.lv .k{justify-content:center;font-size:18px}
+.lv .d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px}
+.lv .pi svg{width:36px;height:36px;vertical-align:middle;margin-right:4px}.lv .t svg{width:100%;height:100%}.lv .t{display:inline-block;width:40px;height:40px;background:#fff8e7;border-radius:50%;border:4px solid;box-shadow:0 0 0 2px #000}
+.lv .s.fee{background:#8c3b2e;color:#fff3dc;border:5px solid #f0c75e}
+.lv .s.water{background:#1f5f78;color:#fff3dc;border:5px solid #a9dbe0}
+.lv .s.k{background:#e9b949;border:8px double #3b2f22}
+.lv .s.card{background:#fbe3a2;border:4px solid #3b2f22}.lv .s.card + .x{}
+.lv .s.card b,.lv .s.card span{position:relative;z-index:1;align-self:stretch;background:#fbf5e6;padding:2px}
+.lv .s svg.full{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.lv .s.card i.c{display:none}
+.lv .h{grid-area:2/2/11/11;position:relative;background:url("${photo}") center/cover}
+.lv .roll{display:flex;justify-content:center;gap:24px}.lv .h .roll{position:absolute;left:18%;right:0;top:78%}.lv .die{width:170px;height:170px;filter:drop-shadow(0 8px 6px #0007)}.lv .mini .die{width:44px;height:44px}.lv .mini{gap:8px}
+.lv .go .die{animation:lv-tumble .9s ease-out}@keyframes lv-tumble{0%{transform:translateY(-90px) rotate(-540deg) scale(.6)}60%{transform:translateY(14px) rotate(20deg)}100%{transform:none}}
+.lv .bob{animation:lv-bob 1.2s ease-in-out infinite}.lv .hop{animation:lv-hop .5s ease-out .9s 3}@keyframes lv-bob{50%{transform:translateY(-10px) rotate(8deg)}}@keyframes lv-hop{50%{transform:translateY(-34px) scale(1.25)}}
+.lv .g{position:absolute;left:30px;right:30px;top:50%;transform:translateY(-50%) rotate(35deg);background:#f3e2bdee;color:#6b3f2a;border:10px double #6b3f2a;border-radius:30px;padding:24px 6px;font-size:66px;line-height:1.25;font-weight:bold;text-align:center}.lv .g small{display:block;font-size:36px;color:#2f5d43}
+.lv .q{position:absolute;width:230px;height:140px;border:5px dashed #2f5d43;border-radius:18px;transform:rotate(-6deg);background:#f3e2bddd;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;text-align:center}
+.lv button{min-height:48px;min-width:96px;margin:4px;font:bold 16px Georgia,serif;background:#2f5d43;color:#fff8e7;border:2px solid #3b2f22;border-radius:8px}
+.lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{width:24px;height:24px}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
+const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
+const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
+const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+export function mount(container, { send }) {
+  const root = document.createElement('div');
+  root.className = 'lv';
+  container.append(root);
+  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [];
+  const draw = () => {
+    acts = [];
+    const btn = (label, fn, icon = '') => `<button data-i="${acts.push(fn) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
+    const v = view, who = id => v.players.find(p => p.id === id);
+    const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
+    const squares = BOARD.map((sp, i) => {
+      const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
+      return `<div class="s ${corner ? 'k' : sp.type}" style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)}` : ''}">
+        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${sp.price ? `$${sp.price}` : v.mortgaged[i] ? 'Mortgaged' : v.levels[i] ? (RUNS[sp.name] || LEVELS)[v.levels[i] - 1] : sp.deck ? `Draw a card${sp.name !== sp.deck ? `<br>${esc(sp.name)}` : ''}` : `Pay $${sp.amount}`}</span>`}
+        <div class="d">${v.players.filter(p => !p.out && p.pos === i).map(p => `<span class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
+    }).join('');
+    const a = who(v.actor), at = v.auction ? v.auction.pos : a?.pos ?? 0;
+    const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>` :
+      `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round} of ${v.rules.rounds}</div><div><b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}</div>
+      ${v.card ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b><br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} paid ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}`;
+    const open = name => () => { panel = panel === name ? null : name; draw(); };
+    const extras = () => {
+      const q = v.prompt, t = v.trade;
+      let html = t ? `<div>${esc(who(t.from).name)} offers ${esc(who(t.to).name)}: ${list(t.give)} for ${list(t.get)}</div>` : '';
+      if (!q) return html;
+      if (q.manage.length) html += `<div>${btn('Build / mortgage', open('manage'))}</div>`;
+      if (panel === 'manage') html += q.manage.map(m => btn(m.label, () => send({ type: m.type, pos: m.pos }))).join('');
+      if (q.trade) html += `<div>${v.players.filter(p => p.id !== v.you && !p.out).map(p => btn(`Trade with ${p.name}`, open(p.id))).join('')}</div>`;
+      if (q.trade?.[panel]) {
+        const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(BOARD[i].name)}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
+          <label>Cash $<input type="number" inputmode="numeric" min="0" id="${k}c" value="0"></label><label>Jail cards <input type="number" min="0" max="${q.trade[id].cards}" id="${k}j" value="0"></label></fieldset>`;
+        const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
+        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { const to = panel, give = read('give'), get = read('get'); panel = null; send({ type: 'propose', to, give, get }); });
+      }
+      if (q.voteEnd) html += `<div>${btn(q.voteEnd, () => send({ type: 'voteEnd' }))} ${v.votes.length ? `${v.votes.length} voted to end` : ''}</div>`;
+      return html;
+    };
+    const list = o => esc([...o.places.map(i => BOARD[i].name), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
+    root.innerHTML = `${defs}<style>${CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
+        <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
+        <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
+        <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
+      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${extras()}
+        <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
+      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: $${p.cash}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}</div>`).join('')}`;
+    const w = root.querySelector('.w'), b = w.firstElementChild;
+    if (zoom) {
+      const t = b.querySelectorAll('.s')[at];
+      w.scrollLeft = t.offsetLeft - (w.clientWidth - t.offsetWidth) / 2;
+      w.scrollTop = t.offsetTop - (w.clientHeight - t.offsetHeight) / 2;
+    } else {
+      const k = w.clientWidth / b.offsetWidth;
+      b.style.transform = `scale(${k})`;
+      w.style.height = `${b.offsetHeight * k}px`;
+    }
+  };
+  root.onclick = e => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    if ('z' in el.dataset) { zoom = !zoom; return draw(); }
+    acts[el.dataset.i]();
+  };
+  return { update(v, events = []) { view = v; fresh = events.some(e => e.type === 'rolled'); draw(); fresh = false; }, unmount() { root.remove(); } };
+}

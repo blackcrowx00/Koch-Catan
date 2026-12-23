@@ -1,0 +1,45 @@
+export const RULES = { startCash: 1500, startPay: 200, jailFee: 50, rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
+export const LEVELS = ['Tent', 'Camper', 'Cabin', 'Lodge'];
+export const RUNS = { 'Ski Cooper': ['Green', 'Blue', 'Black', 'Double Black'] };
+const P = (name, price, set) => ({ type: 'place', name, price, set, rent: price / 10, cost: price / 2 });
+const W = name => ({ type: 'water', name, price: 200, set: 9 });
+const C = (deck, name = deck) => ({ type: 'card', deck, name });
+const F = (name, amount) => ({ type: 'fee', name, amount });
+const S = 'Strike it Rich', T = '10th Mountain Cache';
+const X = (type, name) => ({ type, name });
+export const PIECES = ['Mine car', 'Ski', 'Chipmunk', 'Coffee cup', 'Book', 'Fire pit', 'Railroad car'];
+export const COLORS = ['#8a6d5a','#7a9e7e','#c98b4a','#b5574b','#7b5e8c','#3f7f93','#a8913a','#5a6e9c','#2f5d43','#4aa3c7'];
+export const BOARD = [
+  X('start','Start'), P('Dollar Store',60,0), C(T,'Cemetery'), P('Ace Hardware',70,0), F('Parking Lot',75), W('Twin Lakes'),
+  P('Grateful Paws',80,0), C(S), P("Earl's",100,0), P('National Fish Hatchery',110,1),
+  X('jail','County Jail'), P('Elks Club',120,1), C(S,'Dog Park'), P('Koda Lake',130,1), P("Quincy's",140,2), F('HOA Fee',100),
+  P('City on a Hill',150,2), C(T), P('High Mountain Pies',160,2), P('Manhattan Bar',180,3),
+  X('dump','The Dump'), P('Tabor Opera House',200,3), P('National Mining Museum',220,4), C(S,'Rock Shop'), P('Leadville Railroad',230,4), W('Arkansas River'),
+  P('Mt. Massive Golf Course',240,4), P("Hank's Hunting Grounds",250,5), P('The Valley',260,5), P('Mt. Princeton Hot Springs',270,5),
+  X('gojail','Caught Speeding'), P('Mineral Belt Trail',280,6), P('Mt. Elbert',290,6), P('Mt. Massive',300,6), F('Leadville Taxes',150), W('Turquoise Lake'),
+  P('Ski Cooper',340,7), P('Melanzana',360,7), P('Giddy Betsy',380,7), P('The Cabin',400,7)
+];
+
+// [wording, effect, value]
+export const CARDS = {
+  'Strike it Rich': [
+    ['You won the lotto! Collect $50.','get',50], ['Bingo! You won a ham. Collect $50.','get',50], ['Chipmunking champion. Collect $100.','get',100],
+    ['You picked up the poop on the porch. Collect $50.','get',50], ['You added another Ring camera. Collect $50.','get',50],
+    ['Selected to perform at Boom Days! Collect $100.','get',100], ['Lucky day, free hot chocolate! Advance to City on a Hill and pay no rent.','treat','City on a Hill'],
+    ['Spa day! Advance to Start and collect $200.','go','Start'], ['Melly appointment. Advance to Melanzana.','go','Melanzana'],
+    ['Wake everyone up early. Advance to Ski Cooper.','go','Ski Cooper'], ['Enjoy the fireworks and the fire truck. Advance to The Cabin.','go','The Cabin'],
+    ['A Safeway worker tries to steal your lottery ticket. You keep it: collect $25.','get',25], ['Get out of jail free.','free']
+  ],
+  '10th Mountain Cache': [
+    ['Yelled at by the bingo lady. Pay $50.','pay',50], ['Fire inspection. Pay $35.','pay',35], ['You need a fire permit. Pay $25.','pay',25],
+    ['Handy Andy fixes your leaky faucet. Pay $500.','pay',500], ['Caught on a Ring camera stealing fireworks. Give the player on your right $50.','right',50],
+    ['Septic system required. Pay $100 for each place you own.','perPlace',100], ['Replace the septic! Pay $25 for each building you own.','perBuilding',25],
+    ['The septic backed up. Pay $75.','pay',75], ['A tree fell on your car. Pay $100.','pay',100], ['Paint the deck right now. Lose a turn.','lose'],
+    ['Hire a new snowplow guy. Lose a turn.','lose'], ['Out of supplies, so it’s a trip to Vail. Lose a turn.','lose'],
+    ['Hospital visit and no doc. Lose a turn.','lose'], ['Caught setting off fireworks. Go to jail.','jail'],
+    ['You made the paper for speeding. Go to jail.','jail'], ['Get out of jail free.','free']
+  ]
+};
+
+export const TITLE = 'Leadville-opoly';
+export const SUBTITLE = 'Family We ❤️ Leadville @ 10,200 ft';

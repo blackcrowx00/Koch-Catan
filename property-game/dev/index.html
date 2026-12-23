@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leadville Edition test</title>
+<body style="margin:0;background:#f3e9d2"><div id="g"></div>
+<script type="module">
+import { createGame, applyAction, gameView } from '../engine/index.js';
+import { mount } from '../ui/index.js';
+let state = createGame({ players: [{ id: 'a', name: 'Red', color: '#c0392b' }, { id: 'b', name: 'Blue', color: '#2a6fb0' }], seed: Date.now() | 0 });
+const ui = mount(document.getElementById('g'), { send(x) {
+  const r = applyAction(state, { ...x, playerId: viewer() });
+  if (r.state) { state = r.state; show(r.events); }
+} });
+function viewer() { return state.trade?.to || gameView(state, null).actor; }
+const show = events => ui.update(gameView(state, viewer()), events);
+show([]);
+</script>
