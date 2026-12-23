@@ -160,7 +160,7 @@ test('Update Catan installs the newest build, stops the running game, and keeps 
     await c.until((x) => x.you?.name === 'Ann');
     const { code, out } = await p.update();
     assert.equal(code, 0, out);
-    assert.match(out, /Your version: 2026-01-01\.1[^]*Updated to 2026-02-02\.1/);
+    assert.match(out, /Your version: 2026-01-01\.1[^]*Updated to 2026-02-02\.1\. Your saved game came along/);
     assert.equal(await healthy(port), false);
     const dir = path.join(p.home, 'Catan-2026-02-02.1');
     assert.equal(p.conf('game-dir'), dir);
@@ -170,7 +170,7 @@ test('Update Catan installs the newest build, stops the running game, and keeps 
     assert.ok(fs.existsSync(path.join(p.old, 'server/index.js')), 'the last version is kept');
     assert.ok(!fs.existsSync(path.join(p.home, 'Catan-2025-01-01.1')));
     assert.ok(fs.existsSync(path.join(p.home, 'Catan-by-hand')));
-    assert.ok(!fs.existsSync(path.join(p.home, '.catan/update')));
+    assert.deepEqual(fs.readdirSync(path.join(p.home, '.catan')).sort(), ['game-dir', 'pin'], 'nothing is left behind');
     // A second tap has nothing to do.
     assert.match((await p.update()).out, /already have the newest version \(2026-02-02\.1\)/);
     assert.equal(p.conf('game-dir'), dir);
@@ -205,6 +205,55 @@ test('Update Catan changes nothing when the update fails, and the game keeps run
     }
   } finally {
     start.kill();
+    p.done();
+  }
+});
+
+test('Update Catan runs one at a time, and a closed window does not block it', HOST_ONLY, async () => {
+  const p = await phone('2026-02-02.1');
+  try {
+    const slow = path.join(p.home, 'slow');
+    fs.mkdirSync(slow);
+    fs.writeFileSync(path.join(slow, 'npm'), `#!/usr/bin/env bash\nsleep 2\nln -s '${path.join(root, 'node_modules')}' node_modules\n`, { mode: 0o755 });
+    // A closed window leaves its lock and folder. Its number now belongs to a program that isn't an update.
+    fs.mkdirSync(path.join(p.home, '.catan/updating'));
+    fs.mkdirSync(path.join(p.home, '.catan/update-1'));
+    fs.writeFileSync(path.join(p.home, '.catan/updating/pid'), String(process.pid));
+    const first = p.update({ PATH: `${slow}:${process.env.PATH}` });
+    await new Promise((r) => setTimeout(r, 1000));
+    const second = await p.update();
+    assert.match(second.out, /already updating in another window/);
+    assert.match((await first).out, /Updated to 2026-02-02\.1/);
+    assert.deepEqual(fs.readdirSync(p.home).filter((f) => f.startsWith('Catan-')), ['Catan-2026-02-02.1']);
+    assert.ok(fs.existsSync(path.join(p.conf('game-dir'), 'node_modules/ws')));
+  } finally {
+    p.done();
+  }
+});
+
+test('Update Catan never deletes a newer saved game, and says when there was none to bring', HOST_ONLY, async () => {
+  const p = await phone('2026-02-02.1');
+  try {
+    const save = (dir, text, time) => {
+      fs.mkdirSync(path.join(dir, 'saves'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'saves/state.json'), text);
+      fs.utimesSync(path.join(dir, 'saves/state.json'), time, time);
+    };
+    save(p.old, '{"old":1}', 1000);
+    await p.update();
+    const played = p.conf('game-dir');
+    save(played, '{"newer":1}', Date.now() / 1000 + 60);
+    // Go back to the old build by hand, then update again.
+    spawnSync('bash', [path.join(p.old, 'termux/setup.sh')], { env: p.env });
+    assert.equal(p.conf('game-dir'), p.old);
+    assert.match((await p.update()).out, /Updated to/);
+    assert.equal(p.conf('game-dir'), `${played}-2`);
+    assert.equal(fs.readFileSync(path.join(played, 'saves/state.json'), 'utf8'), '{"newer":1}');
+    // The game folder is unknown: nothing comes along, it says so, and both saves stay.
+    fs.rmSync(path.join(p.home, '.catan/game-dir'));
+    assert.match((await p.update()).out, /No saved game was found/);
+    for (const d of [played, `${played}-2`]) assert.ok(fs.existsSync(path.join(d, 'saves/state.json')), d);
+  } finally {
     p.done();
   }
 });

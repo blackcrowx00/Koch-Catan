@@ -13,8 +13,8 @@ Once set up, a game takes two taps on the Pixel: **Hotspot** in Quick Settings, 
    npm ci
    bash termux/setup.sh
    ```
-   It asks for an admin PIN (4 to 8 digits) and installs two shortcuts. Run `bash termux/setup.sh` again whenever you download a new build, so the shortcuts use the new folder. To change the PIN: `CATAN_PIN=123456 bash termux/setup.sh`.
-3. **Widget:** long-press an empty spot on the home screen > **Widgets** > **Termux:Widget**, and drag it onto the home screen. It lists **Start Catan** and **Stop Catan**.
+   It asks for an admin PIN (4 to 8 digits) and installs three shortcuts. Run `bash termux/setup.sh` again whenever you download a new build, so the shortcuts use the new folder. To change the PIN: `CATAN_PIN=123456 bash termux/setup.sh`.
+3. **Widget:** long-press an empty spot on the home screen > **Widgets** > **Termux:Widget**, and drag it onto the home screen. It lists **Start Catan**, **Stop Catan** and **Update Catan**.
 4. **Permission:** Settings > Apps > Termux > Advanced > **Display over other apps**: Allow. Without it, tapping Start Catan shows "Termux requires Display over other apps permission" and nothing starts. ("Stop Catan" shows as "tasks/Stop Catan" because it runs in the background.)
 5. **Each iPhone, once:** on the hotspot, open **http://catan.local:3000** in Safari and bookmark it (Share > Add Bookmark). Not Add to Home Screen.
 
@@ -34,9 +34,26 @@ If Chrome's address bar says **Offline** on the admin page, it's showing an old 
 
 **With the button** (Pixel builds from 2026-12-23.3 on): home Wi-Fi on, hotspot off, tap **Update Catan**, and leave the window open until it says "Updated to ..." or "You already have the newest version". Then hotspot on, tap **Start Catan**, and reload the page on every phone. Your PIN and saved game come along. If anything goes wrong it says why, and the version you had still works.
 
-Not on the widget? Tap the widget's refresh arrow. The version you had stays on the phone; to go back to it, run `bash termux/setup.sh` in its folder (`ls ~` shows the folders). A game started on a newer version may not open in an older one.
+Not on the widget? Tap the widget's refresh arrow.
 
-**By hand** (the first time, to get the button):
+**To get the button the first time** (no ZIP needed): home Wi-Fi on, hotspot off. Open this page in Chrome on the Pixel, copy this line, paste it into Termux (long-press > Paste), and press Enter:
+
+```
+curl -fL https://raw.githubusercontent.com/blackcrowx00/Koch-Catan/main/termux/update-catan.sh -o u.sh && bash u.sh
+```
+
+When it says "Updated to ...", press Enter, then tap the widget's refresh arrow.
+
+**To go back to the version you had:** tap **Stop Catan** first. In Termux, `ls ~` shows the folders: `Koch-Catan-main` is one you installed by hand, and `Catan-<version>` is from the button. Then, with that folder's name:
+
+```
+cd ~/Koch-Catan-main
+bash termux/setup.sh
+```
+
+A game you played on the newer version stays in the newer version's folder; it doesn't come back with you.
+
+**By hand** (only if the button and the line above don't work):
 
 Home Wi-Fi on, hotspot off. Clean up **before** downloading (the cleanup would delete a fresh download):
 1. Tap **Stop Catan**.
