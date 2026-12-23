@@ -51,7 +51,7 @@ cd ~/Koch-Catan-main
 bash termux/setup.sh
 ```
 
-A game you played on the newer version stays in the newer version's folder; it doesn't come back with you.
+A game you played on the newer version stays in the newer version's folder; it doesn't come back with you. If you then play on the older version and update again, only the game from the older version is kept.
 
 **By hand** (only if the button and the line above don't work):
 

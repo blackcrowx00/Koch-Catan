@@ -2,7 +2,7 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
-## Not in main yet (version 2026-12-23.3): Leadville-opoly after the first family game
+## main, 2026-12-23 (version 2026-12-23.3): Leadville-opoly after the first family game
 
 - **"Leave it" works.** It did nothing before.
 - **Pieces walk** one space at a time. Then the space flashes red and the screen says where you landed.

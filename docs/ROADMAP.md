@@ -148,9 +148,9 @@ Done (details in `docs/WHATS_NEW.md`):
 Still later:
 - [x] Leadville-opoly property cards and "Who owns what" (2026-12-23)
 - [x] Leadville-opoly on the Pixel and a first family game (2026-12-23)
-- [ ] Leadville-opoly feedback from that game (version 2026-12-23.3, branch `agent/corvin/leadville-feedback`): built, waiting for review and the user's yes to merge
-- [ ] Update Catan button on the Pixel (same branch): built, waiting for review; not yet tried on the Pixel
-- [ ] Leadville-opoly: new colors and sets from the user's numbered list (same branch): built, waiting for review
+- [x] Leadville-opoly feedback from that game (2026-12-23, version 2026-12-23.3)
+- [ ] Update Catan button (in main 2026-12-23): not yet tried on the Pixel
+- [x] Leadville-opoly: new colors and sets from the user's numbered list (2026-12-23)
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards
