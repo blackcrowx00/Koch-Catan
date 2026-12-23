@@ -9,6 +9,6 @@ const ui = mount(document.getElementById('g'), { send(x) {
   if (r.state) { state = r.state; show(r.events); }
 } });
 function viewer() { return state.trade?.to || gameView(state, null).actor; }
-const show = events => ui.update(gameView(state, viewer()), events);
+const show = events => ui.update(gameView(state, viewer(), new Set(state.players.map(p => p.id))), events);
 show([]);
 </script>

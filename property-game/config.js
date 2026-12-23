@@ -2,7 +2,7 @@ export const RULES = { startCash: 1500, startPay: 200, jailFee: 50, rounds: 25, 
 export const LEVELS = ['Tent', 'Camper', 'Cabin', 'Lodge'];
 export const RUNS = { 'Ski Cooper': ['Green', 'Blue', 'Black', 'Double Black'] };
 const P = (name, price, set) => ({ type: 'place', name, price, set, rent: price / 10, cost: price / 2 });
-const W = name => ({ type: 'water', name, price: 200, set: 9 });
+const W = name => ({ type: 'water', name, price: 200, set: 9, cost: 0 });
 const C = (deck, name = deck) => ({ type: 'card', deck, name });
 const F = (name, amount) => ({ type: 'fee', name, amount });
 const S = 'Strike it Rich', T = '10th Mountain Cache';

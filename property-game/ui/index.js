@@ -32,12 +32,36 @@ const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="
 const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
+// The words under a space: mortgaged and building levels come before the price.
+export function spaceLabel(sp, i, v) {
+  if (v.mortgaged[i]) return 'Mortgaged';
+  if (v.levels[i]) return (RUNS[sp.name] || LEVELS)[v.levels[i] - 1];
+  if (sp.price) return `$${sp.price}`;
+  if (sp.deck) return `Draw a card${sp.name !== sp.deck ? `<br>${esc(sp.name)}` : ''}`;
+  return `Pay $${sp.amount}`;
+}
+// What is typed in the trade form, so that a redraw can put it back.
+const FIELDS = '[data-give], [data-get], #givec, #givej, #getc, #getj';
+const keyOf = x => x.id || `${'give' in x.dataset ? 'give' : 'get'}:${x.value}`;
+export const readForm = root => Object.fromEntries([...root.querySelectorAll(FIELDS)].map(x => [keyOf(x), x.type === 'checkbox' ? x.checked : x.value]));
+export function fillForm(root, saved = {}) {
+  for (const x of root.querySelectorAll(FIELDS)) {
+    const k = keyOf(x);
+    if (!(k in saved)) continue;
+    if (x.type === 'checkbox') x.checked = saved[k]; else x.value = saved[k];
+  }
+}
+
 export function mount(container, { send }) {
   const root = document.createElement('div');
   root.className = 'lv';
   container.append(root);
-  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [];
+  let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null;
   const draw = () => {
+    // Save the half-filled offer before the screen is rebuilt.
+    if (formKey) drafts[formKey] = readForm(root);
+    const typing = root.contains(document.activeElement) ? document.activeElement.id : '';
+    formKey = null;
     acts = [];
     const btn = (label, fn, icon = '') => `<button data-i="${acts.push(fn) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
     const v = view, who = id => v.players.find(p => p.id === id);
@@ -45,7 +69,7 @@ export function mount(container, { send }) {
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
       return `<div class="s ${corner ? 'k' : sp.type}" style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)}` : ''}">
-        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${sp.price ? `$${sp.price}` : v.mortgaged[i] ? 'Mortgaged' : v.levels[i] ? (RUNS[sp.name] || LEVELS)[v.levels[i] - 1] : sp.deck ? `Draw a card${sp.name !== sp.deck ? `<br>${esc(sp.name)}` : ''}` : `Pay $${sp.amount}`}</span>`}
+        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
         <div class="d">${v.players.filter(p => !p.out && p.pos === i).map(p => `<span class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
     }).join('');
     const a = who(v.actor), at = v.auction ? v.auction.pos : a?.pos ?? 0;
@@ -60,11 +84,12 @@ export function mount(container, { send }) {
       if (q.manage.length) html += `<div>${btn('Build / mortgage', open('manage'))}</div>`;
       if (panel === 'manage') html += q.manage.map(m => btn(m.label, () => send({ type: m.type, pos: m.pos }))).join('');
       if (q.trade) html += `<div>${v.players.filter(p => p.id !== v.you && !p.out).map(p => btn(`Trade with ${p.name}`, open(p.id))).join('')}</div>`;
-      if (q.trade?.[panel]) {
+      if (panel !== v.you && q.trade?.[panel]) {
+        formKey = `${v.you}>${panel}`;
         const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(BOARD[i].name)}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
           <label>Cash $<input type="number" inputmode="numeric" min="0" id="${k}c" value="0"></label><label>Jail cards <input type="number" min="0" max="${q.trade[id].cards}" id="${k}j" value="0"></label></fieldset>`;
         const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
-        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { const to = panel, give = read('give'), get = read('get'); panel = null; send({ type: 'propose', to, give, get }); });
+        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { const to = panel, give = read('give'), get = read('get'); delete drafts[formKey]; formKey = null; panel = null; send({ type: 'propose', to, give, get }); });
       }
       if (q.voteEnd) html += `<div>${btn(q.voteEnd, () => send({ type: 'voteEnd' }))} ${v.votes.length ? `${v.votes.length} voted to end` : ''}</div>`;
       return html;
@@ -76,7 +101,11 @@ export function mount(container, { send }) {
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
       <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${extras()}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
-      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: $${p.cash}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}</div>`).join('')}`;
+      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: $${p.cash}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}`;
+    if (formKey) {
+      fillForm(root, drafts[formKey]);
+      if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
+    }
     const w = root.querySelector('.w'), b = w.firstElementChild;
     if (zoom) {
       const t = b.querySelectorAll('.s')[at];
