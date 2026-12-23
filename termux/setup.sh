@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# One-time setup on the host phone: "Start Catan" and "Stop Catan" home-screen shortcuts
+# One-time setup on the host phone: "Start Catan", "Stop Catan" and "Update Catan" home-screen shortcuts
 # (needs the Termux:Widget app from F-Droid). Run it from the game folder:
 #   bash termux/setup.sh
-# Run it again after downloading a new build, so the shortcuts use the new folder.
+# Run it again after downloading a build by hand, so the shortcuts use the new folder (Update Catan does it for you).
 # To change the admin PIN: CATAN_PIN=123456 bash termux/setup.sh
 set -e
 GAME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,10 +25,11 @@ chmod 600 "$CONF/pin"
 
 cp "$GAME_DIR/termux/start-catan.sh" "$HOME/.shortcuts/Start Catan"
 cp "$GAME_DIR/termux/stop-catan.sh" "$HOME/.shortcuts/tasks/Stop Catan"
-chmod 700 "$HOME/.shortcuts/Start Catan" "$HOME/.shortcuts/tasks/Stop Catan"
+cp "$GAME_DIR/termux/update-catan.sh" "$HOME/.shortcuts/Update Catan"
+chmod 700 "$HOME/.shortcuts/Update Catan" "$HOME/.shortcuts/Start Catan" "$HOME/.shortcuts/tasks/Stop Catan"
 
 echo
 echo "Done. Game folder: $GAME_DIR"
 echo "Admin PIN: $PIN"
 echo "Next: long-press the home screen > Widgets > Termux:Widget, and place it."
-echo "It lists Start Catan and Stop Catan."
+echo "It lists Start Catan, Stop Catan and Update Catan. If one is missing, tap the widget's refresh arrow."

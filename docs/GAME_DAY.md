@@ -32,6 +32,12 @@ If Chrome's address bar says **Offline** on the admin page, it's showing an old 
 
 ## Updating to a new build
 
+**With the button** (Pixel builds from 2026-12-23.3 on): home Wi-Fi on, hotspot off, tap **Update Catan**, and leave the window open until it says "Updated to ..." or "You already have the newest version". Then hotspot on, tap **Start Catan**, and reload the page on every phone. Your PIN and saved game come along. If anything goes wrong it says why, and the version you had still works.
+
+Not on the widget? Tap the widget's refresh arrow. The version you had stays on the phone; to go back to it, run `bash termux/setup.sh` in its folder (`ls ~` shows the folders). A game started on a newer version may not open in an older one.
+
+**By hand** (the first time, to get the button):
+
 Home Wi-Fi on, hotspot off. Clean up **before** downloading (the cleanup would delete a fresh download):
 1. Tap **Stop Catan**.
 2. In Termux: `rm -rf ~/Koch-Catan-main` and `rm -f ~/storage/downloads/*Catan-main*.zip` (this removes the old copy and its saved lobby; your PIN in `~/.catan/` stays).
@@ -54,4 +60,5 @@ Android may block the name announcements on some phones. Then:
 
 - **Start Catan** (`termux/start-catan.sh`): `termux-wake-lock` so Android doesn't put the server to sleep, then starts the server from the game folder with your PIN, and opens `http://127.0.0.1:3000/admin` in Chrome.
 - **Stop Catan** (`termux/stop-catan.sh`): stops the server and releases the wake lock.
+- **Update Catan** (`termux/update-catan.sh`): downloads `main` from GitHub, installs it in a new folder (`~/Catan-<version>`), checks that it starts, then stops the game, copies the saves, and points the shortcuts at the new folder. It keeps the version you had and removes older ones that it installed itself. It needs the repo to stay public.
 - Settings live in `~/.catan/` on the Pixel (game folder, PIN, and the running server's process number).

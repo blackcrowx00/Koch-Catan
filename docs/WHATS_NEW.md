@@ -11,6 +11,7 @@ Each stable build is a frozen branch (and a tag made on GitHub). To go back to a
 - **No round limit:** the round is still shown. Vote to end when you've had enough.
 - The owner's initial on each place is in their color. "Family" is gone from the middle of the board. No more white strip behind pieces on card spaces.
 - **New colors and sets,** matching the family's paper board: 9 color sets instead of 8, each named for its color. You need every place of one color to build there.
+- **Update Catan button** on the Pixel's home screen: one tap gets the newest version and keeps your PIN and saved game. It arrives with this build, so this is the last one to install by hand.
 - A game saved before this version keeps its 25-round limit but uses the new sets, so it's best to start a new game.
 - **Pages need a reload.**
 
