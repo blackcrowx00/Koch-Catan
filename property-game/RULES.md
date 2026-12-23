@@ -27,7 +27,7 @@
 10. Land on an unsold place and you may buy it.
 11. If you don't buy it, you choose: leave it unsold, or auction it.
 12. ★ Auctions: everyone, including you, takes turns raising or passing. Highest bid wins.
-13. ★ Land on someone's place and you pay rent. A full set with no buildings charges double. Rent is 10% of the price.
+13. ★ Land on someone's place and you pay rent. A full set with no buildings charges double. Rent is 10% of the price. The game waits for you to tap OK, then the money moves.
 
 ## Building
 14. You need the full set to build.
@@ -55,7 +55,7 @@
 28. ★ You must pay what you owe before your turn ends. If you can't pay even after selling and mortgaging, you're bankrupt. Your places go to whoever you owe, or back to unsold.
 
 ## Ending
-29. About 60 minutes: the game ends after a set number of rounds. ★ 25 to start.
+29. There is no round limit: play until everyone agrees to stop (rule 30) or one player is left. If only computers are left, the game ends. (The `rounds` setting can bring a limit back.)
 30. Players can also vote to end. ★ Everyone still playing (not counting computers) must agree.
 31. ★ Winner: last player standing, or the highest total of cash, places and buildings, minus mortgages. In a tie, each tied player rolls a die and the highest number wins (roll again if those match).
 32. Chat is handled by the family game app, not by this game.

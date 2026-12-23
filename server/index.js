@@ -21,6 +21,7 @@ import { VERSION } from '../shared/version.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const BOT_DELAY_MS = 900;
 const ADMIN_OPS = new Set([
   'setRules', 'setSeats', 'startGame', 'resolvePrompt', 'skipTurn', 'kickPlayer', 'undo',
   'approveReclaim', 'denyReclaim', 'loadSave', 'resetGame', 'addBot', 'setTheme', 'pickGame',
@@ -37,7 +38,7 @@ export function startServer({
   quiet = false,
   seed,
   // Pause between computer-player moves so people can follow along.
-  botDelayMs = process.env.BOT_DELAY_MS !== undefined ? Number(process.env.BOT_DELAY_MS) : 900,
+  botDelayMs = process.env.BOT_DELAY_MS !== undefined ? Number(process.env.BOT_DELAY_MS) : BOT_DELAY_MS,
   botOfferWaitMs = 8000,
   // catan.local: answer multicast DNS for this name (null = off; the command line turns it on).
   mdnsName = null,
@@ -159,7 +160,8 @@ export function startServer({
         send(ws, { type: 'event', events: events.map((e) => session.rules.filterEvent(e, viewer)) });
       }
     }
-    scheduleBots();
+    // Let the screens finish showing the move first. A shorter bot delay (tests) shortens this too.
+    scheduleBots(botDelayMs + Math.min(1, botDelayMs / BOT_DELAY_MS) * (session.rules.showTime?.(events) || 0));
   }
 
   function closeRevoked(playerId) {

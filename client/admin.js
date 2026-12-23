@@ -171,9 +171,9 @@ $('undoBtn').addEventListener('click', confirmThen('Undo the last action?', () =
 $('resetBtn').addEventListener('click', confirmThen('End this game for everyone and go back to the lobby?', () => send('resetGame')));
 
 // What Leadville-opoly is waiting for, by phase.
-const LEADVILLE_STEP = { pick: 'picking a piece', roll: 'roll', buy: 'buy or not', auction: 'bid', end: 'end of turn' };
+const LEADVILLE_STEP = { pick: 'picking a piece', roll: 'roll', buy: 'buy or not', pay: 'rent', auction: 'bid', end: 'end of turn' };
 
-const inDebt = (g, id) => g.phase !== 'auction' && g.players.find((p) => p.id === id)?.cash < 0;
+const inDebt = (g, id) => g.phase !== 'auction' && g.phase !== 'pay' && g.players.find((p) => p.id === id)?.cash < 0;
 
 function pendingFor(g, id) {
   if (isLeadville()) return g.trade?.to === id ? 'trade answer' : g.actor === id && inDebt(g, id) ? 'debt' : g.actor === id ? LEADVILLE_STEP[g.phase] : null;
@@ -196,7 +196,7 @@ function renderGame() {
   const g = view.game;
   if (isLeadville()) {
     $('gameStatus').textContent = g.phase === 'ended' ? `Game over: ${nameOf(g.winner)} won`
-      : `Round ${g.round} of ${g.rules.rounds} · ${nameOf(g.actor)} (${LEADVILLE_STEP[g.phase]})`;
+      : `Round ${g.round}${g.rules.rounds ? ` of ${g.rules.rounds}` : ''} · ${nameOf(g.actor)} (${LEADVILLE_STEP[g.phase]})`;
   } else renderCatanStatus(g);
   // People who joined during this game: ending the game seats them for the next one.
   const waiting = view.lobby.players.filter((p) => p.waiting).map((p) => p.name);

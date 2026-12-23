@@ -4,9 +4,12 @@ export const PLAYERS = { min: 2, max: 4 };
 // offerHoldMs: the longest it holds one turn, however many offers are made.
 // sellBackPercent: of a building's cost. mortgagePercent and buyBackPercent: of a place's price. jailTries: failed rolls before you must pay.
 // jailDoubles: doubles in a row that send you to jail. bidSteps: the raises offered in an auction.
-export const RULES = { offerWaitMs: 30000, offerHoldMs: 90000, startCash: 1500, startPay: 200, jailFee: 50, jailTries: 3, jailDoubles: 3, sellBackPercent: 50, mortgagePercent: 50, buyBackPercent: 55, bidSteps: [10, 50], rounds: 25, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
+// rounds: the game ends after this many; 0 means no limit (it ends when everyone votes, or one player is left).
+export const RULES = { offerWaitMs: 30000, offerHoldMs: 90000, startCash: 1500, startPay: 200, jailFee: 50, jailTries: 3, jailDoubles: 3, sellBackPercent: 50, mortgagePercent: 50, buyBackPercent: 55, bidSteps: [10, 50], rounds: 0, waterRent: [40, 80, 160], fullSet: 2, pickPieces: true, levelRent: [1, 5, 12, 25, 35] };
 // Computer players: cash they keep back, and the most they bid as a share of a place's worth.
 export const BOT = { reserve: 150, bidOwnSet: 0.75, bidBlock: 1.2, bidOther: 0.9 };
+// How long pieces take to move, in milliseconds: the dice, each space, and the longest whole walk.
+export const PACE = { dice: 900, step: 200, walk: 2800 };
 export const LEVELS = ['Tent', 'Camper', 'Cabin', 'Lodge'];
 export const RUNS = { 'Ski Cooper': ['Green', 'Blue', 'Black', 'Double Black'] };
 const P = (name, price, set) => ({ type: 'place', name, price, set, rent: price / 10, cost: price / 2 });
@@ -52,4 +55,4 @@ export const CARDS = {
 };
 
 export const TITLE = 'Leadville-opoly';
-export const SUBTITLE = 'Family We ❤️ Leadville @ 10,200 ft';
+export const SUBTITLE = 'We ❤️ Leadville @ 10,200 ft';

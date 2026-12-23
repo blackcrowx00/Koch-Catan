@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createSession } from '../server/session.js';
 import { createStore } from '../server/store.js';
 import { startServer } from '../server/index.js';
+import { rulesFor } from '../server/games.js';
 import { wsClient } from './helpers.js';
 
 const opened = (names = ['Ann', 'Bob'], s = createSession({ randomSeed: () => 7 })) => {
@@ -96,6 +97,14 @@ test('leadville: the host can answer, skip, and remove players', () => {
   assert.equal(s.kickPlayer(ids[1]).revoked, ids[1]);
   assert.equal(s.state.game.players[1].kicked, true);
   assert.equal(s.state.game.turn, 2);
+});
+
+test('leadville: no game move has the same name as a lobby message', async () => {
+  // The server handles lobby messages first, so a move with the same name never reaches the game ("Leave it" once did nothing).
+  const source = fs.readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
+  const lobby = new Set([...source.matchAll(/case '(\w+)'/g)].map((m) => m[1]));
+  assert.ok(lobby.has('leave') && lobby.has('join'));
+  for (const id of ['catan', 'leadville']) assert.deepEqual([...rulesFor(id).intents].filter((t) => lobby.has(t)), [], id);
 });
 
 test('leadville: computer players let an offer between other players be answered', () => {

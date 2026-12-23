@@ -4,7 +4,7 @@ import { createGame, applyAction, gameView } from '../engine/index.js';
 import { placeRent, rentNow } from '../engine/deeds.js';
 import { die } from '../engine/rng.js';
 import { BOARD, COLORS, LEVELS } from '../config.js';
-import { deed, owns, inkOn } from '../ui/deed.js';
+import { deed, owns, payCard, ownerStyle, inkOn } from '../ui/deed.js';
 
 const game = (over = {}) => Object.assign(createGame({ players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: '<b>Bob</b>' }], seed: 7, rules: { pickPieces: false } }), over);
 const card = (over, name) => deed(gameView(game(over), 'a'), BOARD.findIndex(b => b.name === name));
@@ -34,7 +34,8 @@ test('the rent on the card is the rent the game charges, for every place and lev
     for (const owned of [[i], set]) for (const level of b.type === 'place' && owned === set ? [0, 1, 2, 3, 4] : [0]) {
       const s = game({ owners: Object.fromEntries(owned.map(j => [j, 'b'])), levels: level ? { [i]: level } : {} });
       s.players[0].pos = (i + 37) % 40; s.rng.count = c;
-      const shown = rentNow(gameView(s, 'a'), i), r = applyAction(s, { type: 'roll', playerId: 'a' }).state;
+      const shown = rentNow(gameView(s, 'a'), i), due = applyAction(s, { type: 'roll', playerId: 'a' }).state;
+      const r = applyAction(due, { type: 'payRent', playerId: 'a' }).state;
       assert.equal(r.paid.amount, shown, b.name);
       if (level) assert.equal(shown, placeRent(s.rules, i, level));
     }
@@ -54,4 +55,16 @@ test('the card title is readable on every set color', () => {
   const light = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, k) => n + c * [0.2126, 0.7152, 0.0722][k], 0);
   for (const c of COLORS) { const [x, y] = [light(c), light(inkOn(c))].sort((p, q) => q - p); assert.ok((x + 0.05) / (y + 0.05) >= 4.5, c); }
   assert.equal(LEVELS.length, 4);
+});
+test('the rent pop-up says what you pay, to whom, and what you will have left', () => {
+  const s = game({ phase: 'pay', due: { to: 'b', pos: 39, amount: 40 } }), text = () => payCard(gameView(s, 'a'), 'OK').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  for (const t of ['The Cabin', '&#60;b&#62;Bob', 'You owe $40', '$1500 → $1460']) assert.ok(text().includes(t), t);
+  assert.ok(!text().includes('don’t have enough'));
+  s.players[0].cash = 30;
+  assert.ok(text().includes('$30 → $0')); assert.ok(text().includes('don’t have enough'));
+});
+test('an owner\u2019s initial has their color, with readable text', () => {
+  assert.equal(ownerStyle('#0072b2'), 'background:#0072b2;color:#ffffff');
+  assert.equal(ownerStyle('#f4f1ea'), 'background:#f4f1ea;color:#000000');
+  assert.equal(ownerStyle('red;x:url(y)'), '');
 });

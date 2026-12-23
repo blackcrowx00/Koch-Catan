@@ -1,6 +1,6 @@
 # Koch-Catan
 
-A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-23.2** (branch `main`). Previous main: 2026-12-23.1 (commit `18361da`), to go back if needed. The last one without Leadville-opoly is 2026-12-22.1 (commit `0fa173c`; end any Leadville-opoly game first; the older version can't open one).
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-23.3** (branch `main`). Previous main: 2026-12-23.1 (commit `18361da`), to go back if needed. The last one without Leadville-opoly is 2026-12-22.1 (commit `0fa173c`; end any Leadville-opoly game first; the older version can't open one).
 
 Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
 
@@ -35,7 +35,7 @@ Admin page: `http://localhost:3000/admin` on the host (on the Pixel: `http://127
 
 ```
 npm ci            # install (one runtime dependency: ws)
-npm test          # all tests (538); the Pixel-script tests are skipped on Windows
+npm test          # all tests (560); the Pixel-script tests are skipped on Windows
 npm start         # server on 0.0.0.0, PORT 3000; prints join links and the admin PIN
 npm run simulate  # thousands of seeded computer games; prints any that get stuck
 ```

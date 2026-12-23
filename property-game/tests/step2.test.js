@@ -5,7 +5,10 @@ import { die } from '../engine/rng.js';
 import { BOARD, CARDS } from '../config.js';
 import { art } from '../ui/art.js';
 const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false } });
-function roll(s, x = 1, y = 2) { let c = 0; while (die(7, c) !== x || die(7, c + 1) !== y) c++; s.rng.count = c; return applyAction(s, { type: 'roll', playerId: s.players[s.turn].id }).state; }
+// Rolls these dice, and says OK to any rent.
+const ok = s => (s.phase === 'pay' ? applyAction(s, { type: 'payRent', playerId: s.players[s.turn].id }).state : s);
+const roll = (s, x, y) => ok(land(s, x, y));
+function land(s, x = 1, y = 2) { let c = 0; while (die(7, c) !== x || die(7, c + 1) !== y) c++; s.rng.count = c; return applyAction(s, { type: 'roll', playerId: s.players[s.turn].id }).state; }
 const S = 'Strike it Rich', T = '10th Mountain Cache';
 
 test('every space has its own picture', () => assert.equal(new Set(BOARD.map(b => art(b.name))).size, 40));

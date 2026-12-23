@@ -147,7 +147,9 @@ Done (details in `docs/WHATS_NEW.md`):
 
 Still later:
 - [x] Leadville-opoly property cards and "Who owns what" (2026-12-23)
-- [ ] Leadville-opoly on real phones: not yet tried on an iPhone or on the Pixel. Then a family test game (is 25 rounds about 60 minutes?)
+- [x] Leadville-opoly on the Pixel and a first family game (2026-12-23)
+- [ ] Leadville-opoly feedback from that game (version 2026-12-23.3, branch `agent/corvin/leadville-feedback`): built, waiting for review and the user's yes to merge
+- [ ] Leadville-opoly: rename some spaces to match the real board (waiting for the user's numbered screenshot)
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards

@@ -2,6 +2,7 @@
 // the app's player strip (chat, who's offline), turn alert, and Play again around it.
 import { mount } from './property-game/ui/index.js';
 import { describe, money, BIG } from './property-game/ui/describe.js';
+import { moveTime } from './property-game/engine/pace.js';
 import { PLAYER_COLORS } from './board.js';
 
 // The server sends a move's new state and its events as two messages; wait this long so the
@@ -15,6 +16,7 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
   let view = null;
   let events = [];
   let timer = null;
+  const toasts = new Set(); // pop-ups waiting for a piece to arrive
   let alerted = {}; // the last trade and the last turn or bid we alerted about, so each one shows once
 
   function draw() {
@@ -80,12 +82,18 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
     },
     onEvents(list) {
       events.push(...list);
-      for (const e of list) if (BIG.has(e.type)) app.toast(describe(e, app.nameOf), 3500);
+      // Pop-ups wait until the piece has arrived, so they don't give away where it lands.
+      const lines = list.filter((e) => BIG.has(e.type)).map((e) => describe(e, app.nameOf));
+      const show = () => { for (const text of lines) app.toast(text, 3500); };
+      const wait = lines.length ? moveTime(list) : 0;
+      if (wait) { const t = setTimeout(() => { toasts.delete(t); show(); }, wait); toasts.add(t); } else show();
       if (view && !timer) timer = setTimeout(draw, DRAW_WAIT_MS);
     },
     /** The game is over or this phone left it: forget everything. */
     close() {
       clearTimeout(timer);
+      for (const t of toasts) clearTimeout(t);
+      toasts.clear();
       if (screen) screen.unmount();
       screen = view = timer = null;
       alerted = {};

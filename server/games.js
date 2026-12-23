@@ -5,6 +5,7 @@ import * as catan from '../shared/engine.js';
 import * as catanAdmin from '../shared/admin.js';
 import * as catanViews from '../shared/views.js';
 import * as catanBots from '../shared/bots.js';
+import { moveTime } from '../property-game/engine/pace.js';
 import * as leadville from '../property-game/engine/index.js';
 import { PLAYERS } from '../property-game/config.js';
 
@@ -45,6 +46,7 @@ const RULES = {
     gameView: leadville.gameView,
     filterEvent: leadville.filterEvent,
     decide: leadville.decide,
+    showTime: moveTime, // pieces walk across the board; computer players wait for them
     resolvePrompt: leadville.resolvePrompt,
     skipTurn: leadville.skipTurn,
     kickPlayer: leadville.kickPlayer,

@@ -3,13 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, applyAction, gameView, skipTurn, kickPlayer, resolvePrompt, decide, INTENTS } from '../engine/index.js';
 import { die } from '../engine/rng.js';
-import { BOARD, CARDS, LEVELS } from '../config.js';
+import { BOARD, CARDS, LEVELS, RULES, SUBTITLE } from '../config.js';
 
 const S = 'Strike it Rich', T = '10th Mountain Cache';
 const game = (over = {}, n = 2) => Object.assign(createGame({ players: ['a', 'b', 'c', 'd', 'e'].slice(0, n).map(id => ({ id })), seed: 7, rules: { pickPieces: false } }), over);
 const at = name => BOARD.findIndex(b => b.name === name);
 const act = (s, type, more = {}, playerId = 'a') => applyAction(s, { type, playerId, ...more });
-function roll(s, x = 1, y = 2) { let c = 0; while (die(7, c) !== x || die(7, c + 1) !== y) c++; s.rng.count = c; return act(s, 'roll', {}, s.players[s.turn].id).state; }
+// Rolls these dice, and says OK to any rent.
+const ok = s => (s.phase === 'pay' ? applyAction(s, { type: 'payRent', playerId: s.players[s.turn].id }).state : s);
+const roll = (s, x, y) => ok(land(s, x, y));
+function land(s, x = 1, y = 2) { let c = 0; while (die(7, c) !== x || die(7, c + 1) !== y) c++; s.rng.count = c; return act(s, 'roll', {}, s.players[s.turn].id).state; }
 const cash = s => s.players.map(p => p.cash);
 /** Player a draws this card. */
 function draw(deck, text, over = {}, n = 2) {
@@ -51,7 +54,7 @@ test('rules 9 and 20: each fee is charged and goes to the Dump', () => {
 });
 test('rule 11: a place can be left unsold', () => {
   const s = game({ phase: 'buy' }); s.players[0].pos = 1;
-  const r = act(s, 'leave').state;
+  const r = act(s, 'skipBuy').state;
   assert.equal(r.owners[1], undefined); assert.equal(r.phase, 'end');
 });
 test('rules 13 and 16: rent is 5, 12, 25, 35 times the basic rent with buildings', () => {
@@ -113,7 +116,7 @@ test('rule 30: a bankruptcy that leaves only voters ends the game', () => {
   assert.equal(act(s, 'bankrupt', {}, 'c').state.phase, 'ended');
 });
 test('rule 31: the total counts cash, places and buildings, minus mortgages', () => {
-  const s = game({ turn: 1, round: 25, phase: 'end', owners: { 19: 'a', 21: 'a', 39: 'b' }, levels: { 19: 1 }, mortgaged: { 39: true } });
+  const s = game({ rules: { ...RULES, rounds: 25 }, turn: 1, round: 25, phase: 'end', owners: { 19: 'a', 21: 'a', 39: 'b' }, levels: { 19: 1 }, mortgaged: { 39: true } });
   assert.deepEqual(act(s, 'endTurn', {}, 'b').state.totals, { a: 1500 + 180 + 200 + 90, b: 1700 });
 });
 
@@ -122,7 +125,7 @@ test('rule 31: a tie is settled by a die roll, rolled again when the high number
   const winners = new Set();
   for (let seed = 1; seed <= 60; seed++) {
     const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], seed, rules: { pickPieces: false } });
-    Object.assign(s, { turn: 2, round: 25, phase: 'end' }); s.players[2].cash = 100;
+    Object.assign(s, { turn: 2, round: 25, phase: 'end' }); s.players[2].cash = 100; s.rules.rounds = 25;
     const { state: r, events } = act(s, 'endTurn', {}, 'c');
     const last = r.tie.at(-1), high = Math.max(...last.map(x => x.n));
     assert.ok(r.tie.flat().every(x => x.playerId !== 'c' && x.n >= 1 && x.n <= 6), 'only tied players roll');
@@ -134,7 +137,7 @@ test('rule 31: a tie is settled by a die roll, rolled again when the high number
   assert.ok(counts.has(2), 'some ties need a second roll'); assert.deepEqual([...winners].sort(), ['a', 'b']);
 });
 test('rule 31: no die roll without a tie', () => {
-  const s = game({ turn: 1, round: 25, phase: 'end' }); s.players[0].cash = 1501;
+  const s = game({ rules: { ...RULES, rounds: 25 }, turn: 1, round: 25, phase: 'end' }); s.players[0].cash = 1501;
   const r = act(s, 'endTurn', {}, 'b').state;
   assert.deepEqual(r.tie, []); assert.equal(r.winner, 'a');
 });
@@ -264,3 +267,60 @@ test('the last few dollars can still be bid', () => {
   const s = game({ phase: 'auction', auction: { pos: 39, bid: 100, leader: 'b', turn: 'a', in: ['a', 'b'] } }); s.players[0].cash = 104;
   assert.deepEqual(gameView(s, 'a').prompt.choices.map(c => c.label), ['Bid $104', 'Pass']);
 });
+
+// Changes after the first family game (2026-12-23).
+test('rule 13: rent waits for OK, and nothing else can be done first', () => {
+  const s = land(game({ owners: { 3: 'b', 39: 'a' } }));
+  assert.equal(s.phase, 'pay'); assert.deepEqual(cash(s), [1500, 1500]); assert.deepEqual(s.due, { to: 'b', pos: 3, amount: 7 });
+  const { choices, manage, trade } = gameView(s, 'a').prompt;
+  assert.deepEqual(choices.map(c => c.label), ['OK, pay $7']); assert.deepEqual(manage, []); assert.equal(trade, null);
+  for (const [type, more] of [['endTurn'], ['roll'], ['bankrupt'], ['mortgage', { pos: 39 }]]) assert.ok(act(s, type, more).error, type);
+  assert.ok(propose(s, { places: [39] }, { cash: 1 }).error); assert.ok(propose(s, { places: [3] }, { cash: 1 }, 'b', 'a').error);
+  assert.ok(act(s, 'payRent', {}, 'b').error);
+  const { state: r, events } = act(s, 'payRent');
+  assert.deepEqual(cash(r), [1493, 1507]); assert.equal(r.due, null); assert.equal(r.phase, 'end');
+  assert.deepEqual(events, [{ type: 'rent', from: 'a', to: 'b', amount: 7, pos: 3, now: 7 }]);
+  assert.ok(act(r, 'payRent').error);
+});
+test('rule 13: after paying on doubles, the player still rolls again', () => {
+  const r = roll(game({ owners: { 6: 'b' } }), 3, 3);
+  assert.equal(r.phase, 'roll'); assert.equal(r.turn, 0);
+});
+test('rent that is due is paid if the host answers or skips, or a vote ends the game', () => {
+  const due = () => land(game({ owners: { 3: 'b' } }));
+  assert.equal(resolvePrompt(due(), 'a').state.players[1].cash, 1507);
+  assert.equal(skipTurn(due()).state.players[1].cash, 1507);
+  const r = act(act(due(), 'voteEnd').state, 'voteEnd', {}, 'b').state;
+  assert.equal(r.phase, 'ended'); assert.deepEqual(r.totals, { a: 1493, b: 1507 + 70 });
+});
+test('if the owner or the visitor is removed while rent is due, no money moves', () => {
+  const due = () => land(game({ owners: { 3: 'b' } }, 3));
+  const noOwner = kickPlayer(due(), 'b').state;
+  assert.equal(noOwner.due, null); assert.equal(noOwner.phase, 'end'); assert.equal(noOwner.players[0].cash, 1500);
+  const noVisitor = kickPlayer(due(), 'a').state;
+  assert.equal(noVisitor.due, null); assert.equal(noVisitor.phase, 'roll'); assert.equal(noVisitor.players[1].cash, 1500);
+});
+test('a computer player says OK to its rent', () => {
+  assert.deepEqual(decide(gameView(land(game({ owners: { 3: 'b' } })), 'a'), 'a'), { type: 'payRent', playerId: 'a' });
+});
+test('rule 29: there is no round limit', () => {
+  const s = game({ turn: 1, round: 400, phase: 'end' });
+  const r = act(s, 'endTurn', {}, 'b').state;
+  assert.equal(r.round, 401); assert.equal(r.phase, 'roll');
+});
+test('rule 29: the game ends when only computer players are left', () => {
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b', computer: true }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false } });
+  s.players[2].cash = 2000;
+  const r = kickPlayer(s, 'a').state;
+  assert.equal(r.phase, 'ended'); assert.equal(r.winner, 'c');
+});
+test('passing Start is logged', () => {
+  const s = game(); s.players[0].pos = 38;
+  const e = land(s).log.find(x => x.type === 'start');
+  assert.deepEqual(e, { type: 'start', playerId: 'a', amount: 200 });
+});
+test('a move says where the piece came from, so the screen can walk it there', () => {
+  const s = game(); s.players[0].pos = 38;
+  assert.deepEqual(land(s).log.find(x => x.type === 'moved'), { type: 'moved', playerId: 'a', from: 38, steps: 3, pos: 1 });
+});
+test('the middle of the board does not say Family', () => assert.doesNotMatch(SUBTITLE, /family/i));

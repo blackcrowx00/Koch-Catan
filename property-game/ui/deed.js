@@ -8,7 +8,22 @@ export const levelNames = i => RUNS[BOARD[i].name] || LEVELS;
 const light = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, k) => n + c * [0.2126, 0.7152, 0.0722][k], 0);
 export const inkOn = hex => ((light(hex) + 0.05) / 0.05 > 1.05 / (light(hex) + 0.05) ? '#000000' : '#ffffff');
 
+/** A player's color with readable text on it, for the owner's initial on a place. */
+export const ownerStyle = color => (/^#[0-9a-f]{6}$/i.test(color) ? `background:${color};color:${inkOn(color)}` : '');
+
+/** Rent is due: nothing else can happen until OK is tapped. button is the OK button. */
+export function payCard(v, button) {
+  const { to, pos, amount } = v.due, me = v.players.find(p => p.id === v.you), owner = v.players.find(p => p.id === to), left = me.cash - amount;
+  return `<div class="veil"><div class="deed pay" role="alertdialog" aria-modal="true" aria-label="Rent to pay">
+    <div class="band" style="background:${COLORS[BOARD[pos].set]};color:${inkOn(COLORS[BOARD[pos].set])}"><small>YOU LANDED ON</small><h3>${esc(BOARD[pos].name)}</h3></div>
+    <div><b>${esc(owner.name)}</b> owns it. You owe</div><div class="sum">$${amount}</div>
+    <div>Your money: $${Math.max(0, me.cash)} → <b>$${Math.max(0, left)}</b></div>
+    ${left < 0 ? '<div class="foot">You don’t have enough. Pay what you have, then sell buildings or mortgage places for the rest.</div>' : ''}
+    ${button}</div></div>`;
+}
+
 export const DEED_CSS = `
+.lv .pay .sum{font-size:44px;font-weight:bold;line-height:1.2}.lv .pay button{width:100%;margin:12px 0 0}
 .lv [data-p]{cursor:pointer}
 .lv .veil{position:fixed;inset:0;z-index:30;background:#000a;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:flex}
 .lv .deed{margin:auto;width:100%;max-width:340px;box-sizing:border-box;background:#fff;color:#1d1a16;border:3px solid #000;padding:8px;text-align:center;font-size:18px;line-height:1.3}

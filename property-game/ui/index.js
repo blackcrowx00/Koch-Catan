@@ -1,9 +1,10 @@
-import { BOARD, COLORS, TITLE, SUBTITLE } from '../config.js';
+import { BOARD, COLORS, PACE, TITLE, SUBTITLE } from '../config.js';
 import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
-import { describe, money } from './describe.js';
+import { describe, flashes, money } from './describe.js';
+import { stepTime } from '../engine/pace.js';
 import { acceptKey, sendKey } from './keys.js';
-import { deed, owns, esc, levelNames, DEED_CSS } from './deed.js';
+import { deed, owns, payCard, ownerStyle, esc, levelNames, DEED_CSS } from './deed.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
 const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
 .lv .w{overflow:hidden;background:#dce8e2}
@@ -19,7 +20,7 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv .s.water{background:#1f5f78;color:#fff3dc;border:5px solid #a9dbe0}
 .lv .s.k{background:#e9b949;border:8px double #3b2f22}
 .lv .s.draw{background:#fbe3a2;border:4px solid #3b2f22}
-.lv .s.draw b,.lv .s.draw span{position:relative;z-index:1;align-self:stretch;background:#fbf5e6;padding:2px}
+.lv .s.draw>b,.lv .s.draw>span{position:relative;z-index:1;align-self:stretch;background:#fbf5e6;padding:2px}
 .lv .s svg.full{position:absolute;inset:0;width:100%;height:100%;margin:0}
 .lv .s.draw i.c{display:none}
 .lv .h{grid-area:2/2/11/11;position:relative;background:url("${photo}") center/cover}
@@ -30,9 +31,11 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv .q{position:absolute;width:230px;height:140px;border:5px dashed #2f5d43;border-radius:18px;transform:rotate(-6deg);background:#f3e2bddd;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;text-align:center}
 .lv button{min-height:48px;min-width:96px;margin:4px;font:bold 16px Georgia,serif;background:#2f5d43;color:#fff8e7;border:2px solid #3b2f22;border-radius:8px}
 .lv .o{position:absolute;right:5px;top:5px;z-index:1;min-width:20px;padding:2px 3px;background:#fff8e7;color:#3b2f22;border:1px solid #3b2f22;border-radius:4px;font:bold 14px/1 Georgia,serif}
+.lv .land{z-index:3;animation:lv-land .5s ease-in-out infinite alternate}.lv .land .d{background:#e0202055}
+@keyframes lv-land{from{outline:0 solid #e02020}to{outline:14px solid #e02020}}
 .lv h3{font-style:normal;font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
-@media (prefers-reduced-motion:reduce){.lv *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.lv *{animation:none!important}.lv .land{outline:10px solid #e02020}}
 .lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
 .lv .log{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px}
 .lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{flex:none;width:28px;height:28px;min-height:0;margin:0}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
@@ -64,8 +67,59 @@ export function mount(container, { send }) {
   const root = document.createElement('div');
   root.className = 'lv';
   container.append(root);
+  // Short messages over the game ("You received $200"). Outside root, so a redraw doesn't wipe them.
+  const flash = document.createElement('div');
+  flash.setAttribute('role', 'status');
+  flash.style.cssText = 'position:fixed;left:12px;right:12px;top:22%;z-index:45;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px';
+  container.append(flash);
+  const FLASH = { in: '#1f6b3f', out: '#9c2b20', land: '#3b2f22' };
+  function say(lines) {
+    for (const { kind, text } of lines) {
+      const line = document.createElement('div');
+      line.textContent = text;
+      line.style.cssText = `background:${FLASH[kind]};color:#fff;border:3px solid #fff8e7;border-radius:12px;padding:10px 16px;font:bold 20px Georgia,serif;text-align:center;box-shadow:0 4px 12px #0008`;
+      flash.append(line);
+      setTimeout(() => line.remove(), 3500);
+    }
+  }
   let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null, showOwns = false, card = null;
   let pressed = false, waiting = false, timer = null; // a finger is down on the screen; an update is waiting for it to lift
+  // Pieces walk one space at a time. Until a piece arrives, shown says where to draw it.
+  const walks = [], shown = {};
+  let walking = null, landed = null, walkTimer = null, landTimer = null;
+  const spot = p => shown[p.id] ?? p.pos;
+  const calm = () => document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const redraw = () => { if (pressed) waiting = true; else draw(); };
+  const center = i => {
+    const w = root.querySelector('.w'), t = root.querySelectorAll('.b > .s')[i];
+    w.scrollLeft = t.offsetLeft - (w.clientWidth - t.offsetWidth) / 2; w.scrollTop = t.offsetTop - (w.clientHeight - t.offsetHeight) / 2;
+  };
+  function arrive({ id, pos, lines }) {
+    walking = null;
+    if (!walks.some(w => w.id === id)) delete shown[id];
+    landed = pos;
+    clearTimeout(landTimer);
+    landTimer = setTimeout(() => { landed = null; redraw(); }, 3000);
+    say(lines);
+    if (walks.length) walk(); else redraw();
+  }
+  function walk() {
+    if (walking || !walks.length) return;
+    walking = walks.shift();
+    const { id, from, steps, wait } = walking;
+    let k = 0;
+    const step = () => {
+      if (k === steps || calm()) return arrive(walking);
+      k += 1;
+      shown[id] = (from + k) % BOARD.length;
+      // Only the piece moves; the rest of the screen stays as it is.
+      const piece = [...root.querySelectorAll('[data-piece]')].find(x => x.dataset.piece === id);
+      if (piece) root.querySelectorAll('.b > .s')[shown[id]].querySelector('.d').append(piece);
+      if (zoom) center(shown[id]);
+      walkTimer = setTimeout(step, stepTime(steps));
+    };
+    walkTimer = setTimeout(step, wait);
+  }
   const draw = () => {
     waiting = false;
     // Save the half-filled offer before the screen is rebuilt.
@@ -82,14 +136,16 @@ export function mount(container, { send }) {
     const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
-      return `<div class="s ${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}"${sp.price ? ` data-p="${i}"` : ''} style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
-        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
-        <div class="d">${v.players.filter(p => !p.out && p.pos === i).map(p => `<span class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
+      return `<div class="s ${landed === i ? 'land ' : ''}${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}"${sp.price ? ` data-p="${i}"` : ''} style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
+        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o" style="${ownerStyle(o.color)}">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
+        <div class="d">${v.players.filter(p => !p.out && spot(p) === i).map(p => `<span data-piece="${esc(p.id)}" class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
     }).join('');
-    const a = who(v.actor), at = v.auction ? v.auction.pos : a?.pos ?? 0;
+    const a = who(v.actor), at = v.auction ? v.auction.pos : a ? spot(a) : 0;
+    // While this player's own piece is still walking, their next choice waits.
+    const moving = v.you in shown, busy = a && a.id in shown;
     const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>${v.tie.map(rolls => `<div>${esc(describe({ type: 'tieRoll', rolls }, id => who(id).name))}</div>`).join('')}${v.totals ? `<div>Cash, places and buildings:</div>${v.players.filter(p => p.id in v.totals).sort((x, y) => v.totals[y.id] - v.totals[x.id]).map(p => `<div><b>${esc(p.name)}</b> $${v.totals[p.id]}</div>`).join('')}` : ''}` :
-      `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round} of ${v.rules.rounds}</div><div><b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}</div>
-      ${v.card ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b> (${esc(who(v.card.playerId).name)} drew)<br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} owed ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}${mine && mine.id === v.actor && mine.cash < 0 ? `<div class="debt" role="alert"><b>You still owe $${-mine.cash}${v.debts[0]?.to ? ` (to ${esc(who(v.debts[0].to).name)})` : ''}.</b> ${v.prompt.choices.some(c => c.type === 'bankrupt') ? 'You can’t raise enough, even by selling and mortgaging everything.' : 'Sell buildings, mortgage places, or make a trade to pay it.'}</div>` : ''}${mine?.out ? '<div class="debt"><b>You’re out of the game.</b> You can stay and watch.</div>' : ''}`;
+      `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round}${v.rules.rounds ? ` of ${v.rules.rounds}` : ''}</div><div>${busy ? `${a.id === v.you ? 'Your' : `${esc(a.name)}’s`} piece is moving…` : `<b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}`}</div>
+      ${v.card && !busy ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b> (${esc(who(v.card.playerId).name)} drew)<br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} ${v.debts.length ? 'owes' : 'paid'} ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}${mine && mine.id === v.actor && mine.cash < 0 ? `<div class="debt" role="alert"><b>You still owe $${-mine.cash}${v.debts[0]?.to ? ` (to ${esc(who(v.debts[0].to).name)})` : ''}.</b> ${v.prompt.choices.some(c => c.type === 'bankrupt') ? 'You can’t raise enough, even by selling and mortgaging everything.' : 'Sell buildings, mortgage places, or make a trade to pay it.'}</div>` : ''}${mine?.out ? '<div class="debt"><b>You’re out of the game.</b> You can stay and watch.</div>' : ''}`;
     const open = name => () => { panel = panel === name ? null : name; draw(); };
     const extras = () => {
       const q = v.prompt, t = v.trade;
@@ -115,17 +171,21 @@ export function mount(container, { send }) {
     };
     const list = o => esc([...o.places.map(place), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
     const veilTop = root.querySelector('.veil')?.scrollTop || 0;
+    const choice = c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? acceptKey(v) : c.label);
+    const rentDue = !moving && v.prompt?.choices.find(c => c.type === 'payRent');
+    if (rentDue) card = null;
+    flash.style.top = rentDue ? '8px' : '22%'; // clear of the rent pop-up
     const old = root.querySelector('.w'), scroll = old && [old.scrollLeft, old.scrollTop];
     root.innerHTML = `${defs}<style>${CSS}${DEED_CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? acceptKey(v) : c.label)).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
+      <div class="m">${mid}${moving ? '' : (v.prompt?.choices || []).filter(c => c.type !== 'payRent').map(choice).join('')}${!busy && (v.phase === 'buy' || v.phase === 'auction') ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${moving ? '' : extras()}
         <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
       ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
       ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}
-      ${card === null ? '' : `<div class="veil">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`}`;
+      ${rentDue ? payCard(v, choice(rentDue)) : card === null ? '' : `<div class="veil">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
@@ -134,10 +194,7 @@ export function mount(container, { send }) {
     const w = root.querySelector('.w'), b = w.firstElementChild;
     if (zoom) {
       // Center on the space only when it changes; otherwise stay where the player scrolled to.
-      const t = b.querySelectorAll('.s')[at];
-      if (centered === at) [w.scrollLeft, w.scrollTop] = scroll;
-      else w.scrollLeft = t.offsetLeft - (w.clientWidth - t.offsetWidth) / 2;
-      if (centered !== at) w.scrollTop = t.offsetTop - (w.clientHeight - t.offsetHeight) / 2;
+      if (centered === at) [w.scrollLeft, w.scrollTop] = scroll; else center(at);
       centered = at;
     } else {
       centered = null;
@@ -179,10 +236,23 @@ export function mount(container, { send }) {
     // Our offer was answered, maybe before we ever drew it: close the form.
     for (const e of events) if ((e.type === 'traded' || e.type === 'tradeOff') && e.from === v.you) { delete drafts[`${v.you}>${e.to}`]; if (panel === e.to) { panel = null; formKey = null; } }
     fresh ||= events.some(e => e.type === 'rolled');
-    if (pressed) waiting = true; else draw();
+    const nameOf = id => v.players.find(p => p.id === id)?.name || '?';
+    const moves = calm() ? [] : events.filter(e => e.type === 'moved' && e.steps);
+    if (moves.length) {
+      // Each piece waits at its old space, then walks. What happened there shows when it arrives.
+      const first = events.findIndex(e => e.type === 'moved');
+      say(flashes(events.slice(0, first), v.you, nameOf));
+      moves.forEach((e, k) => {
+        const start = events.indexOf(e), end = moves[k + 1] ? events.indexOf(moves[k + 1]) : events.length;
+        shown[e.playerId] ??= e.from;
+        walks.push({ id: e.playerId, from: e.from, steps: e.steps, pos: e.pos, wait: k === 0 && events.some(x => x.type === 'rolled') ? PACE.dice : 0, lines: flashes(events.slice(start, end), v.you, nameOf) });
+      });
+    } else say(flashes(events, v.you, nameOf));
+    redraw();
+    walk();
   }, unmount() {
-    clearTimeout(timer);
+    for (const t of [timer, walkTimer, landTimer]) clearTimeout(t);
     for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, up);
-    root.remove();
+    root.remove(); flash.remove();
   } };
 }

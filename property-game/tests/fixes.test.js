@@ -13,7 +13,7 @@ test('a debtor whose water is mortgaged can declare bankruptcy', () => {
   assert.equal(applyAction(s, { type: 'bankrupt', playerId: 'a' }).state.winner, 'b');
 });
 test('owning a water does not spoil the win on points', () => {
-  const s = game(); Object.assign(s, { turn: 1, round: 25, phase: 'end', owners: { 5: 'a' } });
+  const s = game(); s.rules.rounds = 25; Object.assign(s, { turn: 1, round: 25, phase: 'end', owners: { 5: 'a' } });
   s.players[0].cash = 5000;
   assert.equal(applyAction(s, { type: 'endTurn', playerId: 'b' }).state.winner, 'a');
 });
@@ -99,7 +99,7 @@ test('a computer player takes its offer back when nobody answers', () => {
   assert.equal(memo.offerSince, null);
 });
 test('the end of the game shows what everyone still playing is worth', () => {
-  const s = game(); Object.assign(s, { turn: 1, round: 25, phase: 'end', owners: { 39: 'a', 5: 'b' }, mortgaged: { 5: true } });
+  const s = game(); s.rules.rounds = 25; Object.assign(s, { turn: 1, round: 25, phase: 'end', owners: { 39: 'a', 5: 'b' }, mortgaged: { 5: true } });
   const r = applyAction(s, { type: 'endTurn', playerId: 'b' }).state;
   assert.deepEqual(r.totals, { a: 1900, b: 1600 });
   assert.equal(r.winner, 'a');

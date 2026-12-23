@@ -1,17 +1,25 @@
 // One line of plain words for something that happened, or null when it isn't worth a line.
-import { BOARD } from '../config.js';
+import { BOARD, CARDS } from '../config.js';
 
 export const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n)}`;
+
+const CARD_AMOUNTS = new Set(Object.values(CARDS).flat().filter(c => ['get', 'pay', 'right'].includes(c[1])).map(c => c[2]));
 
 export function describe(e, nameOf) {
   const who = e.playerId && nameOf(e.playerId), place = e.pos !== undefined && BOARD[e.pos]?.name;
   switch (e.type) {
     case 'rolled': return `${who} rolled ${e.dice[0]} + ${e.dice[1]}.`;
     case 'moved': return `${who} landed on ${place}.`;
-    case 'bought': return `${who} bought ${place}.`;
+    case 'start': return `${who} passed Start and received $${e.amount}.`;
+    case 'bought': return `${who} bought ${place}${e.amount ? ` for $${e.amount}` : ''}.`;
+    case 'passed': return `${who} left ${place} unsold.`;
     case 'won': return `${who} won the auction for ${place} at $${e.amount}.`;
     case 'unsold': return `Nobody bid. ${place} is still for sale.`;
-    case 'rent': return `${nameOf(e.from)} owed ${nameOf(e.to)} $${e.amount} rent.`;
+    case 'rent': return e.now < e.amount ? `${nameOf(e.from)} owed ${nameOf(e.to)} $${e.amount} rent and paid $${e.now} so far.` : `${nameOf(e.from)} paid ${nameOf(e.to)} $${e.amount} rent.`;
+    case 'debtPaid': return `${nameOf(e.from)} paid ${nameOf(e.to)} $${e.amount} more.`;
+    case 'jailFee': return `${who} was charged $${e.amount} to leave jail.`;
+    // Most cards already say how much. These depend on what you own.
+    case 'cardCash': return CARD_AMOUNTS.has(-e.amount) || CARD_AMOUNTS.has(e.amount) ? null : `${who} was charged $${Math.abs(e.amount)}.`;
     case 'fee': return `${who} was charged $${e.amount} at ${place}.`;
     case 'card': return `${who} drew: ${e.text}`;
     case 'pot': return `${who} collected $${e.amount} from the Dump!`;
@@ -25,6 +33,28 @@ export function describe(e, nameOf) {
     case 'skipped': return `The host skipped ${who}'s turn.`;
     default: return null;
   }
+}
+/** What to flash on one player's screen: where someone landed, and money in or out of this player's pocket. */
+export function flashes(events, me, nameOf) {
+  const lines = [], money = (amount, why) => lines.push({ kind: amount < 0 ? 'out' : 'in', text: `${amount < 0 ? 'You paid' : 'You received'} $${Math.abs(amount)} ${why}` });
+  for (const e of events) {
+    const mine = e.playerId === me, place = BOARD[e.pos]?.name;
+    if (e.type === 'moved') lines.push({ kind: 'land', text: `${mine ? 'You' : nameOf(e.playerId)} landed on ${place}` });
+    if (e.type === 'start' && mine) money(e.amount, 'for passing Start');
+    if (e.type === 'pot' && mine) money(e.amount, 'from the Dump');
+    if (e.type === 'cardCash') {
+      if (mine) money(e.amount, e.to ? `to ${nameOf(e.to)}` : e.amount < 0 ? 'for the card' : 'from the card');
+      else if (e.to === me) money(-e.amount, `from ${nameOf(e.playerId)}`);
+    }
+    if (e.type === 'fee' && mine) money(-e.amount, `at ${place}`);
+    if (e.type === 'jailFee' && mine) money(-e.amount, 'to leave jail');
+    if ((e.type === 'bought' || e.type === 'won') && mine) money(-e.amount, `for ${place}`);
+    if (e.type === 'rent' && e.from === me && e.now) money(-e.now, `rent to ${nameOf(e.to)}`);
+    if (e.type === 'rent' && e.to === me && e.now) money(e.now, `rent from ${nameOf(e.from)}`);
+    if (e.type === 'debtPaid' && e.from === me) money(-e.amount, `to ${nameOf(e.to)}`);
+    if (e.type === 'debtPaid' && e.to === me) money(e.amount, `from ${nameOf(e.from)}`);
+  }
+  return lines;
 }
 /** Worth a pop-up on every phone, not only a line in the list. */
 export const BIG = new Set(['won', 'unsold', 'pot', 'jailed', 'lostTurn', 'traded', 'tradeOff', 'bankrupt', 'kicked', 'skipped']);

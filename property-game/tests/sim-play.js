@@ -1,4 +1,3 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, applyAction, gameView, decide } from '../engine/index.js';
 
@@ -21,13 +20,12 @@ export function play(seed, seen = {}) {
   return 'did not finish';
 }
 
-test('1,000 computer-only games all finish', () => {
-  const stuck = [], seen = {};
-  for (let seed = 1; seed <= 1000; seed++) {
-    const why = play(seed, seen);
+/** Plays the games for these seeds. The 1,000 games are split over four test files, which run at the same time. */
+export function playAll(first, last) {
+  const stuck = [];
+  for (let seed = first; seed <= last; seed++) {
+    const why = play(seed);
     if (why) stuck.push(`seed ${seed}: ${why}`);
   }
-  if (stuck.length) console.log(stuck.join('\n'));
-  console.log(JSON.stringify(seen));
-  assert.equal(stuck.length, 0);
-});
+  assert.deepEqual(stuck, []);
+}
