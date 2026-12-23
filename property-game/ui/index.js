@@ -64,7 +64,9 @@ export function mount(container, { send }) {
   root.className = 'lv';
   container.append(root);
   let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null, showOwns = false, card = null;
+  let pressed = false, waiting = false, timer = null; // a finger is down on the screen; an update is waiting for it to lift
   const draw = () => {
+    waiting = false;
     // Save the half-filled offer before the screen is rebuilt.
     if (formKey) drafts[formKey] = readForm(root);
     const typing = root.contains(document.activeElement) ? document.activeElement.id : '';
@@ -72,7 +74,8 @@ export function mount(container, { send }) {
     acts = [];
     // Our offer went out: close the form. Until then it stays, so a refused offer can be fixed.
     if (view.trade?.from === view.you) { delete drafts[`${view.you}>${view.trade.to}`]; if (panel === view.trade.to) panel = null; }
-    const btn = (label, fn, icon = '') => `<button data-i="${acts.push(fn) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
+    // key says what the button does. It lets a tap find the same button again after a redraw.
+    const btn = (label, fn, icon = '', key = label) => `<button data-i="${acts.push({ fn, key }) - 1}">${icon ? `<span class="pi">${icon}</span>` : ''}${esc(label)}</button>`;
     const v = view, who = id => v.players.find(p => p.id === id), mine = who(v.you);
     const place = i => `${BOARD[i].name}${v.mortgaged[i] ? ' (mortgaged)' : ''}`;
     const dot = p => `<i class="t" style="border-color:${esc(p.color)}">${pieceArt[p.piece] || ''}</i>`;
@@ -89,7 +92,7 @@ export function mount(container, { send }) {
     const open = name => () => { panel = panel === name ? null : name; draw(); };
     const extras = () => {
       const q = v.prompt, t = v.trade;
-      let html = t ? `<div>${esc(who(t.from).name)} offers ${esc(who(t.to).name)}: ${list(t.give)} for ${list(t.get)}</div>` : '';
+      let html = t ? `<div data-offer>${esc(who(t.from).name)} offers ${esc(who(t.to).name)}: ${list(t.give)} for ${list(t.get)}</div>` : '';
       if (!q) return html;
       if (q.manage.length) html += `<div>${btn(mine.cash < 0 ? 'Raise money' : 'Build / mortgage', open('manage'))}</div>`;
       if (panel === 'manage') html += q.manage.map(m => btn(m.label, () => send({ type: m.type, pos: m.pos }))).join('');
@@ -116,17 +119,17 @@ export function mount(container, { send }) {
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece])).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
+      <div class="m">${mid}${(v.prompt?.choices || []).map(c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? `accept ${JSON.stringify(v.trade)}` : c.label)).join('')}${v.phase === 'buy' || v.phase === 'auction' ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${extras()}
         <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
       ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
       ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}
-      ${card === null ? '' : `<div class="veil">${deed(v, card)}<button data-close>Close</button></div></div>`}`;
+      ${card === null ? '' : `<div class="veil">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
     }
-    if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close]').focus({ preventScroll: true }); }
+    if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close=""]').focus({ preventScroll: true }); }
     const w = root.querySelector('.w'), b = w.firstElementChild;
     if (zoom) {
       // Center on the space only when it changes; otherwise stay where the player scrolled to.
@@ -141,21 +144,44 @@ export function mount(container, { send }) {
       b.style.transform = `scale(${k})`;
       w.style.height = `${b.offsetHeight * k}px`;
     }
+    fresh = false;
   };
+  // A redraw replaces every button, and a tap is lost if its button goes away under the finger.
+  // So an update that arrives while a finger is down waits until it lifts (or 2 seconds, in case we never hear of it).
+  const lift = wait => { clearTimeout(timer); timer = setTimeout(() => { pressed = false; if (waiting) draw(); }, wait); };
+  const down = () => { pressed = true; lift(2000); };
+  const up = () => { if (pressed) lift(60); }; // the click comes just after the finger lifts
+  root.addEventListener('pointerdown', down);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, up);
   root.onclick = e => {
     // The card: its Close button or a tap beside it puts it away.
-    if (e.target.closest('[data-close]') || e.target.classList.contains('veil')) { card = null; return draw(); }
+    pressed = false;
+    const close = e.target.closest('[data-close]');
+    if (close || e.target.classList.contains('veil')) {
+      card = null; draw();
+      if (close?.dataset.close === 'offer') root.querySelector('[data-offer]')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     const place = e.target.closest('[data-p]');
     if (place) { card = +place.dataset.p; return draw(); }
     const el = e.target.closest('button');
     if (!el) return;
     if ('z' in el.dataset) { zoom = !zoom; return draw(); }
-    acts[el.dataset.i]();
+    // Something changed while the finger was down: only go on if the same button is still there.
+    const { key } = acts[el.dataset.i];
+    if (waiting) draw();
+    acts.find(a => a.key === key)?.fn();
   };
   root.onkeydown = e => { if (e.key === 'Escape' && card !== null) { card = null; draw(); } };
   return { update(v, events = []) {
     view = v;
     // Our offer was answered, maybe before we ever drew it: close the form.
     for (const e of events) if ((e.type === 'traded' || e.type === 'tradeOff') && e.from === v.you) { delete drafts[`${v.you}>${e.to}`]; if (panel === e.to) { panel = null; formKey = null; } }
-    fresh = events.some(e => e.type === 'rolled'); draw(); fresh = false; }, unmount() { root.remove(); } };
+    fresh ||= events.some(e => e.type === 'rolled');
+    if (pressed) waiting = true; else draw();
+  }, unmount() {
+    clearTimeout(timer);
+    for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, up);
+    root.remove();
+  } };
 }

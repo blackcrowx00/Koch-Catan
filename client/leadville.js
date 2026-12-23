@@ -27,6 +27,11 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
     events = [];
   }
 
+  // Leave the buttons alone when nothing about them changed, so a tap isn't lost to a redraw.
+  function put(box, nodes) {
+    if (nodes.map((n) => n.outerHTML).join('') !== box.innerHTML) box.replaceChildren(...nodes);
+  }
+
   function renderStrip() {
     const g = view.game;
     const you = view.you.id;
@@ -40,11 +45,11 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
         unread ? el('span', { class: 'chat-badge', 'aria-hidden': 'true' }, String(unread)) : null,
         el('span', { class: 'chip-stats' }, stats));
     };
-    strip.replaceChildren(
+    put(strip, [
       ...g.players.map((p) => chip(p.id, p.name, app.swatch(p, g.players), `${money(p.cash)}${p.out ? ' · out' : ''}${p.connected ? '' : ' · offline'}`,
         { active: p.id === g.actor, away: !p.connected, out: p.out, bot: p.bot })),
       ...view.lobby.players.filter((p) => p.waiting).map((p) => chip(p.id, p.name, el('span', { class: 'pot-icon' }, '🙋'), 'waiting', {})),
-    );
+    ]);
   }
 
   function alertTurn() {
@@ -69,8 +74,8 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
       view = state;
       renderStrip();
       alertTurn();
-      controls.replaceChildren(...(view.game.phase === 'ended'
-        ? [el('button', { type: 'button', class: 'big', onclick: () => app.send('playAgain') }, 'Play again')] : []));
+      put(controls, view.game.phase === 'ended'
+        ? [el('button', { type: 'button', class: 'big', onclick: () => app.send('playAgain') }, 'Play again')] : []);
       if (!timer) timer = setTimeout(draw, DRAW_WAIT_MS);
     },
     onEvents(list) {

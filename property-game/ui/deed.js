@@ -19,7 +19,9 @@ export const DEED_CSS = `
 .lv .deed td{padding:4px 8px;text-align:left}.lv .deed td+td{text-align:right}
 .lv .deed tr.now td{background:#ffe9a8;font-weight:bold}
 .lv .deed .foot{font-size:14px;margin:8px 4px}
-.lv .deed [data-close]{position:sticky;bottom:0;width:100%;margin:8px 0 0}
+.lv .deed .stay{position:sticky;bottom:0;padding-top:8px;background:#fff}
+.lv .deed [data-close]{display:block;width:100%;margin:4px 0 0}
+.lv .deed [data-close=offer]{background:#8c3b2e}
 .lv .deed .who{border-top:2px solid #000;margin-top:8px;padding-top:8px}
 .lv .owns{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px;text-align:left}
 .lv .owns h3{display:flex;align-items:center;gap:8px;font-size:19px;border-bottom:2px solid #3b2f22;padding-bottom:4px}

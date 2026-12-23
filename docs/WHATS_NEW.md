@@ -2,6 +2,12 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## main, 2026-12-23 (version 2026-12-23.2): small Leadville-opoly fixes
+
+- An open property card says when a trade offer is waiting, with a button that takes you to it.
+- Taps aren't lost when the screen updates while your finger is down.
+- **Pages need a reload.**
+
 ## main, 2026-12-23 (version 2026-12-23.1): Leadville-opoly
 
 - **A second game:** tap **Leadville-opoly** in the main lobby. Buy places around Leadville, build on full sets, trade, and collect the Dump pile. 2-4 players, 25 rounds, computer players welcome. Rules: `property-game/RULES.md`.
