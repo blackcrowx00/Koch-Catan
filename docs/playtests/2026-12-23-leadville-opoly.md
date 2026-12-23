@@ -49,6 +49,6 @@ Real iPhones or Safari, the Pixel as host, four people on four phones, sound, sc
 
 Fixed: findings 1 to 9, 12, 13 and the wording in 14. The debt and bankruptcy ones have tests in `property-game/tests/rules.test.js`. Also added: a "What happened" list and pop-ups for the big moments, "You're out of the game", whose card it is, "1 of 3 voted", and bidding your last few dollars.
 
-Left for the owner: ties (10), and two "Lose a turn" cards in one turn (11).
+Decided by the owner: a die roll settles a tie (10), and two "Lose a turn" cards in one turn skip one turn (11).
 
 Still open: skipping or removing the player whose turn it is calls off an auction (the host page now says so when skipping). Rents, sets and what you own aren't listed anywhere.

@@ -1,6 +1,6 @@
 # Leadville-opoly: Rules (approved)
 
-★ = my suggestion. Everything else is your answer.
+★ = started as Claude's suggestion; approved by the family on 2026-12-23. Everything else is your answer.
 
 ## Basics
 1. 2 to 4 players. Theme: family vacation in Leadville, Colorado. Look: cozy vintage board game.
@@ -48,7 +48,7 @@
 
 ## Cards
 25. ★ "Advance" moves you forward; passing Start pays $200.
-26. ★ "Lose a turn" skips your next turn. In jail, it does not use up a try for doubles.
+26. ★ "Lose a turn" skips your next turn. In jail, it does not use up a try for doubles. Two in the same turn still skip only one turn.
 
 ## Money trouble
 27. ★ You can mortgage a place for half its price (no rent while mortgaged). Buying it back costs 10% extra.
@@ -57,7 +57,7 @@
 ## Ending
 29. About 60 minutes: the game ends after a set number of rounds. ★ 25 to start.
 30. Players can also vote to end. ★ Everyone still playing (not counting computers) must agree.
-31. ★ Winner: last player standing, or the highest total of cash, places and buildings, minus mortgages.
+31. ★ Winner: last player standing, or the highest total of cash, places and buildings, minus mortgages. In a tie, each tied player rolls a die and the highest number wins (roll again if those match).
 32. Chat is handled by the family game app, not by this game.
 
 ## Card wording (★ = I changed the meaning or filled a gap)

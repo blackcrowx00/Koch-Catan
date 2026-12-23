@@ -19,6 +19,7 @@ export function describe(e, nameOf) {
     case 'lostTurn': return `${who} lost a turn.`;
     case 'traded': return `${nameOf(e.from)} and ${nameOf(e.to)} traded.`;
     case 'tradeOff': return e.by === e.to ? `${nameOf(e.to)} said no to ${nameOf(e.from)}'s trade.` : `${nameOf(e.from)}'s trade offer to ${nameOf(e.to)} ended.`;
+    case 'tieRoll': return `It's a tie! ${e.rolls.map(r => `${nameOf(r.playerId)} rolled ${r.n}`).join(', ')}.`;
     case 'bankrupt': return `${who} went bankrupt.${e.to ? ` ${nameOf(e.to)} gets their places.` : ' Their places are for sale again.'}`;
     case 'kicked': return `The host removed ${who}. Their places are for sale again.`;
     case 'skipped': return `The host skipped ${who}'s turn.`;

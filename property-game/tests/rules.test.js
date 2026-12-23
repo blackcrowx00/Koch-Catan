@@ -117,6 +117,38 @@ test('rule 31: the total counts cash, places and buildings, minus mortgages', ()
   assert.deepEqual(act(s, 'endTurn', {}, 'b').state.totals, { a: 1500 + 180 + 200 + 90, b: 1700 });
 });
 
+test('rule 31: a tie is settled by a die roll, rolled again when the high numbers match', () => {
+  const counts = new Set();
+  const winners = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], seed, rules: { pickPieces: false } });
+    Object.assign(s, { turn: 2, round: 25, phase: 'end' }); s.players[2].cash = 100;
+    const { state: r, events } = act(s, 'endTurn', {}, 'c');
+    const last = r.tie.at(-1), high = Math.max(...last.map(x => x.n));
+    assert.ok(r.tie.flat().every(x => x.playerId !== 'c' && x.n >= 1 && x.n <= 6), 'only tied players roll');
+    assert.deepEqual(last.filter(x => x.n === high).map(x => x.playerId), [r.winner]);
+    for (const again of r.tie.slice(0, -1)) assert.equal(again[0].n, again[1].n);
+    assert.equal(events.filter(e => e.type === 'tieRoll').length, r.tie.length);
+    counts.add(r.tie.length); winners.add(r.winner);
+  }
+  assert.ok(counts.has(2), 'some ties need a second roll'); assert.deepEqual([...winners].sort(), ['a', 'b']);
+});
+test('rule 31: no die roll without a tie', () => {
+  const s = game({ turn: 1, round: 25, phase: 'end' }); s.players[0].cash = 1501;
+  const r = act(s, 'endTurn', {}, 'b').state;
+  assert.deepEqual(r.tie, []); assert.equal(r.winner, 'a');
+});
+test('rule 26: two "Lose a turn" cards in one turn skip only one turn', () => {
+  const s = game(); const lose = CARDS[T].findIndex(c => c[1] === 'lose');
+  s.players[0].skip = true; s.players[0].pos = 14; s.decks[T] = [lose];
+  let r = act(roll(s), 'endTurn').state; // a second card on top of the first
+  assert.equal(r.turn, 1);
+  r = act(Object.assign(r, { phase: 'end' }), 'endTurn', {}, 'b').state;
+  assert.equal(r.turn, 1, 'a is skipped once');
+  r = act(Object.assign(r, { phase: 'end' }), 'endTurn', {}, 'b').state;
+  assert.equal(r.turn, 0, 'then plays');
+});
+
 test('cards that collect or pay do exactly what they say', () => {
   for (const deck of [S, T]) for (const [text, kind, value] of CARDS[deck]) {
     if (kind !== 'get' && kind !== 'pay') continue;

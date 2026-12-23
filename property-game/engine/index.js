@@ -75,7 +75,7 @@ function bankrupt(s, p, ev) {
   const to = s.debts.find(d => d.to)?.to || null;
   p.cash = 0; s.debts = []; release(s, p, to && by(s, to));
   ev.push({ type: 'bankrupt', playerId: p.id, to });
-  if (over(s)) finish(s); else nextTurn(s, ev);
+  if (over(s)) finish(s, ev); else nextTurn(s, ev);
 }
 function settle(s, ev) {
   const p = s.players[s.turn];
@@ -157,11 +157,20 @@ function move(s, p, n, ev, noRent) {
   if (sp.price && !s.owners[p.pos]) s.phase = 'buy';
   else { if (sp.price && !noRent) rent(s, p, ev); after(s); }
 }
-function finish(s) {
+function finish(s, ev) {
   const worth = p => p.cash + Object.keys(s.owners).reduce((n, i) => n + (s.owners[i] === p.id ? BOARD[i].price * (s.mortgaged[i] ? 0.5 : 1) + lvl(s, i) * BOARD[i].cost : 0), 0);
   s.phase = 'ended'; s.auction = s.trade = null;
   s.totals = Object.fromEntries(alive(s).map(p => [p.id, worth(p)])); // shown on the end screen
-  s.winner = s.players.filter(p => !p.out).sort((a, b) => worth(b) - worth(a))[0].id;
+  // A tie: each tied player rolls one die and the highest wins. Players who roll the same high number roll again.
+  const best = Math.max(...Object.values(s.totals));
+  let tied = alive(s).filter(p => s.totals[p.id] === best).map(p => p.id);
+  s.tie = [];
+  while (tied.length > 1) {
+    const rolls = tied.map(playerId => ({ playerId, n: die(s.rng.seed, s.rng.count++) })), high = Math.max(...rolls.map(r => r.n));
+    s.tie.push(rolls); ev.push({ type: 'tieRoll', rolls });
+    tied = rolls.filter(r => r.n === high).map(r => r.playerId);
+  }
+  s.winner = tied[0];
 }
 function nextTurn(s, ev) {
   let i = s.turn;
@@ -175,7 +184,7 @@ function nextTurn(s, ev) {
     q.skip = false; ev.push({ type: 'lostTurn', playerId: q.id });
   }
   Object.assign(s, { turn: i, phase: 'roll', again: false, doubles: 0, auction: null, debts: [] });
-  if (s.round > s.rules.rounds) finish(s);
+  if (s.round > s.rules.rounds) finish(s, ev);
 }
 function auctionStep(s, from, ev) {
   const a = s.auction;
@@ -208,7 +217,7 @@ export function applyAction(state, action) {
   const done = () => commit(s, ev);
   if (type === 'voteEnd') {
     s.votes = s.votes.includes(playerId) ? s.votes.filter(id => id !== playerId) : [...s.votes, playerId];
-    if (voted(s)) finish(s);
+    if (voted(s)) finish(s, ev);
     return done();
   }
   if (type === 'propose') {
@@ -420,7 +429,7 @@ export function kickPlayer(state, playerId) {
   const current = s.players[s.turn].id === playerId, bidding = s.phase === 'auction' && s.auction.turn === playerId;
   release(s, by(s, playerId), null); by(s, playerId).kicked = true;
   if (s.auction) { s.auction.in = s.auction.in.filter(id => id !== playerId); if (s.auction.leader === playerId) Object.assign(s.auction, { leader: null, bid: 0 }); }
-  if (over(s)) finish(s);
+  if (over(s)) finish(s, ev);
   else if (s.phase === 'pick') advancePick(s);
   else if (current) nextTurn(s, ev);
   else if (bidding || (s.auction && s.auction.in.length < 2)) auctionStep(s, playerId, ev);
