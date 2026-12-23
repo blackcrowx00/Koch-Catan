@@ -16,7 +16,7 @@ export function describe(e, nameOf) {
     case 'won': return `${who} won the auction for ${place} at $${e.amount}.`;
     case 'unsold': return `Nobody bid. ${place} is still for sale.`;
     case 'rent': return e.now < e.amount ? `${nameOf(e.from)} owed ${nameOf(e.to)} $${e.amount} rent and paid $${e.now} so far.` : `${nameOf(e.from)} paid ${nameOf(e.to)} $${e.amount} rent.`;
-    case 'debtPaid': return `${nameOf(e.from)} paid ${nameOf(e.to)} $${e.amount} more.`;
+    case 'debtPaid': return `${nameOf(e.from)} paid ${e.to ? nameOf(e.to) : 'the Dump'} $${e.amount} more.`;
     case 'jailFee': return `${who} was charged $${e.amount} to leave jail.`;
     // Most cards already say how much. These depend on what you own.
     case 'cardCash': return CARD_AMOUNTS.has(-e.amount) || CARD_AMOUNTS.has(e.amount) ? null : `${who} was charged $${Math.abs(e.amount)}.`;
@@ -36,22 +36,24 @@ export function describe(e, nameOf) {
 }
 /** What to flash on one player's screen: where someone landed, and money in or out of this player's pocket. */
 export function flashes(events, me, nameOf) {
-  const lines = [], money = (amount, why) => lines.push({ kind: amount < 0 ? 'out' : 'in', text: `${amount < 0 ? 'You paid' : 'You received'} $${Math.abs(amount)} ${why}` });
+  const lines = [], money = (amount, why) => amount && lines.push({ kind: amount < 0 ? 'out' : 'in', text: `${amount < 0 ? 'You paid' : 'You received'} $${Math.abs(amount)} ${why}` });
   for (const e of events) {
     const mine = e.playerId === me, place = BOARD[e.pos]?.name;
     if (e.type === 'moved') lines.push({ kind: 'land', text: `${mine ? 'You' : nameOf(e.playerId)} landed on ${place}` });
     if (e.type === 'start' && mine) money(e.amount, 'for passing Start');
     if (e.type === 'pot' && mine) money(e.amount, 'from the Dump');
     if (e.type === 'cardCash') {
-      if (mine) money(e.amount, e.to ? `to ${nameOf(e.to)}` : e.amount < 0 ? 'for the card' : 'from the card');
-      else if (e.to === me) money(-e.amount, `from ${nameOf(e.playerId)}`);
+      if (mine) money(Math.sign(e.amount) * e.now, e.to ? `to ${nameOf(e.to)}` : e.amount < 0 ? 'for the card' : 'from the card');
+      else if (e.to === me) money(e.now, `from ${nameOf(e.playerId)}`);
     }
-    if (e.type === 'fee' && mine) money(-e.amount, `at ${place}`);
-    if (e.type === 'jailFee' && mine) money(-e.amount, 'to leave jail');
+    if (e.type === 'fee' && mine) money(-e.now, `at ${place}`);
+    if (e.type === 'jailFee' && mine) money(-e.now, 'to leave jail');
     if ((e.type === 'bought' || e.type === 'won') && mine) money(-e.amount, `for ${place}`);
     if (e.type === 'rent' && e.from === me && e.now) money(-e.now, `rent to ${nameOf(e.to)}`);
     if (e.type === 'rent' && e.to === me && e.now) money(e.now, `rent from ${nameOf(e.from)}`);
-    if (e.type === 'debtPaid' && e.from === me) money(-e.amount, `to ${nameOf(e.to)}`);
+    if (e.type === 'traded' && e.from === me) money(-e.cash, 'in the trade');
+    if (e.type === 'traded' && e.to === me) money(e.cash, 'in the trade');
+    if (e.type === 'debtPaid' && e.from === me) money(-e.amount, `to ${e.to ? nameOf(e.to) : 'the Dump'}`);
     if (e.type === 'debtPaid' && e.to === me) money(e.amount, `from ${nameOf(e.from)}`);
   }
   return lines;

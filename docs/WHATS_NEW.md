@@ -7,7 +7,7 @@ Each stable build is a frozen branch (and a tag made on GitHub). To go back to a
 - **"Leave it" works.** It did nothing before.
 - **Pieces walk** one space at a time. Then the space flashes red and the screen says where you landed.
 - **Rent pops up:** it says how much and to whom, and the money moves when you tap OK.
-- **Money messages:** "You received $200 for passing Start", rent, cards, fees, and the Dump. Passing Start is in "What happened" too.
+- **Money messages:** "You received $200 for passing Start", rent, cards, fees, trades, and the Dump. Passing Start is in "What happened" too.
 - **No round limit:** the round is still shown. Vote to end when you've had enough.
 - The owner's initial on each place is in their color. "Family" is gone from the middle of the board. No more white strip behind pieces on card spaces.
 - A game saved before this version keeps its 25-round limit.

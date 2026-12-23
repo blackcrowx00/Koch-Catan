@@ -45,7 +45,7 @@ function payDebts(s, ev) {
   while (paid > 0) {
     const d = s.debts[0], n = Math.min(paid, d.amount);
     credit(s, d.to, n); d.amount -= n; paid -= n;
-    if (d.to) ev.push({ type: 'debtPaid', from: s.players[s.turn].id, to: d.to, amount: n });
+    ev.push({ type: 'debtPaid', from: s.players[s.turn].id, to: d.to, amount: n });
     if (!d.amount) s.debts.shift();
   }
 }
@@ -136,16 +136,17 @@ function draw(s, p, name, ev) {
   s.card = { deck: name, text, playerId: p.id }; ev.push({ type: 'card', ...s.card });
   if (kind === 'free') { p.free.push([name, i]); return after(s); }
   s.decks[name].push(i);
-  const cash = (n, to) => ev.push({ type: 'cardCash', playerId: p.id, amount: n, ...(to && { to }) });
-  const fine = n => { charge(s, p, n, null); if (n) cash(-n); };
+  // now: what was really paid; the rest follows as it is raised (debtPaid)
+  const cash = (n, now, to) => ev.push({ type: 'cardCash', playerId: p.id, amount: n, now, ...(to && { to }) });
+  const fine = n => { const now = charge(s, p, n, null); if (n) cash(-n, now); };
   if (kind === 'go' || kind === 'treat') return move(s, p, (BOARD.findIndex(b => b.name === value) - p.pos + BOARD.length) % BOARD.length, ev, kind === 'treat');
-  if (kind === 'get') { p.cash += value; cash(value); }
+  if (kind === 'get') { p.cash += value; cash(value, value); }
   if (kind === 'pay') fine(value);
   if (kind === 'perBuilding') fine(value * Object.keys(s.levels).filter(j => s.owners[j] === p.id).reduce((n, j) => n + s.levels[j], 0));
   if (kind === 'perPlace') fine(value * Object.values(s.owners).filter(id => id === p.id).length);
   if (kind === 'right') {
     const n = s.players.length, at = s.players.indexOf(p);
-    for (let k = 1; k < n; k++) { const q = s.players[(at - k + n) % n]; if (!q.out) { charge(s, p, value, q.id); cash(-value, q.id); break; } }
+    for (let k = 1; k < n; k++) { const q = s.players[(at - k + n) % n]; if (!q.out) { cash(-value, charge(s, p, value, q.id), q.id); break; } }
   }
   if (kind === 'lose') p.skip = true;
   if (kind === 'jail') jail(s, p, ev);
@@ -158,7 +159,7 @@ function move(s, p, n, ev, noRent) {
   ev.push({ type: 'moved', playerId: p.id, from, steps: n, pos: p.pos });
   if (to >= BOARD.length) { p.cash += s.rules.startPay; ev.push({ type: 'start', playerId: p.id, amount: s.rules.startPay }); }
   if (sp.type === 'gojail') { jail(s, p, ev); return after(s); }
-  if (sp.type === 'fee') { charge(s, p, sp.amount, null); ev.push({ type: 'fee', playerId: p.id, pos: p.pos, amount: sp.amount }); }
+  if (sp.type === 'fee') { const now = charge(s, p, sp.amount, null); ev.push({ type: 'fee', playerId: p.id, pos: p.pos, amount: sp.amount, now }); }
   if (sp.type === 'dump' && s.pot) { p.cash += s.pot; ev.push({ type: 'pot', playerId: p.id, amount: s.pot }); s.pot = 0; }
   if (sp.type === 'card') return draw(s, p, sp.deck, ev);
   if (sp.price && !s.owners[p.pos]) s.phase = 'buy';
@@ -243,7 +244,7 @@ export function applyAction(state, action) {
     if (!t || !(playerId === t.to || (type === 'reject' && playerId === t.from))) return fail('trade', 'No trade for you.');
     if (type === 'accept') {
       if (s.phase === 'auction' || !tradeOk(s, t)) return fail('trade', 'That trade is no longer possible.');
-      swap(s, by(s, t.from), me, t.give); swap(s, me, by(s, t.from), t.get); ev.push({ type: 'traded', from: t.from, to: t.to });
+      swap(s, by(s, t.from), me, t.give); swap(s, me, by(s, t.from), t.get); ev.push({ type: 'traded', from: t.from, to: t.to, cash: t.give.cash - t.get.cash });
     } else ev.push({ type: 'tradeOff', from: t.from, to: t.to, by: playerId });
     s.trade = null; return done();
   }
@@ -268,7 +269,7 @@ export function applyAction(state, action) {
     if (p.jail !== null) {
       s.again = false;
       if (!dbl && ++p.jail < s.rules.jailTries) s.phase = 'end';
-      else { if (!dbl) { charge(s, p, s.rules.jailFee, null); ev.push({ type: 'jailFee', playerId, amount: s.rules.jailFee }); } p.jail = null; move(s, p, d[0] + d[1], ev); }
+      else { if (!dbl) { const now = charge(s, p, s.rules.jailFee, null); ev.push({ type: 'jailFee', playerId, amount: s.rules.jailFee, now }); } p.jail = null; move(s, p, d[0] + d[1], ev); }
     } else {
       s.doubles = dbl ? s.doubles + 1 : 0; s.again = dbl;
       if (s.doubles === s.rules.jailDoubles) { jail(s, p, ev); after(s); } else move(s, p, d[0] + d[1], ev);
@@ -278,7 +279,7 @@ export function applyAction(state, action) {
     payRent(s, ev);
   } else if (type === 'payJail') {
     if (s.phase !== 'roll' || p.jail === null || p.cash < s.rules.jailFee) return wrong();
-    p.cash -= s.rules.jailFee; s.pot += s.rules.jailFee; p.jail = null; ev.push({ type: 'jailFee', playerId, amount: s.rules.jailFee });
+    p.cash -= s.rules.jailFee; s.pot += s.rules.jailFee; p.jail = null; ev.push({ type: 'jailFee', playerId, amount: s.rules.jailFee, now: s.rules.jailFee });
   } else if (type === 'useCard') {
     if (s.phase !== 'roll' || p.jail === null || !p.free.length) return wrong();
     const [name, i] = p.free.shift(); s.decks[name].push(i); p.jail = null;
