@@ -30,14 +30,14 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv .g{position:absolute;left:30px;right:30px;top:50%;transform:translateY(-50%) rotate(35deg);background:#f3e2bdee;color:#6b3f2a;border:10px double #6b3f2a;border-radius:30px;padding:24px 6px;font-size:66px;line-height:1.25;font-weight:bold;text-align:center}.lv .g small{display:block;font-size:36px;color:#2f5d43}
 .lv .q{position:absolute;width:230px;height:140px;border:5px dashed #2f5d43;border-radius:18px;transform:rotate(-6deg);background:#f3e2bddd;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;text-align:center}
 .lv button{min-height:48px;min-width:96px;margin:4px;font:bold 16px Georgia,serif;background:#2f5d43;color:#fff8e7;border:2px solid #3b2f22;border-radius:8px}
-.lv .o{position:absolute;right:5px;top:5px;z-index:1;min-width:20px;padding:2px 3px;background:#fff8e7;color:#3b2f22;border:1px solid #3b2f22;border-radius:4px;font:bold 14px/1 Georgia,serif}
+.lv .o{position:absolute;right:5px;top:0;z-index:1;min-width:20px;padding:1px 3px;background:#fff8e7;color:#3b2f22;border:1px solid #3b2f22;border-radius:4px;font:bold 14px/14px Georgia,serif}
 .lv .land{z-index:3;animation:lv-land .5s ease-in-out infinite alternate}.lv .land .d{background:#e0202055}
 @keyframes lv-land{from{outline:0 solid #e02020}to{outline:14px solid #e02020}}
 .lv h3{font-style:normal;font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important}.lv .land{outline:10px solid #e02020}}
 .lv.wide{max-width:none;display:grid;grid-template-columns:auto minmax(320px,600px);gap:16px;justify-content:center;align-items:start;font-size:18px}
-.lv.wide .w{position:sticky}.lv.wide .s{font-size:14px}.lv.wide .s svg:not(.full){width:80px;height:50px}.lv.wide .k{font-size:18px}.lv.wide .k svg:not(.full){width:96px;height:60px}.lv.wide .t svg{width:100%!important;height:100%!important}.lv.wide .g{left:14%;right:14%;top:42%;transform:translateY(-50%) rotate(28deg)}
+.lv.wide .w{position:sticky}.lv.wide .s{font-size:14px}.lv.wide .s svg:not(.full){width:76px;height:46px}.lv.wide .k{font-size:18px}.lv.wide .k svg:not(.full){width:96px;height:60px}.lv.wide .t svg{width:100%!important;height:100%!important}.lv.wide .g{left:14%;right:14%;top:42%;transform:translateY(-50%) rotate(28deg)}
 .lv .side{min-width:0}
 .lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
 .lv .log{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px}
@@ -230,8 +230,15 @@ export function mount(container, { send }) {
   const down = () => { pressed = true; lift(2000); };
   const up = () => { if (pressed) lift(60); }; // the click comes just after the finger lifts
   root.addEventListener('pointerdown', down);
-  // Turning an iPad or resizing the window: fit the board again. Not while typing, when a phone's keyboard changes the size.
-  const resized = () => { if (view && !(document.activeElement?.tagName === 'INPUT' && root.contains(document.activeElement))) redraw(); };
+  // Turning an iPad or resizing the window: fit the board again. The trade form keeps what's typed.
+  // When only the height changes, a phone's toolbar or keyboard is moving, so only a wide board that nobody is typing beside refits.
+  let lastWidth = window.innerWidth;
+  const resized = () => {
+    const turned = window.innerWidth !== lastWidth;
+    lastWidth = window.innerWidth;
+    const typing = document.activeElement?.tagName === 'INPUT' && root.contains(document.activeElement);
+    if (view && (turned || (!typing && (root.classList.contains('wide') || matchMedia(WIDE).matches)))) redraw();
+  };
   window.addEventListener('resize', resized);
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, up);
   root.onclick = e => {
