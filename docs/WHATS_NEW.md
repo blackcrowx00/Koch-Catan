@@ -4,7 +4,7 @@ Each stable build is a frozen branch (and a tag made on GitHub). To go back to a
 
 ## Not in main yet (version 2026-12-24.1): Leadville-opoly on wide screens
 
-- **Computers and iPads on their side:** the whole board is on the left, and the buttons, list, and players are on the right. It switches by itself when you turn the iPad or resize the window.
+- **Computers and iPads on their side:** the board fills most of the screen, and the buttons, list, and players are on the right. The board is wider than it is tall there, so its writing is bigger. It switches by itself when you turn the iPad or resize the window.
 - **Zoom in** uses the left side, so the buttons stay in view.
 - Phones, and iPads held upright, look the same as before.
 - No rules changed, and saved games carry on. **Pages need a reload.**

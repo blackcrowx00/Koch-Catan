@@ -37,12 +37,15 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important}.lv .land{outline:10px solid #e02020}}
 .lv.wide{max-width:none;display:grid;grid-template-columns:auto minmax(320px,600px);gap:16px;justify-content:center;align-items:start;font-size:18px}
-.lv.wide .w{position:sticky}.lv .side{min-width:0}
+.lv.wide .w{position:sticky}.lv.wide .s{font-size:14px}.lv.wide .s svg:not(.full){width:80px;height:50px}.lv.wide .k{font-size:18px}.lv.wide .k svg:not(.full){width:96px;height:60px}.lv.wide .t svg{width:100%!important;height:100%!important}.lv.wide .g{left:14%;right:14%;top:42%;transform:translateY(-50%) rotate(28deg)}
+.lv .side{min-width:0}
 .lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
 .lv .log{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px}
 .lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{flex:none;width:28px;height:28px;min-height:0;margin:0}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
 // Wide screens (a computer, or an iPad on its side) show the board on the left and everything else on the right.
 const WIDE = '(orientation:landscape) and (min-width:900px) and (min-height:500px)';
+// There the board is wider than it is tall. Spaces are this high, and as wide as the room allows.
+const SPACE = { corner: [150, 130], high: 110, wide: [100, 170] };
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
 const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
@@ -197,12 +200,16 @@ export function mount(container, { send }) {
     if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close=""]').focus({ preventScroll: true }); }
     const w = root.querySelector('.w'), b = w.firstElementChild, wide = matchMedia(WIDE).matches;
     root.classList.toggle('wide', wide);
+    b.style.gridTemplate = '';
     if (wide) {
       // The whole board fits below whatever is above the game, and stays put while the right side scrolls.
       const top = root.getBoundingClientRect().top + window.scrollY, tall = Math.max(300, window.innerHeight - top - 16);
-      const room = root.clientWidth - 360, k = Math.min(tall / b.offsetHeight, room / b.offsetWidth);
+      const room = root.clientWidth - 360, [cw, ch] = SPACE.corner; // the right side keeps at least 330px
+      const high = 2 * ch + 9 * SPACE.high + 20, col = Math.max(SPACE.wide[0], Math.min(SPACE.wide[1], Math.floor(((room * high) / tall - 2 * cw - 20) / 9)));
+      b.style.gridTemplate = `${ch}px repeat(9,${SPACE.high}px) ${ch}px/${cw}px repeat(9,${col}px) ${cw}px`;
+      const k = Math.min(tall / b.offsetHeight, room / b.offsetWidth);
       w.style.top = `${top}px`;
-      w.style.width = `${zoom ? Math.min(room, window.innerWidth * 0.6) : b.offsetWidth * k}px`;
+      w.style.width = `${zoom ? room : b.offsetWidth * k}px`;
       if (zoom) w.style.height = `${tall}px`;
     }
     if (zoom) {
