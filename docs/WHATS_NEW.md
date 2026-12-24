@@ -2,11 +2,12 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
-## Not in main yet (version 2026-12-24.1): Leadville-opoly on wide screens
+## main, 2026-12-24 (version 2026-12-24.1): Leadville-opoly on wide screens
 
 - **Computers and iPads on their side:** the board fills most of the screen, and the buttons, list, and players are on the right. The board is wider than it is tall there, so its writing is bigger. It switches by itself when you turn the iPad or resize the window.
 - **Zoom in** uses the left side, so the buttons stay in view.
-- Phones, and iPads held upright, look the same as before.
+- Phones, and iPads held upright, keep the same layout.
+- The owner's initial now sits in the color strip, so it no longer covers the name.
 - No rules changed, and saved games carry on. **Pages need a reload.**
 
 ## main, 2026-12-23 (version 2026-12-23.3): Leadville-opoly after the first family game

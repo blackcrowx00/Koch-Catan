@@ -150,7 +150,7 @@ Still later:
 - [x] Leadville-opoly on the Pixel and a first family game (2026-12-23)
 - [x] Leadville-opoly feedback from that game (2026-12-23, version 2026-12-23.3)
 - [x] Update Catan button installed on the Pixel (2026-12-24)
-- [ ] Leadville-opoly side-by-side layout for computers and iPads (branch `agent/jay/leadville-wide-layout`): built, waiting for review
+- [x] Leadville-opoly side-by-side layout for computers and iPads (2026-12-24, version 2026-12-24.1); not yet checked on a real iPad
 - [x] Leadville-opoly: new colors and sets from the user's numbered list (2026-12-23)
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
