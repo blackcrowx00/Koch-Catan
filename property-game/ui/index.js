@@ -36,9 +36,13 @@ const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;c
 .lv h3{font-style:normal;font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:8px 0}
 .lv input{background:#fff;color:#3b2f22;border:2px solid #3b2f22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important}.lv .land{outline:10px solid #e02020}}
+.lv.wide{max-width:none;display:grid;grid-template-columns:auto minmax(320px,600px);gap:16px;justify-content:center;align-items:start;font-size:18px}
+.lv.wide .w{position:sticky}.lv .side{min-width:0}
 .lv .debt{background:#fff3dc;border:2px solid #b5443a;border-radius:8px;margin:4px;padding:8px}
 .lv .log{margin:8px 4px;padding:8px;background:#fbf5e6;border:1px solid #3b2f22;border-radius:8px}
 .lv .m{text-align:center}.lv label{display:flex;align-items:center;gap:8px;min-height:44px}.lv input[type=checkbox]{flex:none;width:28px;height:28px;min-height:0;margin:0}.lv input[type=number]{font-size:16px;min-height:44px;width:90px}.lv fieldset{text-align:left}`;
+// Wide screens (a computer, or an iPad on its side) show the board on the left and everything else on the right.
+const WIDE = '(orientation:landscape) and (min-width:900px) and (min-height:500px)';
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const die = n => `<svg class="die" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8e7" stroke="#6b4a32" stroke-width="4"/>${PIPS[n - 1].map(i => `<circle cx="${15 + 15 * (i % 3)}" cy="${15 + 15 * Math.floor(i / 3)}" r="5" fill="#8a3f38"/>`).join('')}</svg>`;
 const cell = i => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
@@ -180,18 +184,27 @@ export function mount(container, { send }) {
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="m">${mid}${moving ? '' : (v.prompt?.choices || []).filter(c => c.type !== 'payRent').map(choice).join('')}${!busy && (v.phase === 'buy' || v.phase === 'auction') ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${moving ? '' : extras()}
+      <div class="side"><div class="m">${mid}${moving ? '' : (v.prompt?.choices || []).filter(c => c.type !== 'payRent').map(choice).join('')}${!busy && (v.phase === 'buy' || v.phase === 'auction') ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${moving ? '' : extras()}
         <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
       ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
-      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}
+      ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}</div>
       ${rentDue ? payCard(v, choice(rentDue)) : card === null ? '' : `<div class="veil">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
     }
     if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close=""]').focus({ preventScroll: true }); }
-    const w = root.querySelector('.w'), b = w.firstElementChild;
+    const w = root.querySelector('.w'), b = w.firstElementChild, wide = matchMedia(WIDE).matches;
+    root.classList.toggle('wide', wide);
+    if (wide) {
+      // The whole board fits below whatever is above the game, and stays put while the right side scrolls.
+      const top = root.getBoundingClientRect().top + window.scrollY, tall = Math.max(300, window.innerHeight - top - 16);
+      const room = root.clientWidth - 360, k = Math.min(tall / b.offsetHeight, room / b.offsetWidth);
+      w.style.top = `${top}px`;
+      w.style.width = `${zoom ? Math.min(room, window.innerWidth * 0.6) : b.offsetWidth * k}px`;
+      if (zoom) w.style.height = `${tall}px`;
+    }
     if (zoom) {
       // Center on the space only when it changes; otherwise stay where the player scrolled to.
       if (centered === at) [w.scrollLeft, w.scrollTop] = scroll; else center(at);
@@ -210,6 +223,9 @@ export function mount(container, { send }) {
   const down = () => { pressed = true; lift(2000); };
   const up = () => { if (pressed) lift(60); }; // the click comes just after the finger lifts
   root.addEventListener('pointerdown', down);
+  // Turning an iPad or resizing the window: fit the board again. Not while typing, when a phone's keyboard changes the size.
+  const resized = () => { if (view && !(document.activeElement?.tagName === 'INPUT' && root.contains(document.activeElement))) redraw(); };
+  window.addEventListener('resize', resized);
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, up);
   root.onclick = e => {
     // The card: its Close button or a tap beside it puts it away.
@@ -253,6 +269,7 @@ export function mount(container, { send }) {
   }, unmount() {
     for (const t of [timer, walkTimer, landTimer]) clearTimeout(t);
     for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, up);
+    window.removeEventListener('resize', resized);
     root.remove(); flash.remove();
   } };
 }

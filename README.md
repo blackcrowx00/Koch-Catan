@@ -1,6 +1,6 @@
 # Koch-Catan
 
-A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-23.3** (branch `main`). Previous main: 2026-12-23.2 (commit `6102d37`), to go back if needed; end any Leadville-opoly game first, because the older version can't carry on a newer game. The last one without Leadville-opoly is 2026-12-22.1 (commit `0fa173c`; end any Leadville-opoly game first; the older version can't open one).
+A private, offline, Catan-style game for the family's phones. One small Node server holds the game; every phone plays in Safari. It runs anywhere: on the Pixel 2's own Wi-Fi hotspot with no internet (made for a flight), on a PC at home, or online through a free tunnel. Current version: **2026-12-24.1** (branch `main`). Previous main: 2026-12-23.3 (commit `51b4305`), to go back if needed; end any Leadville-opoly game first, because the older version can't carry on a newer game. The last one without Leadville-opoly is 2026-12-22.1 (commit `0fa173c`; end any Leadville-opoly game first; the older version can't open one).
 
 Contributors: start with `CLAUDE.md` and `docs/` (SPEC, RULES, DECISIONS, ROADMAP).
 
