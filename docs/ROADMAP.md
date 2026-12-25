@@ -152,7 +152,7 @@ Still later:
 - [x] Update Catan button installed on the Pixel (2026-12-24)
 - [x] Leadville-opoly side-by-side layout for computers and iPads (2026-12-24, version 2026-12-24.1); not yet checked on a real iPad
 - [x] Leadville-opoly: new colors and sets from the user's numbered list (2026-12-23)
-- [ ] Leadville-opoly trade screen, trade details for everyone, rolling to go first, and pictures of buildings (branch `agent/corvin/leadville-trades-and-start`, version 2026-12-25.1): built, waiting for review
+- [x] Leadville-opoly trade screen, trade details for everyone, rolling to go first, and pictures of buildings (2026-12-25, version 2026-12-25.1); not yet tried on a real iPhone or iPad
 - [ ] Show the family rules in the lobby next to the map; move the rule switches below the map list (suggested after the Big Island test; waiting for a yes)
 - [ ] Trading extras (ideas not chosen yet)
 - [ ] 5-6 players and extended boards

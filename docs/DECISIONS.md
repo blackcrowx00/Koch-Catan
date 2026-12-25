@@ -206,3 +206,4 @@ Newest at the bottom. Each entry: date, decision, reason.
 - 2026-12-25: **Leadville-opoly trades have their own screen, and a finished trade is shown to everyone** (asked for by the user). One pop-up shows at a time: rent, then a property card you opened, an offer for you, a finished trade, and your own offer form.
 - 2026-12-25: **Everyone rolls two dice to go first in Leadville-opoly** (asked for by the user). Highest first, ties roll again, then seat order, which the app takes as clockwise. It comes after picking pieces, and a round now counts from whoever went first.
 - 2026-12-25: A building's picture replaces the space's own picture in Leadville-opoly, because a small badge can't be read on a phone-sized board.
+- 2026-12-25: Leadville-opoly's turn order stays the order people joined the lobby, so the family joins in the order they sit. The first building stays a Tent (both confirmed by the user).
