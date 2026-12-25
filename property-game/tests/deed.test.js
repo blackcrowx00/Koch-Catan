@@ -6,7 +6,7 @@ import { die } from '../engine/rng.js';
 import { BOARD, COLORS, LEVELS } from '../config.js';
 import { deed, owns, payCard, ownerStyle, inkOn } from '../ui/deed.js';
 
-const game = (over = {}) => Object.assign(createGame({ players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: '<b>Bob</b>' }], seed: 7, rules: { pickPieces: false } }), over);
+const game = (over = {}) => Object.assign(createGame({ players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: '<b>Bob</b>' }], seed: 7, rules: { pickPieces: false, rollFirst: false } }), over);
 const card = (over, name) => deed(gameView(game(over), 'a'), BOARD.findIndex(b => b.name === name));
 const rows = html => [...html.matchAll(/<tr( class="now")?><td>(.*?)<.td><td>(.*?)<.td>/g)].map(m => [m[2], m[3], !!m[1]]);
 const SET = { 36: 'b', 37: 'b', 38: 'b', 39: 'b' };

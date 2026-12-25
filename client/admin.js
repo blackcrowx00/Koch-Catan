@@ -171,7 +171,7 @@ $('undoBtn').addEventListener('click', confirmThen('Undo the last action?', () =
 $('resetBtn').addEventListener('click', confirmThen('End this game for everyone and go back to the lobby?', () => send('resetGame')));
 
 // What Leadville-opoly is waiting for, by phase.
-const LEADVILLE_STEP = { pick: 'picking a piece', roll: 'roll', buy: 'buy or not', pay: 'rent', auction: 'bid', end: 'end of turn' };
+const LEADVILLE_STEP = { pick: 'picking a piece', first: 'rolling to go first', roll: 'roll', buy: 'buy or not', pay: 'rent', auction: 'bid', end: 'end of turn' };
 
 const inDebt = (g, id) => g.phase !== 'auction' && g.phase !== 'pay' && g.players.find((p) => p.id === id)?.cash < 0;
 

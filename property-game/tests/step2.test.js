@@ -4,7 +4,7 @@ import { createGame, applyAction, gameView } from '../engine/index.js';
 import { die } from '../engine/rng.js';
 import { BOARD, CARDS } from '../config.js';
 import { art } from '../ui/art.js';
-const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false } });
+const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
 // Rolls these dice, and says OK to any rent.
 const ok = s => (s.phase === 'pay' ? applyAction(s, { type: 'payRent', playerId: s.players[s.turn].id }).state : s);
 const roll = (s, x, y) => ok(land(s, x, y));

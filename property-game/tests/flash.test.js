@@ -39,7 +39,7 @@ test('computer players wait for the piece to arrive, and a long walk goes faster
 // Everything the messages tell a player adds up to what their cash really did.
 const told = (events, me) => flashes(events, me, nameOf).reduce((n, f) => n + (f.kind === 'land' ? 0 : (f.kind === 'in' ? 1 : -1) * Number(/\$(\d+)/.exec(f.text)[1])), 0);
 function short(cash, target, over = {}) {
-  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false } });
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
   Object.assign(s, { owners: { 39: 'a' }, ...over });
   while (die(s.rng.seed, s.rng.count) + die(s.rng.seed, s.rng.count + 1) !== 3) s.rng.count++;
   s.players[0].cash = cash; s.players[0].pos = target - 3;
@@ -51,8 +51,7 @@ function check(s) {
   const one = act(s, 'roll'), two = act(one.state, 'mortgage', { pos: 39 }), all = [...one.events, ...two.events];
   assert.ok(one.state.players[0].cash < 0, 'could not pay in full');
   for (const [i, id] of ['a', 'b'].entries()) {
-    // Mortgaging raises $200, which the player asked for and sees on the button.
-    assert.equal(told(all, id), two.state.players[i].cash - s.players[i].cash - (id === 'a' ? 200 : 0), id);
+    assert.equal(told(all, id), two.state.players[i].cash - s.players[i].cash, id);
   }
 }
 test('a player who cannot pay in full is never told more than was really paid', () => {

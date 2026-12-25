@@ -33,7 +33,7 @@
 ## Building
 14. You need the full set to build.
 15. You must build evenly across the set.
-16. ★ Levels: Tent, Camper, Cabin, Lodge. Ski Cooper shows Green, Blue, Black, Double Black. Each level costs half the place's price. Rent with 1 to 4 levels is 5, 12, 25 and 35 times the basic rent.
+16. ★ Levels: Tent, Camper, Cabin, Lodge. Each has its own picture on the board. Ski Cooper shows Green, Blue, Black, Double Black. Each level costs half the place's price. Rent with 1 to 4 levels is 5, 12, 25 and 35 times the basic rent.
 17. ★ Buildings sell back for half price.
 
 ## Trading
@@ -98,3 +98,4 @@
 
 ## Pieces
 33. Before the first roll, each player picks a different piece: mine car, ski, chipmunk, coffee cup, book, fire pit or railroad car.
+34. Then everyone rolls two dice to see who goes first. The highest roll goes first, players who tie for highest roll again, and play then goes around in seat order. A round ends when it comes back to the first player. (The `rollFirst` setting can turn this off.)

@@ -4,6 +4,8 @@ import { pieceArt } from './pieces.js';
 import { describe, flashes, money } from './describe.js';
 import { stepTime } from '../engine/pace.js';
 import { acceptKey, sendKey } from './keys.js';
+import { buildingArt } from './buildings.js';
+import { sides, offerCard, doneCard, tradeForm, TRADE_CSS } from './trade.js';
 import { deed, owns, payCard, ownerStyle, esc, levelNames, DEED_CSS } from './deed.js';
 const photo = new URL('./leadville.jpg', import.meta.url).href;
 const CSS = `.lv{color-scheme:light;font:16px Georgia,serif;background:#f3e9d2;color:#3b2f22;padding:6px;max-width:600px;margin:auto}
@@ -90,6 +92,8 @@ export function mount(container, { send }) {
     }
   }
   let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null, showOwns = false, card = null;
+  let later = null; // the offer this player put aside to look at the board
+  const done = []; // finished trades to show, oldest first
   let pressed = false, waiting = false, timer = null; // a finger is down on the screen; an update is waiting for it to lift
   // Pieces walk one space at a time. Until a piece arrives, shown says where to draw it.
   const walks = [], shown = {};
@@ -127,6 +131,7 @@ export function mount(container, { send }) {
     };
     walkTimer = setTimeout(step, wait);
   }
+  let summary = () => {}; // refreshes the "You give / You get" boxes while the form is filled in
   const draw = () => {
     waiting = false;
     // Save the half-filled offer before the screen is rebuilt.
@@ -144,30 +149,25 @@ export function mount(container, { send }) {
     const squares = BOARD.map((sp, i) => {
       const [r, c] = cell(i), corner = i % 10 === 0, o = v.owners[i] && who(v.owners[i]);
       return `<div class="s ${landed === i ? 'land ' : ''}${corner ? 'k' : sp.type === 'card' ? 'draw' : sp.type}"${sp.price ? ` data-p="${i}"` : ''} style="grid-area:${r}/${c};${o ? `box-shadow:inset 0 0 0 5px ${esc(o.color)},inset 0 0 0 7px #3b2f22;padding-bottom:9px` : ''}">
-        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o" style="${ownerStyle(o.color)}">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
+        ${corner ? '' : `<i class="c" style="background:${COLORS[sp.set] || '#e6d7b2'}"></i>`}${o ? `<i class="o" style="${ownerStyle(o.color)}">${esc([...o.name][0].toUpperCase())}</i>` : ''}<b>${esc(sp.deck || sp.name)}</b>${sp.deck ? cardArt(sp.deck) : v.levels[i] ? buildingArt(sp.name, v.levels[i]) : art(sp.name, STYLES[style])}${corner ? '' : `<span>${spaceLabel(sp, i, v)}</span>`}
         <div class="d">${v.players.filter(p => !p.out && spot(p) === i).map(p => `<span data-piece="${esc(p.id)}" class="${p.id === v.actor ? (fresh ? 'hop' : 'bob') : ''}">${dot(p)}</span>`).join('')}</div></div>`;
     }).join('');
     const a = who(v.actor), at = v.auction ? v.auction.pos : a ? spot(a) : 0;
     // While this player's own piece is still walking, their next choice waits.
     const moving = v.you in shown, busy = a && a.id in shown;
     const mid = v.phase === 'ended' ? `<h3>${esc(who(v.winner).name)} wins!</h3>${v.tie.map(rolls => `<div>${esc(describe({ type: 'tieRoll', rolls }, id => who(id).name))}</div>`).join('')}${v.totals ? `<div>Cash, places and buildings:</div>${v.players.filter(p => p.id in v.totals).sort((x, y) => v.totals[y.id] - v.totals[x.id]).map(p => `<div><b>${esc(p.name)}</b> $${v.totals[p.id]}</div>`).join('')}` : ''}` :
+      v.phase === 'first' ? `<h3>Who goes first?</h3><div>${v.first.tries > 1 ? 'It was a tie, so these players roll again.' : 'Everyone rolls. The highest roll goes first.'}</div>${v.first.in.map(id => { const r = v.first.rolls.find(x => x.playerId === id); return `<div>${dot(who(id))} <b>${esc(who(id).name)}</b>: ${r ? `rolled <b>${r.n}</b>` : id === v.actor ? 'rolling now…' : 'waiting'}</div>`; }).join('')}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>` :
       `<div><b>${esc(a.name)}’s ${v.phase === 'pick' ? 'pick: choose a piece' : 'turn'}</b> · Round ${v.round}${v.rules.rounds ? ` of ${v.rules.rounds}` : ''}</div><div>${busy ? `${a.id === v.you ? 'Your' : `${esc(a.name)}’s`} piece is moving…` : `<b>${esc(BOARD[at].name)}</b> ${BOARD[at].price ? `$${BOARD[at].price}` : ''} ${v.owners[at] ? `· owned by ${esc(who(v.owners[at]).name)}` : ''}`}</div>
       ${v.card && !busy ? `<div style="background:#fbf5e6;border:2px dashed #2f5d43;margin:4px;padding:6px"><b>${v.card.deck}</b> (${esc(who(v.card.playerId).name)} drew)<br>${esc(v.card.text)}</div>` : ''}${v.paid ? `<div>${esc(who(v.paid.from).name)} ${v.debts.length ? 'owes' : 'paid'} ${esc(who(v.paid.to).name)} $${v.paid.amount} rent</div>` : ''}<div class="roll mini${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div><div>Dump pile: $${v.pot}</div>${v.auction ? `<div>High bid: $${v.auction.bid} ${v.auction.leader ? esc(who(v.auction.leader).name) : ''}</div>` : ''}${mine && mine.id === v.actor && mine.cash < 0 ? `<div class="debt" role="alert"><b>You still owe $${-mine.cash}${v.debts[0]?.to ? ` (to ${esc(who(v.debts[0].to).name)})` : ''}.</b> ${v.prompt.choices.some(c => c.type === 'bankrupt') ? 'You can’t raise enough, even by selling and mortgaging everything.' : 'Sell buildings, mortgage places, or make a trade to pay it.'}</div>` : ''}${mine?.out ? '<div class="debt"><b>You’re out of the game.</b> You can stay and watch.</div>' : ''}`;
     const open = name => () => { panel = panel === name ? null : name; draw(); };
     const extras = () => {
       const q = v.prompt, t = v.trade;
-      let html = t ? `<div data-offer>${esc(who(t.from).name)} offers ${esc(who(t.to).name)}: ${list(t.give)} for ${list(t.get)}</div>` : '';
+      let html = !t ? '' : t.to === v.you ? `<div data-offer>${btn(`See ${who(t.from).name}’s trade offer`, () => { later = null; draw(); })}</div>`
+        : `<div data-offer class="debt"><b>${t.from === v.you ? `Waiting for ${esc(who(t.to).name)} to answer your offer` : `${esc(who(t.from).name)} offers ${esc(who(t.to).name)} a trade`}</b>${sides(v, t)}</div>`;
       if (!q) return html;
       if (q.manage.length) html += `<div>${btn(mine.cash < 0 ? 'Raise money' : 'Build / mortgage', open('manage'))}</div>`;
       if (panel === 'manage') html += q.manage.map(m => btn(m.label, () => send({ type: m.type, pos: m.pos }))).join('');
       if (q.trade) html += `<div>${v.players.filter(p => p.id !== v.you && !p.out).map(p => btn(`Trade with ${p.name}`, open(p.id))).join('')}</div>`;
-      if (panel !== v.you && q.trade?.[panel]) {
-        formKey = `${v.you}>${panel}`;
-        const side = (id, k, title) => `<fieldset><legend><b>${title}</b></legend><div>Places</div>${q.trade[id].places.map(i => `<label><input type="checkbox" data-${k} value="${i}"><span style="width:12px;height:28px;background:${COLORS[BOARD[i].set]}"></span>${esc(place(i))}</label>`).join('') || '<i>No places to trade yet (sell buildings in a set first)</i>'}
-          <label>Cash $<input type="number" inputmode="numeric" min="0" id="${k}c" value="0"></label><label>Jail cards <input type="number" min="0" max="${q.trade[id].cards}" id="${k}j" value="0"></label></fieldset>`;
-        const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
-        html += side(v.you, 'give', 'You give') + side(panel, 'get', 'You get') + btn('Send offer', () => { send({ type: 'propose', to: panel, give: read('give'), get: read('get') }); }, '', () => sendKey(v, panel, readForm(root)));
-      }
       if (q.voteEnd) {
         const voted = v.votes.includes(v.you), last = v.votes.length + 1 >= q.people;
         const vote = () => { panel = null; send({ type: 'voteEnd' }); };
@@ -176,28 +176,49 @@ export function mount(container, { send }) {
       }
       return html;
     };
-    const list = o => esc([...o.places.map(place), ...(o.cash ? [`$${o.cash}`] : []), ...(o.cards ? [`${o.cards} jail card`] : [])].join(', ') || 'nothing');
-    const veilTop = root.querySelector('.veil')?.scrollTop || 0;
+    const oldVeil = root.querySelector('.veil'), veilTop = oldVeil?.scrollTop || 0, veilKind = oldVeil?.dataset.veil || '';
     const choice = c => btn(c.label, () => send({ type: c.type, ...(c.amount && { amount: c.amount }), ...(c.piece && { piece: c.piece }) }), pieceArt[c.piece], c.type === 'accept' ? acceptKey(v) : c.label);
     const rentDue = !moving && v.prompt?.choices.find(c => c.type === 'payRent');
     if (rentDue) card = null;
+    // One pop-up at a time: rent, then a card you opened, an offer for you, a finished trade, and your own offer form.
+    const read = k => ({ places: [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => +x.value), cash: +root.querySelector(`#${k}c`).value, cards: +root.querySelector(`#${k}j`).value });
+    const answer = type => choice(v.prompt.choices.find(c => c.type === type));
+    const veil = (kind, html) => `<div class="veil" data-veil="${kind}">${html}</div>`;
+    const popup = () => {
+      if (rentDue) return payCard(v, choice(rentDue));
+      if (card !== null) return `<div class="veil" data-veil="card">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`;
+      if (moving) return '';
+      if (v.trade?.to === v.you && v.prompt && later !== acceptKey(v)) return veil('offer', offerCard(v, `${answer('accept')}${answer('reject').replace('<button', '<button class="no"')}<button data-close>Look at the board first</button>`));
+      if (done.length) return veil('done', doneCard(v, done[0], '<button data-close>OK</button>'));
+      if (panel === v.you || !v.prompt?.trade?.[panel]) return '';
+      formKey = `${v.you}>${panel}`;
+      return veil('form', tradeForm(v, panel, v.prompt.trade, `${btn('Send offer', () => { send({ type: 'propose', to: panel, give: read('give'), get: read('get') }); }, '', () => sendKey(v, panel, readForm(root)))}<button data-close class="no">Cancel</button>`));
+    };
+    const inOffer = c => v.trade?.to === v.you && (c.type === 'accept' || c.type === 'reject');
     flash.style.top = rentDue ? '8px' : '22%'; // clear of the rent pop-up
     const old = root.querySelector('.w'), scroll = old && [old.scrollLeft, old.scrollTop];
-    root.innerHTML = `${defs}<style>${CSS}${DEED_CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
+    root.innerHTML = `${defs}<style>${CSS}${DEED_CSS}${TRADE_CSS}</style><div class="w${zoom ? ' z' : ''}"><div class="b">${squares}<div class="h">
         <div class="g">${TITLE.toUpperCase()}<small>${SUBTITLE}</small></div>
         <div class="roll${fresh ? ' go' : ''}">${(v.dice || []).map(die).join('')}</div>
         <div class="q" style="left:60px;bottom:90px">Strike it Rich</div><div class="q" style="right:60px;top:90px">10th Mountain Cache</div></div></div></div>
-      <div class="side"><div class="m">${mid}${moving ? '' : (v.prompt?.choices || []).filter(c => c.type !== 'payRent').map(choice).join('')}${!busy && (v.phase === 'buy' || v.phase === 'auction') ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${moving ? '' : extras()}
+      <div class="side"><div class="m">${mid}${moving ? '' : (v.prompt?.choices || []).filter(c => c.type !== 'payRent' && !inOffer(c)).map(choice).join('')}${!busy && (v.phase === 'buy' || v.phase === 'auction') ? `<div><button data-p="${at}">See the ${esc(BOARD[at].name)} card</button></div>` : ''}${moving ? '' : extras()}
         <div>${btn(showOwns ? 'Hide who owns what' : 'Who owns what', () => { showOwns = !showOwns; draw(); })}</div>${showOwns ? owns(v, dot) : ''}
         <div>${btn(`Art: ${STYLES[style]}`, () => { style = (style + 1) % STYLES.length; draw(); })}<button data-z>${zoom ? 'Whole board' : 'Zoom in'}</button></div></div>
-      ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-6).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
+      ${v.log.length ? `<div class="log"><b>What happened</b>${v.log.map(e => describe(e, id => who(id)?.name || '?')).filter(Boolean).slice(-8).reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
       ${v.players.map(p => `<div>${dot(p)} ${esc(p.name)}: ${money(p.cash)}${p.jail !== null ? ' (jail)' : ''}${p.out ? ' (out)' : ''}${p.connected === false ? ' (disconnected)' : ''}</div>`).join('')}</div>
-      ${rentDue ? payCard(v, choice(rentDue)) : card === null ? '' : `<div class="veil">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`}`;
+      ${popup()}`;
     if (formKey) {
       fillForm(root, drafts[formKey]);
       if (typing) root.querySelector(`#${typing}`)?.focus({ preventScroll: true });
     }
-    if (card !== null) { root.querySelector('.veil').scrollTop = veilTop; root.querySelector('[data-close=""]').focus({ preventScroll: true }); }
+    summary = () => {
+      const box = root.querySelector('[data-sum]');
+      if (box) box.innerHTML = sides(v, { from: v.you, to: panel, give: read('give'), get: read('get') });
+    };
+    summary();
+    const shownVeil = root.querySelector('.veil'), kind = shownVeil?.dataset.veil || '';
+    if (shownVeil && kind === veilKind) shownVeil.scrollTop = veilTop;
+    if (shownVeil && !(kind === 'form' && typing)) shownVeil.querySelector('[data-close=""]')?.focus({ preventScroll: true });
     const w = root.querySelector('.w'), b = w.firstElementChild, wide = matchMedia(WIDE).matches;
     root.classList.toggle('wide', wide);
     b.style.gridTemplate = '';
@@ -241,13 +262,21 @@ export function mount(container, { send }) {
   };
   window.addEventListener('resize', resized);
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, up);
+  root.oninput = () => summary();
+  function closeTop(kind) {
+    if (kind === 'card') card = null;
+    if (kind === 'offer') later = acceptKey(view);
+    if (kind === 'done') done.shift();
+    if (kind === 'form') panel = null;
+    draw();
+  }
   root.onclick = e => {
     // The card: its Close button or a tap beside it puts it away.
     pressed = false;
     const close = e.target.closest('[data-close]');
     if (close || e.target.classList.contains('veil')) {
-      card = null; draw();
-      if (close?.dataset.close === 'offer') root.querySelector('[data-offer]')?.scrollIntoView({ block: 'center' });
+      closeTop(e.target.closest('.veil')?.dataset.veil);
+      if (close?.dataset.close === 'offer') later = null, draw();
       return;
     }
     const place = e.target.closest('[data-p]');
@@ -260,12 +289,14 @@ export function mount(container, { send }) {
     if (waiting) draw();
     acts.find(a => keyOfAct(a) === key)?.fn();
   };
-  root.onkeydown = e => { if (e.key === 'Escape' && card !== null) { card = null; draw(); } };
+  root.onkeydown = e => { if (e.key === 'Escape') { const kind = root.querySelector('.veil')?.dataset.veil; if (kind) closeTop(kind); } };
   return { update(v, events = []) {
     view = v;
     // Our offer was answered, maybe before we ever drew it: close the form.
     for (const e of events) if ((e.type === 'traded' || e.type === 'tradeOff') && e.from === v.you) { delete drafts[`${v.you}>${e.to}`]; if (panel === e.to) { panel = null; formKey = null; } }
-    fresh ||= events.some(e => e.type === 'rolled');
+    done.push(...events.filter(e => e.type === 'traded' && e.give));
+    if (!v.trade) later = null;
+    fresh ||= events.some(e => e.type === 'rolled' || e.type === 'firstRoll');
     const nameOf = id => v.players.find(p => p.id === id)?.name || '?';
     const moves = calm() ? [] : events.filter(e => e.type === 'moved' && e.steps);
     if (moves.length) {

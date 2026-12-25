@@ -3,7 +3,7 @@ import { die, u32 } from './rng.js';
 import { spots, sellBack, buyBack, mortgageValue, rentNow } from './deeds.js';
 
 export const INTENTS = ['roll', 'payJail', 'useCard', 'buy', 'skipBuy', 'payRent', 'auction', 'bid', 'passBid', 'endTurn',
-  'build', 'sellBuilding', 'mortgage', 'unmortgage', 'propose', 'accept', 'reject', 'voteEnd', 'bankrupt', 'pickPiece'];
+  'build', 'sellBuilding', 'mortgage', 'unmortgage', 'propose', 'accept', 'reject', 'voteEnd', 'bankrupt', 'pickPiece', 'rollFirst'];
 const JAIL = BOARD.findIndex(b => b.type === 'jail');
 const pick = o => o && { places: Array.isArray(o.places) ? [...o.places] : o.places, cash: o.cash, cards: o.cards };
 const copy = x => JSON.parse(JSON.stringify(x));
@@ -25,12 +25,16 @@ function can(s, p, type, i) {
   if (type === 'mortgage') return !s.mortgaged[i] && !built(s, i);
   return !!s.mortgaged[i] && p.cash >= buyBack(s.rules, i);
 }
-function manage(s, p, type, i) {
-  const b = BOARD[i];
-  if (type === 'build') { s.levels[i] = lvl(s, i) + 1; p.cash -= b.cost; }
+function manage(s, p, type, i, ev) {
+  const was = lvl(s, i), before = p.cash;
+  if (type === 'build') { s.levels[i] = was + 1; p.cash -= BOARD[i].cost; }
   if (type === 'sellBuilding') { s.levels[i]--; p.cash += sellBack(s.rules, i); }
   if (type === 'mortgage') { s.mortgaged[i] = true; p.cash += mortgageValue(s.rules, i); }
   if (type === 'unmortgage') { delete s.mortgaged[i]; p.cash -= buyBack(s.rules, i); }
+  // level: the building that was put up or sold. rent: what the place charges now.
+  const e = { type: { build: 'built', sellBuilding: 'soldBuilding', mortgage: 'mortgaged', unmortgage: 'boughtBack' }[type], playerId: p.id, pos: i, amount: Math.abs(p.cash - before) };
+  if (type === 'build' || type === 'sellBuilding') Object.assign(e, { level: Math.max(was, lvl(s, i)), rent: rentNow(s, i) });
+  ev.push(e);
 }
 const raisable = (s, p) => Object.keys(s.owners).filter(i => s.owners[i] === p.id).reduce((n, i) => n + lvl(s, i) * sellBack(s.rules, i) + (s.mortgaged[i] ? 0 : mortgageValue(s.rules, i)), 0);
 // Money owed. A payment that the player can't cover makes their cash negative, and s.debts lists who the
@@ -69,7 +73,7 @@ function raise(s, p, ev) {
   for (const type of ['sellBuilding', 'mortgage']) {
     for (let moved = true; moved && p.cash < 0;) {
       moved = false;
-      for (let i = 0; i < BOARD.length; i++) if (p.cash < 0 && can(s, p, type, i)) { manage(s, p, type, i); moved = true; }
+      for (let i = 0; i < BOARD.length; i++) if (p.cash < 0 && can(s, p, type, i)) { manage(s, p, type, i, ev); moved = true; }
     }
   }
   payDebts(s, ev);
@@ -101,9 +105,36 @@ function swap(s, from, to, o) {
 const voted = s => alive(s).filter(p => !p.computer).every(p => s.votes.includes(p.id));
 
 const freePieces = s => PIECES.filter(x => !s.players.some(p => !p.out && p.piece === x));
-function advancePick(s) {
+function advancePick(s, ev) {
   const i = s.players.findIndex(p => !p.out && !p.piece);
-  if (i >= 0) s.turn = i; else { s.phase = 'roll'; s.turn = s.players.findIndex(p => !p.out); }
+  if (i >= 0) s.turn = i;
+  else if (s.rules.rollFirst) startFirst(s, ev);
+  else begin(s, s.players.findIndex(p => !p.out));
+}
+function begin(s, i) { s.phase = 'roll'; s.turn = s.starter = i; s.dice = null; }
+// Rolling to see who goes first. in: who is rolling. rolls: the rolls so far. tries: goes up after each tie.
+function startFirst(s, ev) {
+  s.phase = 'first'; s.first = { in: alive(s).map(p => p.id), rolls: [], tries: 1 };
+  nextFirst(s, ev);
+}
+function rollFirst(s, p, ev) {
+  const dice = [die(s.rng.seed, s.rng.count++), die(s.rng.seed, s.rng.count++)];
+  s.dice = dice; s.first.rolls.push({ playerId: p.id, n: dice[0] + dice[1] }); ev.push({ type: 'firstRoll', playerId: p.id, dice });
+  nextFirst(s, ev);
+}
+function nextFirst(s, ev) {
+  const f = s.first, waiting = () => f.in.find(id => !f.rolls.some(r => r.playerId === id));
+  f.in = f.in.filter(id => !by(s, id).out); f.rolls = f.rolls.filter(r => f.in.includes(r.playerId));
+  const rolls = f.rolls;
+  if (f.in.length > 1 && !waiting()) {
+    const best = Math.max(...rolls.map(r => r.n));
+    f.in = rolls.filter(r => r.n === best).map(r => r.playerId);
+    if (f.in.length > 1) { ev.push({ type: 'firstTie', rolls, players: [...f.in] }); f.rolls = []; f.tries++; }
+  }
+  const at = id => s.players.findIndex(p => p.id === id);
+  if (f.in.length > 1) { s.turn = at(waiting()); return; }
+  ev.push({ type: 'first', playerId: f.in[0], rolls });
+  delete s.first; begin(s, at(f.in[0]));
 }
 export function createGame({ players, seed, rules = {} }) {
   if (!players || players.length < PLAYERS.min || players.length > PLAYERS.max) throw new Error(`${PLAYERS.min} to ${PLAYERS.max} players`);
@@ -113,9 +144,11 @@ export function createGame({ players, seed, rules = {} }) {
     const d = decks[name] = CARDS[name].map((_, i) => i);
     for (let i = d.length - 1; i > 0; i--) { const j = u32(seed, rng.count++) % (i + 1); [d[i], d[j]] = [d[j], d[i]]; }
   }
-  return { decks, card: null, paid: null, levels: {}, mortgaged: {}, trade: null, due: null, votes: [], debts: [], log: [], version: 0, phase: r.pickPieces ? 'pick' : 'roll', turn: 0, round: 1, owners: {}, pot: 0, doubles: 0, again: false,
+  const s = { decks, card: null, paid: null, levels: {}, mortgaged: {}, trade: null, due: null, votes: [], debts: [], log: [], version: 0, phase: r.pickPieces ? 'pick' : 'roll', turn: 0, round: 1, owners: {}, pot: 0, doubles: 0, again: false,
     dice: null, auction: null, winner: null, rules: r, rng,
     players: players.map(({ id, name, color, computer }) => ({ computer: !!computer, piece: null, id, name, color, cash: r.startCash, pos: 0, jail: null, out: false, skip: false, free: [] })) };
+  if (!r.pickPieces && r.rollFirst) startFirst(s, []);
+  return s;
 }
 
 const after = s => { s.phase = s.again ? 'roll' : 'end'; };
@@ -189,9 +222,8 @@ function finish(s, ev) {
 function nextTurn(s, ev) {
   let i = s.turn;
   for (;;) {
-    const prev = i;
     i = (i + 1) % s.players.length;
-    if (i <= prev) s.round++;
+    if (i === (s.starter ?? 0)) s.round++; // a round goes once around the table, from whoever went first
     const q = s.players[i];
     if (q.out) continue;
     if (!q.skip) break;
@@ -237,7 +269,7 @@ export function applyAction(state, action) {
   if (type === 'propose') {
     const t = { from: playerId, to: action.to, give: pick(action.give), get: pick(action.get) };
     if (s.trade) return fail('trade', 'Another trade is still waiting for an answer.');
-    if (s.phase === 'auction' || s.phase === 'pay' || s.phase === 'pick' || (s.phase === 'buy' && playerId !== actor(s))) return fail('trade', 'You can trade once this choice is made.');
+    if (s.phase === 'auction' || s.phase === 'pay' || s.phase === 'pick' || s.phase === 'first' || (s.phase === 'buy' && playerId !== actor(s))) return fail('trade', 'You can trade once this choice is made.');
     if (!tradeOk(s, t)) return fail('trade', 'Check the offer: it is empty, or someone does not have that much cash or those places or cards.');
     s.trade = t; (s.asked ||= {})[playerId] = s.round; return done();
   }
@@ -246,7 +278,7 @@ export function applyAction(state, action) {
     if (!t || !(playerId === t.to || (type === 'reject' && playerId === t.from))) return fail('trade', 'No trade for you.');
     if (type === 'accept') {
       if (s.phase === 'auction' || !tradeOk(s, t)) return fail('trade', 'That trade is no longer possible.');
-      swap(s, by(s, t.from), me, t.give); swap(s, me, by(s, t.from), t.get); ev.push({ type: 'traded', from: t.from, to: t.to, cash: t.give.cash - t.get.cash });
+      swap(s, by(s, t.from), me, t.give); swap(s, me, by(s, t.from), t.get); ev.push({ type: 'traded', from: t.from, to: t.to, cash: t.give.cash - t.get.cash, give: t.give, get: t.get, mortgaged: [...t.give.places, ...t.get.places].filter(i => s.mortgaged[i]) });
     } else ev.push({ type: 'tradeOff', from: t.from, to: t.to, by: playerId });
     s.trade = null; return done();
   }
@@ -254,10 +286,13 @@ export function applyAction(state, action) {
   const p = by(s, playerId), wrong = () => fail('phase', 'You cannot do that now.');
   if (type === 'pickPiece') {
     if (s.phase !== 'pick' || !freePieces(s).includes(action.piece)) return fail('piece', 'That piece is not available.');
-    p.piece = action.piece; advancePick(s);
+    p.piece = action.piece; advancePick(s, ev);
+  } else if (type === 'rollFirst') {
+    if (s.phase !== 'first') return wrong();
+    rollFirst(s, p, ev);
   } else if (['build', 'sellBuilding', 'mortgage', 'unmortgage'].includes(type)) {
     if (s.phase === 'auction' || s.phase === 'pay' || !can(s, p, type, action.pos)) return wrong();
-    manage(s, p, type, action.pos);
+    manage(s, p, type, action.pos, ev);
   } else if (type === 'bankrupt') {
     if (s.phase === 'pay' || p.cash >= 0 || p.cash + raisable(s, p) >= 0) return wrong();
     bankrupt(s, p, ev);
@@ -319,6 +354,7 @@ export function gameView(state, viewerId, connected) {
     if (mine) {
       const debt = me.cash < 0;
       if (state.phase === 'pick') choices = freePieces(state).map(x => ({ type: 'pickPiece', label: x, piece: x }));
+      else if (state.phase === 'first') choices = [c('rollFirst', 'Roll to go first')];
       else if (state.phase === 'roll' && !debt) choices = [c('roll', 'Roll dice'), ...(me.jail !== null && me.cash >= state.rules.jailFee ? [c('payJail', `Pay $${state.rules.jailFee}`)] : []), ...(me.jail !== null && me.free.length ? [c('useCard', 'Use jail card')] : [])];
       else if (state.phase === 'buy') choices = [...(me.cash >= BOARD[me.pos].price ? [c('buy', `Buy $${BOARD[me.pos].price}`)] : []), c('auction', 'Auction it'), c('skipBuy', 'Leave it')];
       else if (state.phase === 'pay') choices = [c('payRent', `OK, pay $${state.due.amount}`)];
@@ -339,7 +375,7 @@ export function gameView(state, viewerId, connected) {
     const t = state.trade;
     if (t?.to === viewerId) choices.push(c('accept', 'Accept trade'), c('reject', 'Refuse trade'));
     if (t?.from === viewerId) choices.push(c('reject', 'Cancel trade'));
-    const trade = t || state.phase === 'auction' || state.phase === 'pay' || state.phase === 'pick' || (state.phase === 'buy' && !mine) ? null : Object.fromEntries(alive(state).map(p => [p.id,
+    const trade = t || state.phase === 'auction' || state.phase === 'pay' || state.phase === 'pick' || state.phase === 'first' || (state.phase === 'buy' && !mine) ? null : Object.fromEntries(alive(state).map(p => [p.id,
       { places: Object.keys(state.owners).map(Number).filter(i => state.owners[i] === p.id && !built(state, i)), cards: p.free.length }]));
     prompt = { choices, manage: manageList, trade, people: alive(state).filter(p => !p.computer).length, voteEnd: me.computer ? null : state.votes.includes(viewerId) ? 'Take back end vote' : 'Vote to end game' };
   }
@@ -396,6 +432,7 @@ export function decide(view, playerId, memo = {}, now = 0) {
     if (m) return go(m.type, { pos: m.pos });
     if (has('bankrupt')) return go('bankrupt');
   }
+  if (has('rollFirst')) return go('rollFirst');
   if (view.phase === 'pick') return go('pickPiece', { piece: choices.find(c => c.type === 'pickPiece').piece });
   if (view.phase === 'auction') {
     const i = view.auction.pos, mine = value(view, playerId, i);
@@ -433,14 +470,15 @@ export function resolvePrompt(state, playerId) {
     return commit(s, ev);
   }
   if (state.phase === 'pick') return applyAction(state, { type: 'pickPiece', playerId, piece: freePieces(state)[0] });
-  const type = { roll: 'roll', buy: 'skipBuy', pay: 'payRent', auction: 'passBid', end: 'endTurn' }[state.phase];
+  const type = { first: 'rollFirst', roll: 'roll', buy: 'skipBuy', pay: 'payRent', auction: 'passBid', end: 'endTurn' }[state.phase];
   return applyAction(state, { type, playerId });
 }
 export function skipTurn(state) {
   if (state.phase === 'ended') return fail('ended', 'The game is over.');
   const s = copy(state), ev = [{ type: 'skipped', playerId: state.players[state.turn].id }], was = s.turn;
   s.trade = null;
-  if (s.phase === 'pick') { s.players[was].piece = freePieces(s)[0]; advancePick(s); return commit(s, ev); }
+  if (s.phase === 'pick') { s.players[was].piece = freePieces(s)[0]; advancePick(s, ev); return commit(s, ev); }
+  if (s.phase === 'first') { rollFirst(s, s.players[was], ev); return commit(s, ev); }
   if (s.due) payRent(s, ev);
   if (s.players[was].cash < 0) settle(s, ev);
   if (s.phase !== 'ended' && s.turn === was) nextTurn(s, ev);
@@ -455,7 +493,8 @@ export function kickPlayer(state, playerId) {
   by(s, playerId).cash = Math.max(0, by(s, playerId).cash); // an unpaid debt leaves with them
   if (s.auction) { s.auction.in = s.auction.in.filter(id => id !== playerId); if (s.auction.leader === playerId) Object.assign(s.auction, { leader: null, bid: 0 }); }
   if (over(s)) finish(s, ev);
-  else if (s.phase === 'pick') advancePick(s);
+  else if (s.phase === 'pick') advancePick(s, ev);
+  else if (s.phase === 'first') nextFirst(s, ev);
   else if (current) nextTurn(s, ev);
   else if (bidding || (s.auction && s.auction.in.length < 2)) auctionStep(s, playerId, ev);
   return commit(s, ev);

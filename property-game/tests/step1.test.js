@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, applyAction, gameView } from '../engine/index.js';
 import { die } from '../engine/rng.js';
 import { BOARD } from '../config.js';
-const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false } });
+const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
 function rig(s, x, y) { let c = 0; while (die(7, c) !== x || die(7, c + 1) !== y) c++; s.rng.count = c; return s; }
 const act = (s, type, extra) => applyAction(s, { type, playerId: gameView(s, null).actor, ...extra }).state;
 

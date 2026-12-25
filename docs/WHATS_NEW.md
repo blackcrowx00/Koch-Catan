@@ -2,6 +2,14 @@
 
 Each stable build is a frozen branch (and a tag made on GitHub). To go back to an older one, download that branch or tag: GitHub branch menu → pick it → Code → Download ZIP.
 
+## Not in main yet (version 2026-12-25.1): Leadville-opoly trades, buildings, and who goes first
+
+- **Trade screen:** offers are filled in and answered on their own screen, with "You give" and "You get" side by side. "Look at the board first" puts an offer aside, and a button brings it back.
+- **Everyone sees a finished trade:** a card on every phone shows who gave what. It's in "What happened" too.
+- **Rolling to go first:** after picking pieces, everyone rolls two dice. The highest goes first, ties roll again, and then play goes around in seat order.
+- **Buildings show on the board:** a tent, camper, cabin or lodge takes the place of the space's picture (ski run signs at Ski Cooper). Building, selling and mortgaging are in "What happened", and building and selling pop up on every phone.
+- Saved games carry on. **Pages need a reload.**
+
 ## main, 2026-12-24 (version 2026-12-24.1): Leadville-opoly on wide screens
 
 - **Computers and iPads on their side:** the board fills most of the screen, and the buttons, list, and players are on the right. The board is wider than it is tall there, so its writing is bigger. It switches by itself when you turn the iPad or resize the window.

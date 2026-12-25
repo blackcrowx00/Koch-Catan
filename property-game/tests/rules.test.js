@@ -6,7 +6,7 @@ import { die } from '../engine/rng.js';
 import { BOARD, CARDS, COLORS, LEVELS, RULES, SETS, SUBTITLE } from '../config.js';
 
 const S = 'Strike it Rich', T = '10th Mountain Cache';
-const game = (over = {}, n = 2) => Object.assign(createGame({ players: ['a', 'b', 'c', 'd', 'e'].slice(0, n).map(id => ({ id })), seed: 7, rules: { pickPieces: false } }), over);
+const game = (over = {}, n = 2) => Object.assign(createGame({ players: ['a', 'b', 'c', 'd', 'e'].slice(0, n).map(id => ({ id })), seed: 7, rules: { pickPieces: false, rollFirst: false } }), over);
 const at = name => BOARD.findIndex(b => b.name === name);
 const act = (s, type, more = {}, playerId = 'a') => applyAction(s, { type, playerId, ...more });
 // Rolls these dice, and says OK to any rent.
@@ -111,7 +111,7 @@ test('rule 27: no rent on a mortgaged place', () => {
   assert.deepEqual(cash(roll(game({ owners: { 3: 'b' }, mortgaged: { 3: true } }))), [1500, 1500]);
 });
 test('rule 30: everyone still playing must vote, not counting computers or players who are out', () => {
-  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }, { id: 'd' }], seed: 7, rules: { pickPieces: false } });
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }, { id: 'd' }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
   s.players[3].out = true;
   const one = act(s, 'voteEnd').state;
   assert.notEqual(one.phase, 'ended');
@@ -130,7 +130,7 @@ test('rule 31: a tie is settled by a die roll, rolled again when the high number
   const counts = new Set();
   const winners = new Set();
   for (let seed = 1; seed <= 60; seed++) {
-    const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], seed, rules: { pickPieces: false } });
+    const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], seed, rules: { pickPieces: false, rollFirst: false } });
     Object.assign(s, { turn: 2, round: 25, phase: 'end' }); s.players[2].cash = 100; s.rules.rounds = 25;
     const { state: r, events } = act(s, 'endTurn', {}, 'c');
     const last = r.tie.at(-1), high = Math.max(...last.map(x => x.n));
@@ -245,7 +245,7 @@ test('odd input from a phone is refused, and never throws or gets saved', () => 
   assert.ok(propose(game({ owners }), { places: [1, 1] }, { cash: 1 }).error);
 });
 test('a computer player holds its turn for an open offer between two other players', () => {
-  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false } });
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
   Object.assign(s, { turn: 2, owners: { 1: 'a' } });
   const t = propose(s, { places: [1] }, { cash: 60 }).state, memo = {}, wait = t.rules.offerWaitMs;
   assert.equal(decide(gameView(t, 'c'), 'c', memo, 1000), null);
@@ -254,7 +254,7 @@ test('a computer player holds its turn for an open offer between two other playe
   assert.equal(decide(gameView(done, 'c'), 'c', memo, 1100).type, 'roll');
 });
 test('offer after offer cannot stall a computer player for ever', () => {
-  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false } });
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
   Object.assign(s, { turn: 2, owners: { 1: 'a' } });
   const memo = {}; let now = 0, move = null;
   for (let k = 1; k < 50 && !move; k++, now += 20000) move = decide(gameView(propose(s, { places: [1] }, { cash: k }).state, 'c'), 'c', memo, now);
@@ -315,7 +315,7 @@ test('rule 29: there is no round limit', () => {
   assert.equal(r.round, 401); assert.equal(r.phase, 'roll');
 });
 test('rule 29: the game ends when only computer players are left', () => {
-  const s = createGame({ players: [{ id: 'a' }, { id: 'b', computer: true }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false } });
+  const s = createGame({ players: [{ id: 'a' }, { id: 'b', computer: true }, { id: 'c', computer: true }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
   s.players[2].cash = 2000;
   const r = kickPlayer(s, 'a').state;
   assert.equal(r.phase, 'ended'); assert.equal(r.winner, 'c');

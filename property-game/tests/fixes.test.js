@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, applyAction, gameView, skipTurn, decide } from '../engine/index.js';
 import { BOARD } from '../config.js';
 import { spaceLabel, readForm, fillForm } from '../ui/index.js';
-const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false } });
+const game = () => createGame({ players: [{ id: 'a' }, { id: 'b' }], seed: 7, rules: { pickPieces: false, rollFirst: false } });
 const types = s => gameView(s, 'a').prompt.choices.map(c => c.type);
 
 test('a debtor whose water is mortgaged can declare bankruptcy', () => {

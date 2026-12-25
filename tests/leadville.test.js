@@ -24,6 +24,9 @@ const started = (...args) => {
   assert.ok(s.startGame().ok);
   move(s, ids[0], 'pickPiece', { piece: 'Ski' });
   assert.ok(move(s, ids[1], 'pickPiece', { piece: 'Book' }).ok);
+  // Everyone rolls to see who goes first. With this seed it is Ann.
+  while (s.state.game.phase === 'first') assert.ok(move(s, s.state.game.players[s.state.game.turn].id, 'rollFirst').ok);
+  assert.equal(s.state.game.turn, 0);
   return { s, ids };
 };
 const withDir = async (fn) => {
@@ -92,6 +95,10 @@ test('leadville: the host can answer, skip, and remove players', () => {
   const { s, ids } = opened(['Ann', 'Bob', 'Cy']);
   s.startGame();
   for (const id of ids) assert.ok(s.resolvePrompt(id).ok);
+  assert.ok(s.skipTurn().ok);
+  assert.equal(s.state.game.first.rolls.length, 1, 'skipping rolls for them');
+  while (s.state.game.phase === 'first') assert.ok(s.resolvePrompt(s.state.game.players[s.state.game.turn].id).ok);
+  s.state.game.turn = 0;
   assert.ok(s.skipTurn().ok);
   assert.equal(s.state.game.turn, 1);
   assert.equal(s.kickPlayer(ids[1]).revoked, ids[1]);

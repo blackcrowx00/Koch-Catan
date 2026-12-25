@@ -1,9 +1,17 @@
 // One line of plain words for something that happened, or null when it isn't worth a line.
-import { BOARD, CARDS } from '../config.js';
+import { BOARD, CARDS, LEVELS, RUNS } from '../config.js';
 
 export const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n)}`;
 
+const building = e => (RUNS[BOARD[e.pos].name] ? `${RUNS[BOARD[e.pos].name][e.level - 1]} run` : LEVELS[e.level - 1]);
+/** One side of a trade in words: "Quincy's, Koda Lake (mortgaged) and $50". */
+export function sideText({ places, cash, cards }, mortgaged = []) {
+  const parts = [...places.map(i => `${BOARD[i].name}${mortgaged.includes(i) ? ' (mortgaged)' : ''}`), ...(cash ? [`$${cash}`] : []), ...(cards ? [`${cards} jail card${cards === 1 ? '' : 's'}`] : [])];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || 'nothing';
+}
 const CARD_AMOUNTS = new Set(Object.values(CARDS).flat().filter(c => ['get', 'pay', 'right'].includes(c[1])).map(c => c[2]));
+
+const rolled = (e, nameOf) => (e.rolls.length ? `${e.rolls.map(r => `${nameOf(r.playerId)} rolled ${r.n}`).join(', ')}. ` : '');
 
 export function describe(e, nameOf) {
   const who = e.playerId && nameOf(e.playerId), place = e.pos !== undefined && BOARD[e.pos]?.name;
@@ -25,7 +33,13 @@ export function describe(e, nameOf) {
     case 'pot': return `${who} collected $${e.amount} from the Dump!`;
     case 'jailed': return `${who} went to jail.`;
     case 'lostTurn': return `${who} lost a turn.`;
-    case 'traded': return `${nameOf(e.from)} and ${nameOf(e.to)} traded.`;
+    case 'firstTie': return `${rolled(e, nameOf)}It's a tie! ${e.players.map(nameOf).join(' and ')} roll again.`;
+    case 'first': return `${rolled(e, nameOf)}${who} goes first!`;
+    case 'built': return `${who} built a ${building(e)} on ${place} for $${e.amount}. Rent is now $${e.rent}.`;
+    case 'soldBuilding': return `${who} sold the ${building(e)} on ${place} for $${e.amount}. Rent is now $${e.rent}.`;
+    case 'mortgaged': return `${who} mortgaged ${place} for $${e.amount}. No rent there for now.`;
+    case 'boughtBack': return `${who} bought back ${place} for $${e.amount}.`;
+    case 'traded': return `${nameOf(e.from)} and ${nameOf(e.to)} traded.${e.give ? ` ${nameOf(e.to)} got ${sideText(e.give, e.mortgaged)}. ${nameOf(e.from)} got ${sideText(e.get, e.mortgaged)}.` : ''}`;
     case 'tradeOff': return e.by === e.to ? `${nameOf(e.to)} said no to ${nameOf(e.from)}'s trade.` : `${nameOf(e.from)}'s trade offer to ${nameOf(e.to)} ended.`;
     case 'tieRoll': return `It's a tie! ${e.rolls.map(r => `${nameOf(r.playerId)} rolled ${r.n}`).join(', ')}.`;
     case 'bankrupt': return `${who} went bankrupt.${e.to ? ` ${nameOf(e.to)} gets their places.` : ' Their places are for sale again.'}`;
@@ -49,14 +63,19 @@ export function flashes(events, me, nameOf) {
     if (e.type === 'fee' && mine) money(-e.now, `at ${place}`);
     if (e.type === 'jailFee' && mine) money(-e.now, 'to leave jail');
     if ((e.type === 'bought' || e.type === 'won') && mine) money(-e.amount, `for ${place}`);
+    if (e.type === 'built' && mine) money(-e.amount, `for the ${building(e)} on ${place}`);
+    if (e.type === 'soldBuilding' && mine) money(e.amount, `for the ${building(e)} on ${place}`);
+    if (e.type === 'mortgaged' && mine) money(e.amount, `for mortgaging ${place}`);
+    if (e.type === 'boughtBack' && mine) money(-e.amount, `to buy back ${place}`);
     if (e.type === 'rent' && e.from === me && e.now) money(-e.now, `rent to ${nameOf(e.to)}`);
     if (e.type === 'rent' && e.to === me && e.now) money(e.now, `rent from ${nameOf(e.from)}`);
-    if (e.type === 'traded' && e.from === me) money(-e.cash, 'in the trade');
-    if (e.type === 'traded' && e.to === me) money(e.cash, 'in the trade');
+    // A trade with its details gets a card that shows the money too.
+    if (e.type === 'traded' && !e.give && e.from === me) money(-e.cash, 'in the trade');
+    if (e.type === 'traded' && !e.give && e.to === me) money(e.cash, 'in the trade');
     if (e.type === 'debtPaid' && e.from === me) money(-e.amount, `to ${e.to ? nameOf(e.to) : 'the Dump'}`);
     if (e.type === 'debtPaid' && e.to === me) money(e.amount, `from ${nameOf(e.from)}`);
   }
   return lines;
 }
-/** Worth a pop-up on every phone, not only a line in the list. */
-export const BIG = new Set(['won', 'unsold', 'pot', 'jailed', 'lostTurn', 'traded', 'tradeOff', 'bankrupt', 'kicked', 'skipped']);
+/** Worth a pop-up on every phone, not only a line in the list. A finished trade gets its own card instead. */
+export const BIG = new Set(['won', 'unsold', 'pot', 'jailed', 'lostTurn', 'tradeOff', 'first', 'firstTie', 'built', 'soldBuilding', 'bankrupt', 'kicked', 'skipped']);

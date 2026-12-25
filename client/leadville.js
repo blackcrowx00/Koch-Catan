@@ -62,7 +62,8 @@ export function createLeadvilleScreen({ strip, board, controls }, app) {
       : g.trade?.to === you ? ['Trade offer!', `trade ${g.trade.from} ${JSON.stringify(g.trade.give)} ${JSON.stringify(g.trade.get)}`]
         : g.actor !== you ? null
           : g.phase === 'auction' ? ['Your bid!', `auction ${g.round} ${g.auction.pos} ${g.auction.bid}`]
-            : g.phase === 'pick' ? ['Pick a piece!', 'pick'] : ['Your turn!', `turn ${g.round} ${g.turn}`];
+            : g.phase === 'pick' ? ['Pick a piece!', 'pick']
+              : g.phase === 'first' ? ['Roll to go first!', `first ${g.first.tries}`] : ['Your turn!', `turn ${g.round} ${g.turn}`];
     // Answering a trade or bidding must not announce your turn again.
     const kind = g.trade?.to === you ? 'trade' : g.phase === 'auction' ? 'bid' : 'turn';
     if (!now || now[1] === alerted[kind]) return;
