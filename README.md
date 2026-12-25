@@ -35,7 +35,7 @@ Admin page: `http://localhost:3000/admin` on the host (on the Pixel: `http://127
 
 ```
 npm ci            # install (one runtime dependency: ws)
-npm test          # all tests (578); the Pixel-script tests are skipped on Windows
+npm test          # all tests (580); the Pixel-script tests are skipped on Windows
 npm start         # server on 0.0.0.0, PORT 3000; prints join links and the admin PIN
 npm run simulate  # thousands of seeded computer games; prints any that get stuck
 ```

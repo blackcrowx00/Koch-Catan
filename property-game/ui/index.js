@@ -3,7 +3,7 @@ import { art, defs, cardArt, STYLES } from './art.js';
 import { pieceArt } from './pieces.js';
 import { describe, flashes, money } from './describe.js';
 import { stepTime } from '../engine/pace.js';
-import { acceptKey, sendKey } from './keys.js';
+import { acceptKey, sendKey, tapGuard } from './keys.js';
 import { buildingArt } from './buildings.js';
 import { sides, offerCard, doneCard, tradeForm, TRADE_CSS } from './trade.js';
 import { deed, owns, payCard, ownerStyle, esc, levelNames, DEED_CSS } from './deed.js';
@@ -93,6 +93,7 @@ export function mount(container, { send }) {
   }
   let view, fresh = false, zoom = false, style = 0, panel = null, acts = [], drafts = {}, formKey = null, centered = null, showOwns = false, card = null;
   let later = null; // the offer this player put aside to look at the board
+  const guard = tapGuard();
   const done = []; // finished trades to show, oldest first
   let pressed = false, waiting = false, timer = null; // a finger is down on the screen; an update is waiting for it to lift
   // Pieces walk one space at a time. Until a piece arrives, shown says where to draw it.
@@ -162,7 +163,7 @@ export function mount(container, { send }) {
     const open = name => () => { panel = panel === name ? null : name; draw(); };
     const extras = () => {
       const q = v.prompt, t = v.trade;
-      let html = !t ? '' : t.to === v.you ? `<div data-offer>${btn(`See ${who(t.from).name}’s trade offer`, () => { later = null; draw(); })}</div>`
+      let html = !t ? '' : t.to === v.you ? v.phase === 'auction' ? '' : `<div data-offer>${btn(`See ${who(t.from).name}’s trade offer`, () => { later = null; draw(); })}</div>`
         : `<div data-offer class="debt"><b>${t.from === v.you ? `Waiting for ${esc(who(t.to).name)} to answer your offer` : `${esc(who(t.from).name)} offers ${esc(who(t.to).name)} a trade`}</b>${sides(v, t)}</div>`;
       if (!q) return html;
       if (q.manage.length) html += `<div>${btn(mine.cash < 0 ? 'Raise money' : 'Build / mortgage', open('manage'))}</div>`;
@@ -188,7 +189,7 @@ export function mount(container, { send }) {
       if (rentDue) return payCard(v, choice(rentDue));
       if (card !== null) return `<div class="veil" data-veil="card">${deed(v, card)}<div class="stay">${v.trade?.to === v.you ? `<button data-close="offer">Trade offer waiting from ${esc(who(v.trade.from).name)}: see it</button>` : ''}<button data-close>Close</button></div></div></div>`;
       if (moving) return '';
-      if (v.trade?.to === v.you && v.prompt && later !== acceptKey(v)) return veil('offer', offerCard(v, `${answer('accept')}${answer('reject').replace('<button', '<button class="no"')}<button data-close>Look at the board first</button>`));
+      if (v.trade?.to === v.you && v.prompt && v.phase !== 'auction' && later !== acceptKey(v)) return veil('offer', offerCard(v, `${answer('accept')}${answer('reject').replace('<button', '<button class="no"')}<button data-close>Look at the board first</button>`));
       if (done.length) return veil('done', doneCard(v, done[0], '<button data-close>OK</button>'));
       if (panel === v.you || !v.prompt?.trade?.[panel]) return '';
       formKey = `${v.you}>${panel}`;
@@ -218,7 +219,10 @@ export function mount(container, { send }) {
     summary();
     const shownVeil = root.querySelector('.veil'), kind = shownVeil?.dataset.veil || '';
     if (shownVeil && kind === veilKind) shownVeil.scrollTop = veilTop;
-    if (shownVeil && !(kind === 'form' && typing)) shownVeil.querySelector('[data-close=""]')?.focus({ preventScroll: true });
+    guard.show(rentDue ? JSON.stringify(v.due) : kind === 'offer' ? acceptKey(v) : kind === 'done' ? JSON.stringify([done.length, done[0]]) : null, performance.now());
+    // Don't take the cursor away from the chat.
+    const elsewhere = document.activeElement !== document.body && !root.contains(document.activeElement);
+    if (shownVeil && !elsewhere && !(kind === 'form' && typing)) shownVeil.querySelector('[data-close=""]')?.focus({ preventScroll: true });
     const w = root.querySelector('.w'), b = w.firstElementChild, wide = matchMedia(WIDE).matches;
     root.classList.toggle('wide', wide);
     b.style.gridTemplate = '';
@@ -273,6 +277,7 @@ export function mount(container, { send }) {
   root.onclick = e => {
     // The card: its Close button or a tap beside it puts it away.
     pressed = false;
+    if (e.target.closest('.veil') && guard.blocks(performance.now())) { if (waiting) draw(); return; }
     const close = e.target.closest('[data-close]');
     if (close || e.target.classList.contains('veil')) {
       closeTop(e.target.closest('.veil')?.dataset.veil);

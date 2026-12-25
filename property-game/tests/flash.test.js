@@ -69,3 +69,9 @@ test('a trade says how much money you got or gave', () => {
   assert.deepEqual(seen([deal]), ['You paid $300 in the trade']); assert.deepEqual(seen([deal], 'b'), ['You received $300 in the trade']);
   assert.deepEqual(seen([{ ...deal, cash: 0 }]), []);
 });
+test('raising money with many sales at once is one line, not a screen full', () => {
+  const sale = pos => ({ type: 'mortgaged', playerId: 'a', pos, amount: 30 });
+  assert.equal(seen([sale(1), sale(3)]).length, 2);
+  assert.deepEqual(seen([sale(1), sale(3), { type: 'soldBuilding', playerId: 'a', pos: 39, level: 1, amount: 100 }]), ['You received $160 by selling and mortgaging']);
+  assert.deepEqual(seen([sale(1), sale(3), sale(6)], 'b'), []);
+});

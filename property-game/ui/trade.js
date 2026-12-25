@@ -17,6 +17,7 @@ export const TRADE_CSS = `
 .lv .trade label{color:#1d1a16}
 .lv .trade .stay{border-top:2px solid #3b2f22;margin-top:8px}
 .lv .trade .stay .sides p{padding:4px 8px}
+.lv .trade [data-sum]{max-height:25vh;overflow:auto}
 .lv .trade .btns{display:flex;flex-wrap:wrap}.lv .trade .btns button{flex:1 1 130px}
 .lv .no{background:#8c3b2e}`;
 

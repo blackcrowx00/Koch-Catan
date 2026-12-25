@@ -65,8 +65,9 @@ test('rolling for first: the host can answer, skip or remove someone, and comput
   const two = kickPlayer(roll(s).state, 'a').state;
   assert.deepEqual([two.first.in, two.first.rolls, two.players[two.turn].id], [['b', 'c'], [], 'b']);
   // Removing the last person still to roll settles it.
-  const settled = kickPlayer(roll(roll(game(1)).state).state, 'c').state;
-  assert.ok(settled.phase === 'roll' || settled.first.tries === 2);
+  const after = k => roll(roll(game(k)).state).state, high = [...Array(50).keys()].map(after).find(t => t.first.rolls[1].n > t.first.rolls[0].n);
+  const settled = kickPlayer(high, 'c').state;
+  assert.deepEqual([settled.phase, settled.players[settled.turn].id], ['roll', 'b']);
   const bots = game(3, 3, ['a']);
   assert.equal(decide(gameView(bots, 'a'), 'a').type, 'rollFirst');
 });

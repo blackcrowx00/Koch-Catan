@@ -51,7 +51,11 @@ export function describe(e, nameOf) {
 /** What to flash on one player's screen: where someone landed, and money in or out of this player's pocket. */
 export function flashes(events, me, nameOf) {
   const lines = [], money = (amount, why) => amount && lines.push({ kind: amount < 0 ? 'out' : 'in', text: `${amount < 0 ? 'You paid' : 'You received'} $${Math.abs(amount)} ${why}` });
+  // Paying off a debt can take many sales at once: one line then, instead of a screen full.
+  const raised = events.filter(e => e.playerId === me && (e.type === 'soldBuilding' || e.type === 'mortgaged')), many = raised.length > 2;
+  if (many) money(raised.reduce((n, e) => n + e.amount, 0), 'by selling and mortgaging');
   for (const e of events) {
+    if (many && raised.includes(e)) continue;
     const mine = e.playerId === me, place = BOARD[e.pos]?.name;
     if (e.type === 'moved') lines.push({ kind: 'land', text: `${mine ? 'You' : nameOf(e.playerId)} landed on ${place}` });
     if (e.type === 'start' && mine) money(e.amount, 'for passing Start');
